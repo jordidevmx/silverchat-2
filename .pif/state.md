@@ -1,16 +1,17 @@
 # Current Project State
 
-## TASK-016 review overlay — 2026-11-28 (CHG-017, CHG-018, CHG-019)
+## TASK-016 review overlay — 2026-11-28 (CHG-017–CHG-020)
 
 This section supersedes TASK-016 planning/approval statements in the historical snapshot below; it does not claim full project-wide reconciliation.
 
 - **Observed main / task base:** `39cf614855cee5d36a8a3132ba80aace3fdadbcb` (PR #90); PR #88 workflow changes are already present locally. Prior integration/worktree listings below are historical.
 - **Owner-approved scope:** `ADR-003` — close real gaps, adapt to existing architecture, reuse the BFF, retain historical device rows after other-session revocation. Source-read permission confirmed directly; corrected plan explicitly approved by PO (CHG-019, EVID-024); task acceptance remains pending.
-- **Task / requirement:** `TASK-016` / `FR-015` remain `IN_PROGRESS`. `G0 PASS`; `G1 PASS` under `AUD-030` plus direct PO approval (CHG-019, EVID-024); `G2`–`G5 NOT_RUN`; deployment `G6 N/A` for this plan.
+- **Task / requirement:** `TASK-016` / `FR-015` remain `IN_PROGRESS`. `G0 PASS`; `G1 PASS` under `AUD-030` plus direct PO approval (CHG-019, EVID-024); `G2 FAIL`, `G3 FAIL`, `G4 NOT_RUN`, `G5 BLOCKED` under `AUD-031` (`EVID-025`); deployment `G6 N/A` for this plan.
 - **Verified source evidence:** `EVID-022` confirms backup-code SELECT/AAL2 predicates, device ownership policy/columns and existing device/storage hook wiring. Live privileges, server logout behavior and screen/runtime acceptance were not verified. Storage screen completion remains `REPORTED`, not an independently verified pending implementation gap.
-- **Planning corrections resolved:** `AUD-030` closes `AUD-029 R1-R3` at plan level: composite factor/assurance query key, assurance decision table and focused browser/G4 procedures. Runtime checks remain unexecuted. See `handoffs/TASK-016-guardian-audit-g1-ready-39cf614.md` (`EVID-023`).
-- **Active task/governance worktrees:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security`, uncommitted G1) and `.worktrees/governance-task-016-g1` (`governance/task-016-g1`). This is not a complete worktree inventory.
-- **Next step:** Engineer implements the exact corrected plan hashed in AUD-030 and executes its G3 checks, then updates the delivery with evidence and hands off G2/G3. PO explicitly approved the plan; Guardian does not implement application changes. Canonical pre-merge reconciliation remains required; clean up merged worktrees/branches with applicable authorization.
+- **Implementation audit:** `1866019580f90a9215565f15892e1fa2891fde35` (evidence `6e1bf468d5025dbe4703682236dee141171e70ac`) is `CHANGES REQUIRED` under `AUD-031`: independently reproduced stale indicators after failed refetch (C1) and inaccurate partial-length count fallback (C2). Typecheck/scoped Biome/settings command and eight focused browser checks pass, but required regressions remain incomplete. Full settings Chats timeout also reproduced against baseline with the caveat recorded in the audit.
+- **Planning corrections resolved:** `AUD-030` closes `AUD-029 R1-R3` at plan level: composite factor/assurance query key, assurance decision table and focused browser/G4 procedures. Implementation/source/browser evidence is now bounded by `EVID-025`; C1/C2 require correction before G2/G3 can pass. See `handoffs/TASK-016-guardian-audit-g1-ready-39cf614.md` (`EVID-023`).
+- **Active task/governance worktrees:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security` at evidence `6e1bf46`) and `.worktrees/governance-task-016-g1` (`governance/task-016-g1`). This is not a complete worktree inventory.
+- **Next step:** Engineer fixes `AUD-031 C1/C2`, adds deterministic refetch-error/retry and exact/missing-count browser regressions, updates delivery evidence and resubmits G2/G3. Expanded Guardian read permission for task code/tests and direct reused utilities is confirmed; no repeat permission is needed within that scope. Guardian does not implement application changes. Canonical pre-merge reconciliation remains required; clean up merged worktrees/branches with applicable authorization.
 - **Remaining historical drift:** manifest's project-wide reconciliation stays at `92bd820`; older Graphify metrics and historical environment/CI claims below are not recertified by this review.
 
 ## Historical project-wide snapshot — 2026-11-27
