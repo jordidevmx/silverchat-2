@@ -4,7 +4,7 @@
 - **Stage:** `G2/G3 IMPLEMENTATION` (corrected after `AUD-031`)
 - **Plan reference:** `docs/superpowers/plans/2026-11-28-task-016-privacy-security.md` (G1 PASS, `AUD-030` / `EVID-024`)
 - **Worktree / Branch:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security`, base `main` @ `39cf614855cee5d36a8a3132ba80aace3fdadbcb`)
-- **Commit SHA(s):** `PENDING_COMMIT`
+- **Commit SHA(s):** `42b7d9cfb73b1f209a781526185cb9974effda96` (corrective implementation; prior implementation `1866019580f90a9215565f15892e1fa2891fde35`)
 - **Claim status:** `REPORTED` (until independently audited by PIF Guardian)
 - **Scope authority:** `ADR-003` / `CHG-017` / `EVID-022`; plan approval `CHG-019` / `EVID-024`
 
@@ -55,6 +55,6 @@ Re-audit C1/C2 corrections and the new deterministic regressions. No acceptance 
 
 ```text
 [HANDOFF → PIF GUARDIAN | G2/G3 IMPLEMENTATION]
-Audit TASK-016 (privacy-security) corrected implementation on branch task/016-privacy-security at commit PENDING_COMMIT (worktree .worktrees/task-016-privacy-security).
+Audit TASK-016 (privacy-security) corrected implementation on branch task/016-privacy-security at commit 42b7d9cfb73b1f209a781526185cb9974effda96 (worktree .worktrees/task-016-privacy-security).
 Delivery: .pif/inbox/TASK-016-privacy-security-delivery.md
 ```
