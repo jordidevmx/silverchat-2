@@ -39,17 +39,18 @@ export function useSecuritySummary() {
       if (factorsState === "verified") {
         const backup = await supabase
           .from("two_factor_backup_codes")
-          .select("id", { count: "exact" })
+          .select("id", { count: "exact", head: true })
           .eq("user_id", user.id)
           .is("used_at", null);
         if (backup.error) throw backup.error;
-        backupCount = backup.count ?? backup.data?.length ?? 0;
+        // A missing exact total is unavailable evidence, never a partial row length.
+        backupCount = backup.count;
       }
 
       const cutoff = new Date(Date.now() - THIRTY_DAYS_MS).toISOString();
       const devices = await supabase
         .from("devices")
-        .select("id", { count: "exact" })
+        .select("id", { count: "exact", head: true })
         .eq("user_id", user.id)
         .gt("last_active_at", cutoff);
       if (devices.error) throw devices.error;
@@ -58,7 +59,7 @@ export function useSecuritySummary() {
         factorsState,
         assurance,
         backupCount,
-        deviceCount: devices.count ?? devices.data?.length ?? 0,
+        deviceCount: devices.count,
       });
     },
   });

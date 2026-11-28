@@ -203,7 +203,10 @@ await page.route("https://supabase.test/**", async (route) => {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        headers: { "content-range": `0-${Math.max(backupRowCount - 1, 0)}/${backupRowCount}` },
+        headers: {
+          "access-control-expose-headers": "content-range",
+          "content-range": `0-${Math.max(backupRowCount - 1, 0)}/${backupRowCount}`,
+        },
         body: JSON.stringify(rows),
       });
     }
@@ -219,7 +222,10 @@ await page.route("https://supabase.test/**", async (route) => {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        headers: { "content-range": `0-${Math.max(deviceRowCount - 1, 0)}/${deviceRowCount}` },
+        headers: {
+          "access-control-expose-headers": "content-range",
+          "content-range": `0-${Math.max(deviceRowCount - 1, 0)}/${deviceRowCount}`,
+        },
         body: JSON.stringify(rows),
       });
     }

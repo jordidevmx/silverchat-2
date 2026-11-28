@@ -17,23 +17,24 @@ export function SecuritySummaryCard() {
   const summary = useSecuritySummary();
   const { t } = useI18n();
 
-  const rows = summary.data
-    ? ([
-        {
-          key: "two-factor",
-          label: "Two-factor authentication",
-          indicator: summary.data.twoFactor,
-        },
-        { key: "backup", label: "Backup codes", indicator: summary.data.backupCodes },
-        { key: "email", label: "Email", indicator: summary.data.email },
-        {
-          key: "devices",
-          label: "Active devices",
-          indicator: summary.data.activeDevices,
-          href: "/settings/devices",
-        },
-      ] as const)
-    : [];
+  const rows =
+    summary.data && !summary.error
+      ? ([
+          {
+            key: "two-factor",
+            label: "Two-factor authentication",
+            indicator: summary.data.twoFactor,
+          },
+          { key: "backup", label: "Backup codes", indicator: summary.data.backupCodes },
+          { key: "email", label: "Email", indicator: summary.data.email },
+          {
+            key: "devices",
+            label: "Active devices",
+            indicator: summary.data.activeDevices,
+            href: "/settings/devices",
+          },
+        ] as const)
+      : [];
 
   return (
     <div className="settings-card settings-card-body security-summary">
@@ -46,7 +47,7 @@ export function SecuritySummaryCard() {
         error={summary.error}
         retry={() => void summary.refetch()}
       />
-      {summary.data && (
+      {summary.data && !summary.error && (
         <ul className="security-summary-list">
           {rows.map((row) => (
             <li className="security-summary-row" key={row.key}>
@@ -66,7 +67,7 @@ export function SecuritySummaryCard() {
           ))}
         </ul>
       )}
-      {summary.data && (
+      {summary.data && !summary.error && (
         <NavLink href="/settings/account" className="security-summary-manage">
           {t("Change email")}
           <ChevronRight size={16} aria-hidden="true" />

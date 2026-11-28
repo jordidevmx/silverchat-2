@@ -11,7 +11,8 @@ const failPublicProfile = true;
 page.on("pageerror", (e) => errors.push(e.message));
 const id = "11111111-1111-4111-8111-111111111111";
 const otherId = "22222222-2222-4222-8222-222222222222";
-const jwt = `${Buffer.from('{"alg":"HS256"}').toString("base64url")}.${Buffer.from(JSON.stringify({ sub: id, aal: "aal2", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.signature`;
+const makeJwt = (userId, aal) =>
+  `${Buffer.from('{"alg":"HS256"}').toString("base64url")}.${Buffer.from(JSON.stringify({ sub: userId, aal, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.signature`;
 const user = {
   id,
   email: "alice@example.test",
@@ -80,8 +81,14 @@ let authUserGate = null;
 let sessionAal = "aal2";
 let backupRowCount = 0;
 let deviceRowCount = 1;
-let failCounts = false;
+const failCounts = false;
 let useOtherUser = false;
+let countFailureMode = "none";
+let exposeCountHeader = true;
+let deviceTotalOverride = null;
+let lastAuthUser = null;
+let lastJwtSub = null;
+const observedCountUserIds = [];
 const backupWrites = [];
 let _replacementHashes = [];
 let _requestedUser = null;
@@ -107,6 +114,10 @@ await page.route("**/api/auth/**", async (route) => {
       ];
     if (body.action === "disable") user.factors = [];
     if (body.action === "replace_backups") _replacementHashes = body.backup_hashes;
+    const currentUser = useOtherUser ? otherUser : user;
+    const aal = body.totp_code && !body.action ? enrollmentAal : sessionAal;
+    lastAuthUser = currentUser;
+    lastJwtSub = currentUser.id;
     return fulfill(route, {
       ...(body.action === "enroll"
         ? {
@@ -119,10 +130,10 @@ await page.route("**/api/auth/**", async (route) => {
             },
           }
         : {}),
-      accessToken: jwt,
+      accessToken: makeJwt(currentUser.id, aal),
       expiresAt: Math.floor(Date.now() / 1000) + 3600,
-      user: useOtherUser ? otherUser : user,
-      aal: body.totp_code && !body.action ? enrollmentAal : sessionAal,
+      user: currentUser,
+      aal,
       mfaRequired: false,
       factorId: null,
       mfaChallengeId: null,
@@ -193,12 +204,20 @@ await page.route("https://supabase.test/**", async (route) => {
   if (path.endsWith("/two_factor_backup_codes")) {
     if (request.method() === "POST") backupWrites.push(request.postDataJSON());
     if (request.method() === "HEAD" || request.method() === "GET") {
-      if (failCounts) return fulfill(route, { message: "Count unavailable" }, 503);
+      observedCountUserIds.push(url.searchParams.get("user_id"));
+      if (countFailureMode === "http400") return fulfill(route, { message: "count_failed" }, 400);
+      if (countFailureMode === "http503" || failCounts)
+        return fulfill(route, { message: "Count unavailable" }, 503);
       const rows = Array.from({ length: backupRowCount }, (_, index) => ({ id: `code-${index}` }));
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        headers: { "content-range": `0-${Math.max(backupRowCount - 1, 0)}/${backupRowCount}` },
+        headers: exposeCountHeader
+          ? {
+              "access-control-expose-headers": "content-range",
+              "content-range": `0-${Math.max(backupRowCount - 1, 0)}/${backupRowCount}`,
+            }
+          : {},
         body: JSON.stringify(rows),
       });
     }
@@ -208,13 +227,23 @@ await page.route("https://supabase.test/**", async (route) => {
   }
   if (path.endsWith("/devices")) {
     if (request.method() === "HEAD" || url.searchParams.get("select") === "id") {
+      observedCountUserIds.push(url.searchParams.get("user_id"));
+      if (countFailureMode === "http400") return fulfill(route, { message: "count_failed" }, 400);
+      if (countFailureMode === "http503" || failCounts)
+        return fulfill(route, { message: "Count unavailable" }, 503);
       const rows = Array.from({ length: deviceRowCount }, (_, index) => ({
         id: `device-${index}`,
       }));
+      const total = deviceTotalOverride ?? deviceRowCount;
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        headers: { "content-range": `0-${Math.max(deviceRowCount - 1, 0)}/${deviceRowCount}` },
+        headers: exposeCountHeader
+          ? {
+              "access-control-expose-headers": "content-range",
+              "content-range": `0-${Math.max(total - 1, 0)}/${total}`,
+            }
+          : {},
         body: JSON.stringify(rows),
       });
     }
@@ -353,6 +382,33 @@ await summary.getByText("Saved", { exact: true }).waitFor();
 assert.equal(await summary.getByText("3", { exact: true }).count(), 1);
 console.log("PASS AAL2 counts render Saved and the active device count");
 
+countFailureMode = "http400";
+await page.evaluate(() => window.dispatchEvent(new Event("online")));
+await summary.getByText("Something went wrong. Please try again.").waitFor({ timeout: 20000 });
+assert.equal(await summary.getByText("Saved", { exact: true }).count(), 0);
+assert.equal(await summary.getByText("3", { exact: true }).count(), 0);
+assert.equal(await summary.getByRole("list").count(), 0);
+countFailureMode = "none";
+await summary.getByRole("button", { name: "Try again" }).click();
+await summary.getByText("Saved", { exact: true }).waitFor();
+await summary.getByText("3", { exact: true }).waitFor();
+console.log("PASS failed same-key refetch hides stale indicators and real retry recovers");
+
+deviceRowCount = 1;
+deviceTotalOverride = 1501;
+await page.evaluate(() => window.dispatchEvent(new Event("online")));
+await summary.getByText("1501", { exact: true }).waitFor();
+assert.equal(await summary.getByText("1", { exact: true }).count(), 0);
+deviceTotalOverride = null;
+console.log("PASS exact total 1501 is used instead of one returned row");
+
+exposeCountHeader = false;
+await page.evaluate(() => window.dispatchEvent(new Event("online")));
+await summary.getByText("Unavailable", { exact: true }).first().waitFor();
+assert.equal(await summary.getByText("1501", { exact: true }).count(), 0);
+exposeCountHeader = true;
+console.log("PASS missing exact count header is Unavailable, not a partial length");
+
 let releaseAuthUser;
 authUserGate = new Promise((resolve) => {
   releaseAuthUser = resolve;
@@ -377,15 +433,6 @@ assert.equal(await summary.getByText("Saved", { exact: true }).count(), 0);
 failBackupInsert = false;
 console.log("PASS failed backup insert shows Enabled + Not set up, never Saved");
 
-failCounts = true;
-await page.reload();
-await page.waitForTimeout(1000);
-assert.doesNotMatch(await summary.textContent(), /Saved/, "no stale count while requests fail");
-failCounts = false;
-await summary.getByText("Not set up", { exact: true }).waitFor();
-await summary.getByText("Enabled", { exact: true }).waitFor();
-console.log("PASS failed counts show no stale value and recover after requests succeed");
-
 await summary.getByRole("link", { name: "Active devices" }).click();
 await page.getByRole("heading", { name: "Devices", exact: true }).waitFor();
 await visit("/settings/security", "Security");
@@ -395,15 +442,24 @@ await visit("/settings/security", "Security");
 console.log("PASS both Manage links reach devices and account");
 
 user.factors = [];
+otherUser.factors = [];
 sessionAal = "aal2";
 backupRowCount = 0;
 deviceRowCount = 1;
 useOtherUser = true;
+observedCountUserIds.length = 0;
 await page.reload();
 await summary.getByText("Not enabled", { exact: true }).waitFor();
+assert.equal(lastAuthUser?.id, otherId);
+assert.equal(lastJwtSub, otherId);
+assert.ok(observedCountUserIds.length > 0, "count requests were observed after the user switch");
+assert.ok(
+  observedCountUserIds.every((value) => value === `eq.${otherId}`),
+  `all counts must be scoped to the current user: ${JSON.stringify(observedCountUserIds)}`,
+);
 assert.equal(await summary.getByText("Saved", { exact: true }).count(), 0);
 useOtherUser = false;
-console.log("PASS switching user does not retain the previous user's values");
+console.log("PASS user switch keeps JWT/session/count filters consistent and drops prior values");
 
 assert.deepEqual(errors, []);
 await browser.close();
