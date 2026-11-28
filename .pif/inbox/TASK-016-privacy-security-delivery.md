@@ -4,7 +4,7 @@
 - **Stage:** `G2/G3 IMPLEMENTATION` (F01–F06 G4 corrections from `AUD-032`)
 - **Plan reference:** `docs/superpowers/plans/2026-11-28-task-016-privacy-security.md` (§11 updated for the approved correction scope)
 - **Worktree / Branch:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security`, base `main` @ `39cf614855cee5d36a8a3132ba80aace3fdadbcb`)
-- **Commit SHA(s):** `PENDING_COMMIT`
+- **Commit SHA(s):** `7b31d444512dd59e220803c5a8b2616fafe3400b` (G4 UI/localization corrections)
 - **Claim status:** `REPORTED` (until independently audited by PIF Guardian)
 - **Authority:** `ADR-003`, `CHG-019`/`EVID-024` (plan), `CHG-021`/`EVID-026` (owner-approved G4 correction scope)
 
@@ -55,6 +55,6 @@ Audit F01–F06 implementation and the preserved C1/C2 regressions, then relay t
 
 ```text
 [HANDOFF → PIF GUARDIAN | G2/G3 IMPLEMENTATION]
-Audit TASK-016 (privacy-security) F01–F06 corrections on branch task/016-privacy-security at commit PENDING_COMMIT (worktree .worktrees/task-016-privacy-security).
+Audit TASK-016 (privacy-security) F01–F06 corrections on branch task/016-privacy-security at commit 7b31d444512dd59e220803c5a8b2616fafe3400b (worktree .worktrees/task-016-privacy-security).
 Delivery: .pif/inbox/TASK-016-privacy-security-delivery.md
 ```
