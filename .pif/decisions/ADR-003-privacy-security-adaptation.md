@@ -1,0 +1,24 @@
+# ADR-003 — Privacy & Security Wiring Scope Adaptation
+
+- **Status:** APPROVED (strategic scope only)
+- **Date / authority:** 2026-11-28 / Product Owner
+- **Task / requirement:** TASK-016 / FR-015
+- **Approval / evidence:** CHG-017 / EVID-022; direct reply in this Guardian session to the two enumerated requests: "Si, te autorizo implementar ambos puntos".
+- **Source context:** Corrected G1 plan and delivery in `.worktrees/task-016-privacy-security`, base 39cf614855cee5d36a8a3132ba80aace3fdadbcb; AUD-028 / AUD-029.
+
+## Problem and alternatives
+
+Prompt 15 prescribes new screen/hook paths, i18n dependencies and a Netlify logout-all function for a greenfield structure. Engineer reports that the brownfield application already implements most flows using different paths and an existing BFF. The final checklist also requires device-row removal after sign-out, whereas its section 7 defers row synchronization. Literal duplication or new backend cleanup would expand the necessary work. CON-004 preserves historical implementations; ADR-002 establishes the existing custom i18n architecture.
+
+## Approved decision
+
+1. Complete only real Prompt 15 gaps; do not rewrite already-working screens.
+2. Adapt the specification to existing routes/hooks and custom i18n architecture. Do not introduce the literal alternate route tree, react-i18next/sonner dependencies or duplicate structures.
+3. Reuse the existing BFF instead of creating a new Netlify auth-logout-all function. Guardian verified the client call `signOutOtherDevices()` -> `authApi("logout-all", { scope: "others" })`; server implementation/runtime behavior was not part of the authorized source list and is not independently certified by this decision.
+4. Retain historical device rows after revoking other sessions. Supersede the original checklist expectation that only the current device remains visible. This is a scope/acceptance adaptation, not authorization to delete rows or a claim of observed session revocation. `devices.last_active_at` within 30 days denotes recent device activity, not an authoritative live-session count. Existing access JWTs can remain usable until expiry even after refresh-token revocation, as documented in `docs/profile-settings.md:62`.
+
+## Boundaries and consequences
+
+The four indicators, S1 navigation order and read-only summary remain required. No new migrations, RPCs, dependencies or device-row cleanup is authorized. No remote DB operation, deployment, push, PR creation or merge is authorized by this decision. The separate source-read permission applies only to the enumerated files in AUD-029 and permits no edits.
+
+Scope confirmation does not prove existing wiring works, accept TASK-016, pass G4, or approve the corrected G1 plan. AUD-029 requires further planning corrections for auth-factor hydration timing, assurance-aware counts and integration verification. Engineer retains implementation ownership; Guardian retains canonical record ownership. Keep historical/runtime claims distinct from inspected source facts and human approvals.

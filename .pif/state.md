@@ -1,5 +1,20 @@
 # Current Project State
 
+## TASK-016 review overlay — 2026-11-28 (CHG-017)
+
+This section supersedes TASK-016 planning/approval statements in the historical snapshot below; it does not claim full project-wide reconciliation.
+
+- **Observed main / task base:** `39cf614855cee5d36a8a3132ba80aace3fdadbcb` (PR #90); PR #88 workflow changes are already present locally. Prior integration/worktree listings below are historical.
+- **Owner-approved scope:** `ADR-003` — close real gaps, adapt to existing architecture, reuse the BFF, retain historical device rows after other-session revocation. Source-read permission confirmed directly; neither implementation plan nor task acceptance approved.
+- **Task / requirement:** `TASK-016` / `FR-015` remain `IN_PROGRESS`. `G0 PASS`; `G1 BLOCKED` / `CHANGES REQUIRED` under `AUD-029`; `G2`–`G5 NOT_RUN`; deployment `G6 N/A` for this plan.
+- **Verified source evidence:** `EVID-022` confirms backup-code SELECT/AAL2 predicates, device ownership policy/columns and existing device/storage hook wiring. Live privileges, server logout behavior and screen/runtime acceptance were not verified. Storage screen completion remains `REPORTED`, not an independently verified pending implementation gap.
+- **Required corrections:** auth-factor hydration ordering after refresh, assurance-aware handling of RLS-filtered zero counts, focused integration verification and exact G4 procedures. See `handoffs/TASK-016-guardian-audit-g1-revised-39cf614.md`.
+- **Active task/governance worktrees:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security`, uncommitted G1) and `.worktrees/governance-task-016-g1` (`governance/task-016-g1`). This is not a complete worktree inventory.
+- **Next step:** Engineer revises the same plan/delivery and resubmits G1. No application implementation before explicit corrected-plan approval. Canonical pre-merge reconciliation remains required; clean up merged worktrees/branches with applicable authorization.
+- **Remaining historical drift:** manifest's project-wide reconciliation stays at `92bd820`; older Graphify metrics and historical environment/CI claims below are not recertified by this review.
+
+## Historical project-wide snapshot — 2026-11-27
+
 - **Snapshot status:** `RECONCILED_AND_ACCEPTED_ON_MAIN` (Baseline `APPROVED` `2026-11-10`; PR `#85` [`65e01eeb`], PR `#86` [`82f7306`, `TASK-015`], and PR `#87` [`92bd8203`, governance `CHG-014`/`CHG-015`] all merged to `main`; `TASK-012`, `TASK-013`, `TASK-014` [full], `TASK-015`, `CHG-006`, and `AUD-020` formally **`ACCEPTED`**; `RISK-008` & `RISK-009` `CLOSED`; `CHG-016` PIF workflow protocol updates prepared on `governance/pif-workflow-updates`)
 - **Governance baseline revision:** `fceb0e51750eb06ee9f6f18652f7c43f18d11585` (`CHG-002`, `2026-11-10`)
 - **Last accepted `main` integration baseline:** `92bd820343035991d60b8f89d3418c3f8c4152b7` (merge of PR `#86` `feat/i18n-theme` @ `82f7306` + PR `#87` `governance/task-015-i18n-theme-g1` @ `92bd8203`, integrating `ADR-002`, `CHG-014`, `CHG-015`, `EVID-020`, `EVID-021`)
