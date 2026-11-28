@@ -4,7 +4,7 @@
 - **Stage:** `G2/G3 IMPLEMENTATION`
 - **Plan reference:** `docs/superpowers/plans/2026-11-28-task-016-privacy-security.md` (G1 PASS, `AUD-030` / `EVID-024`)
 - **Worktree / Branch:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security`, base `main` @ `39cf614855cee5d36a8a3132ba80aace3fdadbcb`)
-- **Commit SHA(s):** `PENDING_COMMIT`
+- **Commit SHA(s):** `1866019580f90a9215565f15892e1fa2891fde35`
 - **Claim status:** `REPORTED` (until independently audited by PIF Guardian)
 - **Scope authority:** `ADR-003` / `CHG-017` / `EVID-022`; plan approval `CHG-019` / `EVID-024`
 
@@ -65,6 +65,6 @@ Audit the G2/G3 implementation evidence against the approved plan and ADR-003. C
 
 ```text
 [HANDOFF → PIF GUARDIAN | G2/G3 IMPLEMENTATION]
-Audit TASK-016 (privacy-security) on branch task/016-privacy-security at commit PENDING_COMMIT (worktree .worktrees/task-016-privacy-security).
+Audit TASK-016 (privacy-security) on branch task/016-privacy-security at commit 1866019580f90a9215565f15892e1fa2891fde35 (worktree .worktrees/task-016-privacy-security).
 Delivery: .pif/inbox/TASK-016-privacy-security-delivery.md
 ```
