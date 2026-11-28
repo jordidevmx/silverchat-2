@@ -4,12 +4,14 @@ const modalStack: HTMLDialogElement[] = [];
 
 export function Modal({
   title,
+  labelledBy,
   children,
   onClose,
   className = "",
   lightDismiss = false,
 }: PropsWithChildren<{
   title: string;
+  labelledBy?: string;
   onClose?: () => void;
   className?: string;
   lightDismiss?: boolean;
@@ -60,7 +62,8 @@ export function Modal({
       data-slot="modal"
       ref={ref}
       tabIndex={-1}
-      aria-label={title}
+      aria-label={labelledBy ? undefined : title}
+      aria-labelledby={labelledBy}
       {...(closedBy ? ({ closedby: closedBy } as Record<string, string>) : {})}
       onPointerDown={(event) => {
         if (
@@ -138,7 +141,7 @@ export function Modal({
       }}
       className={`auth-modal ${className}`}
     >
-      <h2>{title}</h2>
+      {!labelledBy && <h2>{title}</h2>}
       {children}
     </dialog>
   );

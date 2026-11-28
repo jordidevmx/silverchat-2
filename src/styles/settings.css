@@ -1655,10 +1655,20 @@
     );
     background-clip: border-area;
     background-origin: border-box;
+    appearance: none;
+    -webkit-appearance: none;
     transition: --security-ring-value 0s linear;
   }
-  .security-success-dialog progress.security-success-ring::-webkit-progress-bar,
-  .security-success-dialog progress.security-success-ring::-webkit-progress-value,
+  /* Keep engine-specific pseudo-elements in separate rules: one unsupported
+     selector in a list invalidates the whole rule and revives the native bar. */
+  .security-success-dialog progress.security-success-ring::-webkit-progress-bar {
+    display: none;
+    background: none;
+  }
+  .security-success-dialog progress.security-success-ring::-webkit-progress-value {
+    display: none;
+    background: none;
+  }
   .security-success-dialog progress.security-success-ring::-moz-progress-bar {
     display: none;
     background: none;
@@ -1787,23 +1797,26 @@
     color: var(--muted-foreground);
   }
   .settings-panel .security-summary-status[data-count="true"] {
-    min-width: 22px;
+    width: auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
     justify-content: center;
+    color: var(--foreground);
+    background: color-mix(in oklab, var(--neon) 12%, var(--card));
     font-size: 10px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
+  .settings-panel .security-summary-manage {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--foreground);
+  }
   .settings-panel .security-summary-trailing {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     align-self: center;
-    color: var(--neon);
-    font-size: 12px;
-    font-weight: 650;
-    white-space: nowrap;
-  }
-  .settings-panel .security-summary-row[data-status="unavailable"] .security-summary-value {
     color: var(--muted-foreground);
   }
   .settings-panel .security-summary-link {

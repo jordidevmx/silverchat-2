@@ -358,6 +358,27 @@ const _assertProfilePhotoTriggerLayout = async (widthLabel) => {
 // Focused TASK-016 cases: mocked Supabase/BFF boundaries only; no remote account changes.
 await visit("/settings/security", "Security");
 const summary = page.locator(".security-summary");
+const assertSummaryLayout = async (widthLabel) => {
+  const rows = await page.locator(".security-summary-row").evaluateAll((elements) =>
+    elements.map((row) => {
+      const card = row.closest(".security-summary").getBoundingClientRect();
+      const label = row.querySelector(".security-summary-label").getBoundingClientRect();
+      const detail = row
+        .querySelector(".security-summary-value, .security-summary-manage")
+        .getBoundingClientRect();
+      const trailing = row.querySelector(".security-summary-trailing").getBoundingClientRect();
+      return {
+        separated: detail.left >= label.right - 1 || detail.top >= label.bottom - 1,
+        inside: label.left >= card.left - 1 && trailing.right <= card.right + 1,
+      };
+    }),
+  );
+  assert.equal(rows.length, 4);
+  assert.ok(
+    rows.every((item) => item.separated && item.inside),
+    `summary rows must stay separated and inside the card at ${widthLabel}: ${JSON.stringify(rows)}`,
+  );
+};
 const verify = async () => {
   await page.getByLabel("Digit 1", { exact: true }).fill("123456");
   await page.getByRole("button", { name: "Verify and continue", exact: true }).click();
@@ -367,6 +388,34 @@ await summary.getByText("Not enabled", { exact: true }).waitFor();
 await summary.getByText("Not set up", { exact: true }).waitFor();
 console.log("PASS baseline summary with no 2FA");
 
+// D01: an account without 2FA keeps its independently authorized device count.
+deviceRowCount = 24;
+observedCountUserIds.length = 0;
+await page.reload();
+await summary.getByText("Not enabled", { exact: true }).waitFor();
+const noFactorBadge = summary.locator('.security-summary-status[data-count="true"]');
+await noFactorBadge.waitFor();
+assert.equal(await noFactorBadge.textContent(), "24");
+assert.ok(
+  observedCountUserIds.includes(`eq.${id}`),
+  "device count request must run without 2FA setup",
+);
+console.log("PASS no-2FA accounts keep the authorized device count independent of setup");
+
+// D01: omitted factor metadata must not suppress the same authorized count.
+delete user.factors;
+observedCountUserIds.length = 0;
+await page.reload();
+await noFactorBadge.waitFor();
+assert.equal(await noFactorBadge.textContent(), "24");
+assert.ok(
+  observedCountUserIds.includes(`eq.${id}`),
+  "device count request must run when factor metadata is omitted",
+);
+user.factors = [];
+deviceRowCount = 1;
+console.log("PASS omitted factor metadata does not suppress the device count");
+
 user.factors = [{ id: "factor-a", factor_type: "totp", status: "verified" }];
 sessionAal = "aal1";
 backupRowCount = 0;
@@ -375,11 +424,15 @@ await page.reload();
 await summary.locator('.security-summary-status[data-status="unavailable"]').first().waitFor();
 assert.equal(
   await summary.locator('.security-summary-status[data-status="unavailable"]').count(),
-  2,
+  1,
 );
-assert.equal(await summary.getByText("0", { exact: true }).count(), 0);
+assert.equal(
+  await summary.locator('.security-summary-status[data-count="true"]').textContent(),
+  "0",
+);
+assert.equal(await summary.getByText("0", { exact: true }).count(), 1);
 console.log(
-  "PASS AAL1 filtered zero counts stay internal-unknown with Not set up copy, never zero",
+  "PASS AAL1 keeps backup counts untrusted while the independent device count stays authoritative",
 );
 
 sessionAal = "aal2";
@@ -453,7 +506,7 @@ await visit("/settings/security", "Security");
 await summary.locator(".security-summary-row").nth(2).click();
 await page.getByRole("heading", { name: "Account", exact: true }).waitFor();
 await visit("/settings/security", "Security");
-console.log("PASS both Manage links reach devices and account");
+console.log("PASS summary rows reach devices and account");
 
 user.factors = [];
 otherUser.factors = [];
@@ -478,25 +531,13 @@ console.log("PASS user switch keeps JWT/session/count filters consistent and dro
 await page.setViewportSize({ width: 375, height: 812 });
 await visit("/settings/security", "Security");
 await page.locator(".security-summary-row").first().waitFor();
-const summaryLayout = await page.locator(".security-summary-row").evaluateAll((rows) =>
-  rows.map((row) => {
-    const card = row.closest(".security-summary").getBoundingClientRect();
-    const label = row.querySelector(".security-summary-label").getBoundingClientRect();
-    const value = row.querySelector(".security-summary-value").getBoundingClientRect();
-    const link = row.querySelector(".security-summary-link")?.getBoundingClientRect();
-    return {
-      separated: value.left >= label.right - 1 || value.top >= label.bottom - 1,
-      inside: label.left >= card.left - 1 && (!link || link.right <= card.right + 1),
-    };
-  }),
-);
-assert.equal(summaryLayout.length, 4);
-assert.ok(
-  summaryLayout.every((item) => item.separated && item.inside),
-  `summary rows must stay separated and inside the card: ${JSON.stringify(summaryLayout)}`,
-);
+await assertSummaryLayout("375px");
 await page.screenshot({ path: "/tmp/opencode/task016-security-375.png", fullPage: true });
-console.log("PASS responsive summary rows keep labels, values and links separated at 375px");
+await page.setViewportSize({ width: 768, height: 1024 });
+await assertSummaryLayout("768px");
+console.log(
+  "PASS responsive summary rows keep labels, values and links separated at 375px and 768px",
+);
 
 await page.setViewportSize({ width: 1280, height: 900 });
 await page.locator(".settings-sidebar").getByRole("link", { name: "Appearance" }).click();
@@ -507,6 +548,10 @@ await page
   .getByRole("link", { name: "Seguridad", exact: true })
   .click();
 await page.getByRole("heading", { name: "Seguridad", exact: true }).waitFor();
+await page.setViewportSize({ width: 375, height: 812 });
+await assertSummaryLayout("375px Spanish");
+await page.screenshot({ path: "/tmp/opencode/task016-security-375-es.png", fullPage: true });
+await page.setViewportSize({ width: 1280, height: 900 });
 await page.getByRole("button", { name: "Activar 2FA", exact: true }).click();
 const localizedDialog = page.getByRole("dialog");
 await localizedDialog.getByText(/Escanea este código/).waitFor();
@@ -544,10 +589,67 @@ await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
 await verify();
 const disabledDialog = page.getByRole("dialog", { name: "Two-factor authentication disabled" });
 await disabledDialog.waitFor();
-assert.equal(await disabledDialog.locator("progress.security-success-ring").count(), 1);
+const ring = disabledDialog.locator("progress.security-success-ring");
+assert.equal(await ring.count(), 1);
+assert.equal(await disabledDialog.locator("h2").count(), 0, "no duplicate visible heading");
+assert.equal(
+  await disabledDialog.getByText("Two-factor authentication disabled", { exact: true }).count(),
+  1,
+  "exactly one visible success message",
+);
 assert.equal(await disabledDialog.getByText("3", { exact: true }).count(), 0);
+assert.equal(
+  await ring.evaluate((element) => getComputedStyle(element).appearance),
+  "none",
+  "native progress appearance must be removed",
+);
+assert.ok(
+  await ring.evaluate((element) =>
+    getComputedStyle(element).backgroundImage.includes("conic-gradient"),
+  ),
+);
+const hiddenProgressRules = await page.evaluate(() => {
+  let count = 0;
+  const walk = (rules) => {
+    for (const rule of rules) {
+      if (rule.cssRules?.length) walk(rule.cssRules);
+      if (rule.selectorText?.includes("security-success-ring::")) count += 1;
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    try {
+      walk(sheet.cssRules);
+    } catch {
+      // Cross-origin sheets are irrelevant to the bundled styles.
+    }
+  }
+  return count;
+});
+assert.ok(
+  hiddenProgressRules >= 2,
+  `engine-specific native progress hiding rules must survive (found ${hiddenProgressRules})`,
+);
+const check = disabledDialog.locator(".security-success-check");
+assert.equal(await check.evaluate((element) => getComputedStyle(element).transform), "none");
+const order = await disabledDialog.evaluate((dialog) => {
+  const checkBox = dialog.querySelector(".security-success-check").getBoundingClientRect();
+  const messageBox = dialog.querySelector(".security-success-body > p").getBoundingClientRect();
+  const doneBox = dialog.querySelector(".security-dialog-actions button").getBoundingClientRect();
+  return {
+    afterCheck: messageBox.top >= checkBox.bottom - 1,
+    beforeDone: messageBox.bottom <= doneBox.top + 1,
+  };
+});
+assert.ok(order.afterCheck, "message sits below the check");
+assert.ok(order.beforeDone, "message sits above Done");
+const dialogBox = await disabledDialog.boundingBox();
+await page.screenshot({ path: "/tmp/opencode/task016-ring-start.png", clip: dialogBox });
+await page.waitForTimeout(1300);
+await page.screenshot({ path: "/tmp/opencode/task016-ring-mid.png", clip: dialogBox });
+await page.waitForTimeout(1200);
+await page.screenshot({ path: "/tmp/opencode/task016-ring-end.png", clip: dialogBox });
 await disabledDialog.waitFor({ state: "detached", timeout: 5000 });
-console.log("PASS successful 2FA disable confirmation auto-dismisses after three seconds");
+console.log("PASS one success message between a static check and Done; only the ring depletes");
 
 const enable2fa = async () => {
   await page.getByRole("button", { name: "Enable 2FA", exact: true }).click();
@@ -612,12 +714,43 @@ assert.ok(
 );
 await visit("/settings/security", "Security");
 const devicesRow = page.locator(".security-summary-row").nth(3);
+const deviceBadge = devicesRow.locator('.security-summary-status[data-count="true"]');
+assert.equal(await deviceBadge.textContent(), "1");
 assert.equal(
-  await devicesRow.locator('.security-summary-status[data-count="true"]').textContent(),
-  "1",
+  await devicesRow.getByText("1", { exact: true }).count(),
+  1,
+  "device count is rendered once, in the badge",
 );
-assert.equal(await devicesRow.getByText("Manage", { exact: true }).count(), 1);
-console.log("PASS all summary rows activate by pointer and keyboard, with device count badge");
+assert.equal(
+  await devicesRow.locator(".security-summary-value").count(),
+  0,
+  "device count must not repeat below the label",
+);
+const manage = devicesRow.locator(".security-summary-manage");
+assert.equal(await manage.textContent(), "Manage");
+const manageStyle = await manage.evaluate((element) => {
+  const style = getComputedStyle(element);
+  const label = element
+    .closest(".security-summary-text")
+    .querySelector(".security-summary-label")
+    .getBoundingClientRect();
+  return {
+    weight: Number(style.fontWeight),
+    sameColor: style.color === getComputedStyle(element.closest(".security-summary-text")).color,
+    below: element.getBoundingClientRect().top >= label.bottom - 1,
+  };
+});
+assert.ok(manageStyle.weight >= 700, "Manage must be bold");
+assert.ok(manageStyle.sameColor, "Manage must use normal foreground color");
+assert.ok(manageStyle.below, "Manage must sit below the Active devices label");
+assert.equal(
+  await devicesRow.locator(".security-summary-trailing svg").count(),
+  1,
+  "chevron stays at the trailing edge",
+);
+console.log(
+  "PASS all rows activate by pointer and keyboard; count sits once in the badge with Manage below",
+);
 
 // Regenerating backup codes must not replay the initial-enrollment confirmation.
 await page.getByRole("button", { name: "Regenerate backup codes", exact: true }).click();
@@ -670,12 +803,38 @@ await page
   .click();
 console.log("PASS reused code-input and backup-code labels translate in both locales");
 
+// Review the themed summary and confirmation with a non-default dark accent.
+await page.locator(".settings-sidebar").getByRole("link", { name: "Appearance" }).click();
+await page.locator(".theme-option", { hasText: "Dark" }).click();
+await page.locator('.accent-swatch[aria-label="purple"]').click();
+await page.waitForTimeout(800);
+await page.setViewportSize({ width: 375, height: 812 });
+await visit("/settings/security", "Security");
+await page.locator(".security-summary-row").nth(3).waitFor();
+await assertSummaryLayout("375px dark purple");
+await page.screenshot({
+  path: "/tmp/opencode/task016-security-375-dark-purple.png",
+  fullPage: true,
+});
+assert.ok(
+  await page.locator(".security-summary-manage").evaluate((element) => {
+    const text = element.closest(".security-summary-text");
+    return getComputedStyle(element).color === getComputedStyle(text).color;
+  }),
+  "Manage keeps normal foreground text in dark themes",
+);
+await page.setViewportSize({ width: 1280, height: 900 });
+await visit("/settings/security", "Security");
+console.log("PASS summary keeps normal foreground Manage text in dark purple theme");
+
 // Disable, then complete a fresh enrollment: only the Done step shows the shared success modal.
 await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
 await verify();
-await page
-  .getByRole("dialog", { name: "Two-factor authentication disabled" })
-  .waitFor({ state: "detached", timeout: 5000 });
+const darkDisabled = page.getByRole("dialog", { name: "Two-factor authentication disabled" });
+await darkDisabled.waitFor();
+const darkRingBox = await darkDisabled.boundingBox();
+await page.screenshot({ path: "/tmp/opencode/task016-ring-dark-purple.png", clip: darkRingBox });
+await darkDisabled.waitFor({ state: "detached", timeout: 5000 });
 await page.getByRole("button", { name: "Enable 2FA", exact: true }).click();
 await verify();
 const enrollmentCodes = page.getByRole("dialog", { name: "Save your backup codes", exact: true });
@@ -684,8 +843,29 @@ await enrollmentCodes.getByRole("button", { name: "Done", exact: true }).click()
 const enrollmentSuccess = page.getByRole("dialog", { name: "2FA setup completed successfully" });
 await enrollmentSuccess.waitFor();
 assert.equal(await enrollmentSuccess.locator("progress.security-success-ring").count(), 1);
+assert.equal(await enrollmentSuccess.locator("h2").count(), 0);
+assert.equal(
+  await enrollmentSuccess.getByText("2FA setup completed successfully", { exact: true }).count(),
+  1,
+);
 await enrollmentSuccess.waitFor({ state: "detached", timeout: 5000 });
 console.log("PASS shared success modal appears once after initial enrollment and auto-dismisses");
+
+// Reduced motion keeps a static ring, and the optional Done action closes immediately.
+await page.emulateMedia({ reducedMotion: "reduce" });
+await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
+await verify();
+const reducedDialog = page.getByRole("dialog", { name: "Two-factor authentication disabled" });
+await reducedDialog.waitFor();
+assert.equal(
+  await reducedDialog.locator("progress.security-success-ring").getAttribute("value"),
+  "100",
+  "reduced motion must not animate the ring",
+);
+await reducedDialog.getByRole("button", { name: "Done", exact: true }).click();
+await reducedDialog.waitFor({ state: "detached" });
+await page.emulateMedia({ reducedMotion: "no-preference" });
+console.log("PASS reduced-motion ring stays static and Done closes the confirmation");
 
 assert.deepEqual(errors, []);
 await browser.close();

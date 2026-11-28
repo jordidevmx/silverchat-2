@@ -76,7 +76,8 @@ export function SecuritySummaryCard() {
         <ul className="security-summary-list">
           {rows.map((row) => {
             const Icon = row.icon;
-            const showCount = "manage" in row && row.indicator.status !== "unavailable";
+            const isDevices = row.key === "devices";
+            const showCount = isDevices && row.indicator.status !== "unavailable";
             return (
               <li key={row.key}>
                 <NavLink href={row.href} className="security-summary-row">
@@ -98,10 +99,18 @@ export function SecuritySummaryCard() {
                   </span>
                   <span className="security-summary-text">
                     <span className="security-summary-label">{t(row.label)}</span>
-                    <strong className="security-summary-value">{t(row.indicator.value)}</strong>
+                    {isDevices ? (
+                      <>
+                        <span className="security-summary-manage">{t("Manage")}</span>
+                        {row.indicator.status === "unavailable" && (
+                          <span className="sr-only">{t(row.indicator.value)}</span>
+                        )}
+                      </>
+                    ) : (
+                      <strong className="security-summary-value">{t(row.indicator.value)}</strong>
+                    )}
                   </span>
                   <span className="security-summary-trailing">
-                    {"manage" in row && row.manage && <span>{t("Manage")}</span>}
                     <ChevronRight size={18} aria-hidden="true" />
                   </span>
                 </NavLink>

@@ -65,12 +65,14 @@ const unavailableIndicator = (): SecurityIndicator => ({
 
 /**
  * Derives the four informational indicators without trusting counts that RLS may
- * have filtered silently. A verified factor requires AAL2 before a zero count is
- * treated as authoritative; missing factors are never reported as "disabled".
+ * have filtered silently. A verified factor requires AAL2 before a zero backup
+ * count is treated as authoritative; missing factors are never reported as
+ * "disabled". Active devices are owner-scoped by RLS and are evaluated
+ * independently of MFA metadata and assurance.
  */
 export function deriveSecuritySummary(input: SecuritySummaryInput): SecuritySummary {
   const email: SecurityIndicator = { status: "ok", value: "Verified" };
-  if (input.failed || input.factorsState === "unavailable") {
+  if (input.failed) {
     const unavailable = unavailableIndicator();
     return {
       twoFactor: unavailable,
@@ -81,14 +83,16 @@ export function deriveSecuritySummary(input: SecuritySummaryInput): SecuritySumm
     };
   }
 
-  const twoFactor: SecurityIndicator =
-    input.factorsState === "verified"
+  const factorsUnavailable = input.factorsState === "unavailable";
+  const twoFactor: SecurityIndicator = factorsUnavailable
+    ? unavailableIndicator()
+    : input.factorsState === "verified"
       ? { status: "ok", value: "Enabled" }
       : { status: "warn", value: "Not enabled" };
 
-  const countsTrusted = input.factorsState !== "verified" || input.assurance === "aal2";
-
   const backupCodes: SecurityIndicator = (() => {
+    if (factorsUnavailable) return unavailableIndicator();
+    const countsTrusted = input.factorsState !== "verified" || input.assurance === "aal2";
     if (!countsTrusted) return unavailableIndicator();
     if (input.factorsState !== "verified") return { status: "warn", value: "Not set up" };
     if (input.backupCount === null || input.backupCount === undefined)
@@ -98,12 +102,13 @@ export function deriveSecuritySummary(input: SecuritySummaryInput): SecuritySumm
       : { status: "warn", value: "Not set up" };
   })();
 
-  const activeDevices: SecurityIndicator = (() => {
-    if (!countsTrusted) return unavailableIndicator();
-    if (input.deviceCount === null || input.deviceCount === undefined)
-      return unavailableIndicator();
-    return { status: "neutral", value: String(input.deviceCount) };
-  })();
+  // The devices select policy is owner-scoped only (no AAL2 restriction), so a
+  // missing factor list or a first-factor session must not hide an authorized
+  // device count. Only the device query result itself decides this indicator.
+  const activeDevices: SecurityIndicator =
+    input.deviceCount === null || input.deviceCount === undefined
+      ? unavailableIndicator()
+      : { status: "neutral", value: String(input.deviceCount) };
 
   return {
     twoFactor,

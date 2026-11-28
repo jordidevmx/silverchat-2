@@ -196,7 +196,7 @@ test("security summary never claims disabled state when factors are unavailable"
   assert.equal(summary.unavailable, true);
 });
 
-test("verified factor with insufficient assurance turns filtered zeros into unavailable", () => {
+test("verified factor with insufficient assurance keeps backup counts untrusted but not devices", () => {
   const summary = deriveSecuritySummary({
     factorsState: "verified",
     assurance: "insufficient",
@@ -206,9 +206,32 @@ test("verified factor with insufficient assurance turns filtered zeros into unav
   assert.equal(summary.twoFactor.value, "Enabled");
   assert.equal(summary.backupCodes.value, "Not set up");
   assert.equal(summary.backupCodes.status, "unavailable");
-  assert.equal(summary.activeDevices.value, "Not set up");
-  assert.equal(summary.activeDevices.status, "unavailable");
+  assert.equal(summary.activeDevices.value, "0");
+  assert.equal(summary.activeDevices.status, "neutral");
   assert.equal(summary.unavailable, true);
+});
+
+test("omitted factor metadata does not suppress an authorized device count", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "unavailable",
+    assurance: "insufficient",
+    deviceCount: 24,
+  });
+  assert.equal(summary.twoFactor.status, "unavailable");
+  assert.equal(summary.backupCodes.status, "unavailable");
+  assert.equal(summary.activeDevices.value, "24");
+  assert.equal(summary.activeDevices.status, "neutral");
+});
+
+test("no-2FA accounts keep their independent device count", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "none",
+    assurance: "insufficient",
+    deviceCount: 24,
+  });
+  assert.equal(summary.twoFactor.value, "Not enabled");
+  assert.equal(summary.activeDevices.value, "24");
+  assert.equal(summary.activeDevices.status, "neutral");
 });
 
 test("no verified factor yields Not enabled and Not set up without counts", () => {

@@ -195,3 +195,25 @@ Searches executed with skill version `2026_11_10-47b4c80e`: `confirmation modal 
 5. Confirm the trash icon sits inside the `Delete Account` button and the exact localized `Delete Account` / `Danger Zone` casing; DELETE guard and cancel/schedule behavior remain intact.
 
 C1/C2, assurance/count, responsive/theme/transition and prior G4 conditions remain in force. `AUD-033` confirmation of unaffected checks is preserved but does not auto-accept these corrected exceptions.
+
+## 13. Follow-up G4 corrections (`AUD-034`, D01–D04)
+
+`AUD-034` records owner-approved corrective instructions with reference images and explicitly continues the `modern-web-guidance` search/retrieve requirement. Scope is limited to device independence, badge/Manage composition, single success copy and the themed ring. No backend, schema, dependency or authorization change is included; the verified `devices_select_own` RLS policy (owner-scoped, no AAL2 clause) is the contract used for the independence decision, while the AAL2-only backup-code policy remains in force.
+
+Searches executed with skill version `2026_11_10-47b4c80e`: `animate circular progress`, `confirmation modal dialog`. Retrieved and read in full: `progress-ring`, `dialog`, `html`, `accessibility` (`/tmp/mwg-guide-115108-1795908110365.md`).
+
+| Finding | Implementation |
+|---|---|
+| D01 | `useSecuritySummary()` always issues the owner-scoped device count query, including when `user.factors` is empty or absent; only backup counts remain gated by a verified factor and AAL2. `deriveSecuritySummary()` derives `activeDevices` solely from its exact-count input; MFA metadata/assurance no longer replaces a legitimate count. Null/missing exact totals remain `unavailable`; query errors still use the existing card error/retry. C1/C2, 30-day activity and retained device rows unchanged. |
+| D02 | `SecuritySummaryCard` renders the device count only in the status badge (auto-width, theme-toned) and places a bold, normal-foreground localized `Manage` / `Gestionar` directly beneath `Active devices` / `Dispositivos activos`. The whole row remains one native link with a trailing chevron and no nested control; trailing chrome no longer uses the neon action color. |
+| D03 | `Modal`/`MotionOverlay` accept an optional `labelledBy` so `SecuritySuccessDialog` replaces its duplicate `<h2>` with a single visible message between the static check and `Done`; the native dialog is named by that message via `aria-labelledby`. Enrollment still requires codes → Done, disable success uses the same component, regeneration/failures show nothing. |
+| D04 | Native `<progress>` appearance is removed and engine-specific pseudo-elements are hidden in **separate** rules so one unsupported selector cannot invalidate the others. Only the conic-gradient ring (with `background-clip: border-area` and a `mask-image` fallback) depletes; the centered check has no clipping or fill animation. Themed `--neon` tokens, `@property` transition, `@media (forced-colors: active)` and reduced-motion behavior retained. |
+
+### Updated G4 reconfirmation steps (D01–D04)
+
+1. With 2FA disabled, with an empty factor list and with factor metadata omitted (while the device request succeeds), confirm the exact device count appears in its badge and the request is actually made. With 2FA enabled/disabled after a successful disable, confirm the same independent count. Separately confirm AAL1/insufficient assurance keeps backup counts untrusted, null totals stay `Not set up`, errors retry, and a genuinely denied policy is never coerced into a count.
+2. At phone (375 px), tablet (768 px) and desktop widths, in `en`/`es`, light/dark and alternate accents, confirm the count appears once in the badge and bold `Manage`/`Gestionar` sits directly below the label with normal foreground color; the entire row remains keyboard/pointer navigable with the chevron trailing.
+3. In enrollment and disable confirmations, confirm exactly one visible success phrase between the static check and `Done`/`Listo`, with a valid accessible dialog name. Confirm failures and regeneration show no success modal, including with language switched while dialogs are mounted.
+4. Inspect rendered ring/check screenshots at the start, midpoint and end of the three-second window: only the outer circular ring depletes, the check stays unchanged, and no native rectangular bar appears. Confirm 3 s auto-close, `Done` close, timer cleanup and reduced-motion static ring. Synthetic screenshots only; no real setup seeds or recovery codes in artifacts.
+
+Earlier C1/C2 and G4 confirmations remain in force but do not accept these corrected exceptions; task acceptance remains with the owner.

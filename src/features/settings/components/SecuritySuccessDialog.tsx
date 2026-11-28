@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useId, useState } from "react";
 import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { SettingsDialog } from "@/components/ui/settings-surfaces";
@@ -14,6 +14,7 @@ export function SecuritySuccessDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const messageId = useId();
   const [remaining, setRemaining] = useState(100);
   const message =
     kind === "enroll"
@@ -43,6 +44,7 @@ export function SecuritySuccessDialog({
     <SettingsDialog
       className="auth-modal security-success-dialog"
       title={message}
+      labelledBy={messageId}
       onClose={onClose}
     >
       {(close) => (
@@ -59,7 +61,7 @@ export function SecuritySuccessDialog({
               <Check size={34} strokeWidth={2.5} />
             </span>
           </div>
-          <p>{message}</p>
+          <p id={messageId}>{message}</p>
           <div className="security-dialog-actions">
             <Button type="button" onClick={close}>
               {t("Done")}

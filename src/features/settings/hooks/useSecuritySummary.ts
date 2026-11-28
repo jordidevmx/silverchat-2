@@ -30,13 +30,9 @@ export function useSecuritySummary() {
     queryFn: async () => {
       if (!user) throw new Error("Not authenticated");
       const factorsState = factorStateOf(factors);
-      const countsTrusted = factorsState !== "verified" || assurance === "aal2";
-      if (!countsTrusted || factorsState === "unavailable") {
-        return deriveSecuritySummary({ factorsState, assurance });
-      }
 
       let backupCount: number | null = null;
-      if (factorsState === "verified") {
+      if (factorsState === "verified" && assurance === "aal2") {
         const backup = await supabase
           .from("two_factor_backup_codes")
           .select("id", { count: "exact", head: true })
@@ -47,6 +43,8 @@ export function useSecuritySummary() {
         backupCount = backup.count;
       }
 
+      // Devices are authorized by their owner-scoped RLS policy alone; factor
+      // metadata and MFA assurance must not suppress this independent count.
       const cutoff = new Date(Date.now() - THIRTY_DAYS_MS).toISOString();
       const devices = await supabase
         .from("devices")
