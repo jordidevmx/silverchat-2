@@ -67,8 +67,9 @@ const unavailableIndicator = (): SecurityIndicator => ({
  * Derives the four informational indicators without trusting counts that RLS may
  * have filtered silently. A verified factor requires AAL2 before a zero backup
  * count is treated as authoritative; missing factors are never reported as
- * "disabled". Active devices are owner-scoped by RLS and are evaluated
- * independently of MFA metadata and assurance.
+ * "disabled". Active devices are fetched independently, but their exact total
+ * is authoritative only under the complete effective RLS contract: AAL2, or
+ * no verified factor. An MFA-filtered zero is never reported as a real total.
  */
 export function deriveSecuritySummary(input: SecuritySummaryInput): SecuritySummary {
   const email: SecurityIndicator = { status: "ok", value: "Verified" };
@@ -102,11 +103,16 @@ export function deriveSecuritySummary(input: SecuritySummaryInput): SecuritySumm
       : { status: "warn", value: "Not set up" };
   })();
 
-  // The devices select policy is owner-scoped only (no AAL2 restriction), so a
-  // missing factor list or a first-factor session must not hide an authorized
-  // device count. Only the device query result itself decides this indicator.
+  // Effective device RLS = 0002 ownership AND 0004's restrictive
+  // `mfa_assurance_required`: rows are visible only with AAL2 or when the
+  // server has no verified factor. A verified factor at AAL1 (or unknown
+  // factor metadata at AAL1) can yield a filtered zero, so only an assured
+  // count is authoritative. The query still runs independently for everyone.
+  const deviceAssured =
+    input.assurance === "aal2" ||
+    (input.factorsState !== "verified" && input.factorsState !== "unavailable");
   const activeDevices: SecurityIndicator =
-    input.deviceCount === null || input.deviceCount === undefined
+    !deviceAssured || input.deviceCount === null || input.deviceCount === undefined
       ? unavailableIndicator()
       : { status: "neutral", value: String(input.deviceCount) };
 

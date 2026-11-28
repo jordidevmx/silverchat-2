@@ -43,8 +43,10 @@ export function useSecuritySummary() {
         backupCount = backup.count;
       }
 
-      // Devices are authorized by their owner-scoped RLS policy alone; factor
-      // metadata and MFA assurance must not suppress this independent count.
+      // Fetch devices independently of 2FA setup state so authorized no-2FA
+      // accounts keep their count. Trust is decided by the derived summary from
+      // the complete RLS contract (ownership AND restrictive MFA assurance),
+      // never by assuming an omitted factor list means no server-side factor.
       const cutoff = new Date(Date.now() - THIRTY_DAYS_MS).toISOString();
       const devices = await supabase
         .from("devices")

@@ -87,6 +87,7 @@ let failDisable = false;
 let countFailureMode = "none";
 let exposeCountHeader = true;
 let deviceTotalOverride = null;
+let deviceFilteredByMfa = false;
 let lastAuthUser = null;
 let lastJwtSub = null;
 const observedCountUserIds = [];
@@ -234,10 +235,12 @@ await page.route("https://supabase.test/**", async (route) => {
       if (countFailureMode === "http400") return fulfill(route, { message: "count_failed" }, 400);
       if (countFailureMode === "http503" || failCounts)
         return fulfill(route, { message: "Count unavailable" }, 503);
-      const rows = Array.from({ length: deviceRowCount }, (_, index) => ({
-        id: `device-${index}`,
-      }));
-      const total = deviceTotalOverride ?? deviceRowCount;
+      const rows = deviceFilteredByMfa
+        ? []
+        : Array.from({ length: deviceRowCount }, (_, index) => ({
+            id: `device-${index}`,
+          }));
+      const total = deviceFilteredByMfa ? 0 : (deviceTotalOverride ?? deviceRowCount);
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -414,48 +417,51 @@ assert.ok(
 );
 user.factors = [];
 deviceRowCount = 1;
-console.log("PASS omitted factor metadata does not suppress the device count");
+console.log("PASS omitted factor metadata at AAL2 keeps the authorized device count");
 
 user.factors = [{ id: "factor-a", factor_type: "totp", status: "verified" }];
 sessionAal = "aal1";
 backupRowCount = 0;
-deviceRowCount = 0;
+deviceRowCount = 24;
+// The restrictive MFA policy filters all owned device rows at AAL1, so the
+// exact-count response is zero even though real rows exist.
+deviceFilteredByMfa = true;
+observedCountUserIds.length = 0;
 await page.reload();
 await summary.locator('.security-summary-status[data-status="unavailable"]').first().waitFor();
 assert.equal(
   await summary.locator('.security-summary-status[data-status="unavailable"]').count(),
-  1,
+  2,
 );
-assert.equal(
-  await summary.locator('.security-summary-status[data-count="true"]').textContent(),
-  "0",
+assert.equal(await summary.getByText("0", { exact: true }).count(), 0);
+assert.equal(await summary.getByText("24", { exact: true }).count(), 0);
+assert.ok(
+  observedCountUserIds.includes(`eq.${id}`),
+  "device count request must still run under restrictive AAL1 filtering",
 );
-assert.equal(await summary.getByText("0", { exact: true }).count(), 1);
-console.log(
-  "PASS AAL1 keeps backup counts untrusted while the independent device count stays authoritative",
-);
+console.log("PASS verified factor at AAL1 never presents a filtered zero as the device total");
 
 sessionAal = "aal2";
 backupRowCount = 2;
-deviceRowCount = 3;
+deviceFilteredByMfa = false;
 await page.reload();
 await summary.getByText("Saved", { exact: true }).waitFor();
 assert.equal(
   await summary.locator('.security-summary-status[data-count="true"]').textContent(),
-  "3",
+  "24",
 );
-console.log("PASS AAL2 counts render Saved and the active device count");
+console.log("PASS AAL2 restores the exact authorized device count");
 
 countFailureMode = "http400";
 await page.evaluate(() => window.dispatchEvent(new Event("online")));
 await summary.getByText("Something went wrong. Please try again.").waitFor({ timeout: 20000 });
 assert.equal(await summary.getByText("Saved", { exact: true }).count(), 0);
-assert.equal(await summary.getByText("3", { exact: true }).count(), 0);
+assert.equal(await summary.getByText("24", { exact: true }).count(), 0);
 assert.equal(await summary.getByRole("list").count(), 0);
 countFailureMode = "none";
 await summary.getByRole("button", { name: "Try again" }).click();
 await summary.getByText("Saved", { exact: true }).waitFor();
-await summary.getByText("3", { exact: true }).first().waitFor();
+await summary.getByText("24", { exact: true }).first().waitFor();
 console.log("PASS failed same-key refetch hides stale indicators and real retry recovers");
 
 deviceRowCount = 1;

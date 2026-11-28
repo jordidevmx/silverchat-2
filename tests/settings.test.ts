@@ -196,7 +196,7 @@ test("security summary never claims disabled state when factors are unavailable"
   assert.equal(summary.unavailable, true);
 });
 
-test("verified factor with insufficient assurance keeps backup counts untrusted but not devices", () => {
+test("verified factor with insufficient assurance keeps filtered counts untrusted", () => {
   const summary = deriveSecuritySummary({
     factorsState: "verified",
     assurance: "insufficient",
@@ -206,21 +206,31 @@ test("verified factor with insufficient assurance keeps backup counts untrusted 
   assert.equal(summary.twoFactor.value, "Enabled");
   assert.equal(summary.backupCodes.value, "Not set up");
   assert.equal(summary.backupCodes.status, "unavailable");
-  assert.equal(summary.activeDevices.value, "0");
-  assert.equal(summary.activeDevices.status, "neutral");
+  assert.equal(summary.activeDevices.value, "Not set up");
+  assert.equal(summary.activeDevices.status, "unavailable");
   assert.equal(summary.unavailable, true);
 });
 
-test("omitted factor metadata does not suppress an authorized device count", () => {
+test("omitted factor metadata at AAL2 keeps an authorized device count", () => {
   const summary = deriveSecuritySummary({
     factorsState: "unavailable",
-    assurance: "insufficient",
+    assurance: "aal2",
     deviceCount: 24,
   });
   assert.equal(summary.twoFactor.status, "unavailable");
   assert.equal(summary.backupCodes.status, "unavailable");
   assert.equal(summary.activeDevices.value, "24");
   assert.equal(summary.activeDevices.status, "neutral");
+});
+
+test("omitted factor metadata at AAL1 stays uncertain instead of trusting a filtered zero", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "unavailable",
+    assurance: "insufficient",
+    deviceCount: 0,
+  });
+  assert.equal(summary.activeDevices.value, "Not set up");
+  assert.equal(summary.activeDevices.status, "unavailable");
 });
 
 test("no-2FA accounts keep their independent device count", () => {
@@ -231,6 +241,17 @@ test("no-2FA accounts keep their independent device count", () => {
   });
   assert.equal(summary.twoFactor.value, "Not enabled");
   assert.equal(summary.activeDevices.value, "24");
+  assert.equal(summary.activeDevices.status, "neutral");
+});
+
+test("AAL2 with a verified factor keeps a real zero authoritative", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "verified",
+    assurance: "aal2",
+    backupCount: 1,
+    deviceCount: 0,
+  });
+  assert.equal(summary.activeDevices.value, "0");
   assert.equal(summary.activeDevices.status, "neutral");
 });
 
