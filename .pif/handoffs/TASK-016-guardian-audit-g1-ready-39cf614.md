@@ -6,8 +6,8 @@
 - **Audited branch / worktree:** task/016-privacy-security / `.worktrees/task-016-privacy-security`
 - **Audited base:** 39cf614855cee5d36a8a3132ba80aace3fdadbcb (same as current local main)
 - **Governance branch:** governance/task-016-g1
-- **Disposition:** VERIFIED for correction of the reviewed planning findings; G1 READY for explicit Product Owner approval. Formal G1 gate remains BLOCKED solely pending that approval. No implementation/runtime verification or task acceptance is claimed.
-- **Scope authority:** ADR-003 / CHG-017; prior evidence EVID-022; this review EVID-023 / CHG-018.
+- **Disposition:** VERIFIED for correction of the reviewed planning findings; G1 PASS after subsequent explicit Product Owner approval (CHG-019, EVID-024). The initial readiness finding and approval sequence are distinguished below. No implementation/runtime verification or task acceptance is claimed.
+- **Scope authority:** ADR-003 / CHG-017; prior evidence EVID-022; this review EVID-023 / CHG-018; subsequent plan approval EVID-024 / CHG-019.
 
 ## Exact artifacts and review boundary
 
@@ -41,7 +41,7 @@ At G3, Engineer must execute the focused checks promised in section 7 and supply
 | --- | --- | --- |
 | G0 | PASS | Linked task worktree and branch at clean source base, only expected uncommitted G1 artifacts |
 | G1 technical review | READY | R1-R3 resolved in the reviewed plan, ADR-003 scope respected |
-| G1 formal gate | BLOCKED | Explicit Product Owner approval of this exact corrected plan still pending |
+| G1 formal gate | PASS | Subsequent direct PO approval "Aprobado" of this unchanged hashed plan; CHG-019 / EVID-024 |
 | G2-G5 | NOT_RUN | No implementation, technical tests, human verification or delivery-readiness review |
 | G6 | N/A | Deployment excluded |
 
@@ -49,7 +49,11 @@ At G3, Engineer must execute the focused checks promised in section 7 and supply
 
 Record this readiness finding and its exact artifact hashes in the canonical TASK-016 map (CHG-018, EVID-023). Preserve ADR-003 scope approval and AUD-029 source evidence/history. TASK-016/FR-015 remain IN_PROGRESS. Project-wide historical snapshot/Graphify discrepancies are not recertified or silently erased by this scoped review. No final merge or closure readiness is issued.
 
-Product Owner should approve or decline the exact plan above. After explicit approval, Guardian may record G1 PASS with that approval provenance and Engineer may implement the approved plan. Any material scope/plan change must be reviewed accordingly. No push, PR, merge or deployment authorization is implied.
+At initial audit delivery, Product Owner approval of this exact plan was pending. The subsequent explicit approval below now records G1 PASS and authorizes Engineer to implement the approved plan. Any material scope/plan change must be reviewed accordingly. No push, PR, merge or deployment authorization is implied.
+
+## Subsequent Product Owner approval — 2026-11-28
+
+The Product Owner answered **"Aprobado"** to Guardian's explicit question asking approval of the corrected plan for Engineer implementation. Guardian rechecked that the plan and delivery hashes above, source base and two-file uncommitted G1 status were unchanged. **G1 is now PASS** (CHG-019, EVID-024). This closes the approval-only blocker; it does not assert implementation or test success. Engineer may implement and run the declared G3 checks, update the same delivery file with actual evidence, commit the coherent implementation/delivery and submit a G2/G3 handoff. Guardian remains the independent auditor. No additional remote operation is authorized.
 
 Before any owner merge, verify canonical .pif reconciliation and arrange authorized cleanup of merged local worktrees/branches.
 
@@ -59,6 +63,6 @@ Task: TASK-016 (privacy-security) | Branch: task/016-privacy-security | Audited:
 Plan: docs/superpowers/plans/2026-11-28-task-016-privacy-security.md
 Plan SHA-256: a7fd8df78d2dbbec7fd79b631e1e2f358c35eb100c9e319aa59be348fe87ecbe
 Audit report: .worktrees/governance-task-016-g1/.pif/handoffs/TASK-016-guardian-audit-g1-ready-39cf614.md
-Gates: G0 PASS | G1 technical READY; formal BLOCKED pending PO approval | G2-G5 NOT_RUN | G6 N/A
-Action required: No further technical plan corrections. Obtain explicit PO approval of this exact plan before implementation, then implement and verify the declared scope and integration cases. No remote delivery authorization is implied.
+Gates: G0 PASS | G1 PASS (PO approved; CHG-019 / EVID-024) | G2-G5 NOT_RUN | G6 N/A
+Action required: PO approval is recorded. Implement this exact plan within ADR-003; execute the declared G3 and integration checks, update the delivery with actual evidence, and submit G2/G3. No push/PR/deploy authorization is implied.
 ```

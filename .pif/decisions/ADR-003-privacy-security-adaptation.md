@@ -26,3 +26,7 @@ Scope confirmation does not prove existing wiring works, accept TASK-016, pass G
 ## Planning follow-up — 2026-11-28 (AUD-030 / CHG-018)
 
 The subsequent corrected plan resolves AUD-029 R1-R3 at the planning level (EVID-023). Technical G1 is READY for explicit PO approval; the formal G1 gate remains BLOCKED solely pending that approval. This follow-up preserves the approved scope above and does not certify implementation, runtime behavior or task acceptance.
+
+## Plan approval — 2026-11-28 (CHG-019 / EVID-024)
+
+After AUD-030, the Product Owner replied "Aprobado" to the explicit corrected-plan approval question. The unchanged plan hash is recorded in AUD-030/EVID-024. G1 is PASS; Engineer may implement and verify that plan within the scope above. This subsequent plan approval does not change the historical strategic-scope approval or certify implementation, G4, task acceptance or remote operations.
