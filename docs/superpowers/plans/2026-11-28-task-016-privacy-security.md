@@ -171,3 +171,27 @@ Implemented corrections:
 6. On `/settings/account`, confirm the `Danger zone` / `Zona peligrosa` heading with trash icon and one `Delete account` action; open the deletion dialog and verify title, explanation, DELETE instruction/input and ordered footer without cramped spacing.
 
 C1/C2 regressions and the original §6 checks remain valid; owner confirmation of unaffected checks from `AUD-032` is preserved but does not auto-accept these corrected exceptions.
+
+## 12. Follow-up G4 corrections (`AUD-033`, R01–R05)
+
+`AUD-033` records owner-approved corrective instructions and explicitly requires the `modern-web-guidance` search/retrieve workflow before UI work. Scope: only the named summary-row interactions/alignment, reused-component localization, shared success feedback, and destructive-button/copy corrections. No backend, schema, dependency or authorization changes.
+
+Searches executed with skill version `2026_11_10-47b4c80e`: `confirmation modal dialog`, `animate circular progress`, `responsive card layout`. Retrieved and read in full: `dialog`, `html`, `accessibility`, `progress-ring`, `card` (`/tmp/mwg-guide-103931-1795905058770.md`).
+
+| Finding | Implementation |
+|---|---|
+| R01 | All four summary rows are native `NavLink` anchors wrapping the full row: pointer and keyboard activation, `cursor: pointer`, hover and `:focus-visible` ring. 2FA/backup rows navigate to `#two-factor` (existing management controls); email to `/settings/account`; devices to `/settings/devices`. No silent security action. Device count is shown in the status badge; trailing localized `Manage` / `Gestionar` plus chevron. |
+| R02 | Card list is a size container; rows group leading badge + label/value text + trailing action on a shared vertical center using `@container (max-width: 420px)`. Screenshot reviewed at 375 px; no overlap or detached chevrons. |
+| R03 | `CodeInput` and `BackupCodesSurface` now use `useI18n()` for legend, digit labels, `Download .txt` and `Copy all`; Spanish keys added. OTP paste/focus and backup acknowledgement/lock unchanged. |
+| R04 | One shared `SecuritySuccessDialog` for completed initial enrollment (only after codes are acknowledged via Done, never on regeneration) and successful disable. Native project dialog system reused, check icon with themed `conic-gradient` depletion ring, semantic `<progress>` with localized label, 3 s synchronized timer/ring, cleanup on close/unmount, reduced-motion path. |
+| R05 | Trash icon moved inside the `Delete Account` destructive button; exact `Delete Account`/`Eliminar Cuenta` and `Danger Zone`/`Zona Peligrosa` strings via i18n. DELETE guard and scheduling/cancellation unchanged. |
+
+### Updated G4 reconfirmation steps (R01–R05)
+
+1. Click each summary row background and activate it with the keyboard: 2FA/backup reach the existing 2FA management section, email reaches Account, devices reaches Devices. Confirm visible pointer and focus states.
+2. At phone width (including 375 px and longer Spanish strings), confirm icon/count badge, label/value block and trailing action share a centered alignment with no overlap or detached elements.
+3. In both locales, confirm `Authenticator code`, digit labels, `Download .txt` and `Copy all` translate, including with dialogs mounted; OTP paste/focus and backup acknowledgement still work.
+4. Complete initial enrollment (Codes → Done) and disable 2FA: each shows the same themed check/progress-ring modal, auto-closing after 3 s. Regenerating codes, downloading/copying and failures show no success modal.
+5. Confirm the trash icon sits inside the `Delete Account` button and the exact localized `Delete Account` / `Danger Zone` casing; DELETE guard and cancel/schedule behavior remain intact.
+
+C1/C2, assurance/count, responsive/theme/transition and prior G4 conditions remain in force. `AUD-033` confirmation of unaffected checks is preserved but does not auto-accept these corrected exceptions.

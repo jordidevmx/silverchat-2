@@ -16,7 +16,7 @@ function StatusIcon({ status }: { status: SecurityIndicator["status"] }) {
   if (status === "ok") return <Check size={17} aria-hidden="true" />;
   if (status === "warn" || status === "unavailable")
     return <AlertCircle size={17} aria-hidden="true" />;
-  return <span className="security-summary-neutral" aria-hidden="true" />;
+  return <span aria-hidden="true" />;
 }
 
 export function SecuritySummaryCard() {
@@ -31,12 +31,14 @@ export function SecuritySummaryCard() {
             label: "Two-factor authentication",
             indicator: summary.data.twoFactor,
             icon: ShieldCheck,
+            href: "/settings/security#two-factor",
           },
           {
             key: "backup",
             label: "Backup codes",
             indicator: summary.data.backupCodes,
             icon: LockKeyhole,
+            href: "/settings/security#two-factor",
           },
           {
             key: "email",
@@ -44,7 +46,6 @@ export function SecuritySummaryCard() {
             indicator: summary.data.email,
             icon: Mail,
             href: "/settings/account",
-            linkLabel: "Change email",
           },
           {
             key: "devices",
@@ -52,7 +53,7 @@ export function SecuritySummaryCard() {
             indicator: summary.data.activeDevices,
             icon: Laptop,
             href: "/settings/devices",
-            linkLabel: "Manage devices",
+            manage: true,
           },
         ] as const)
       : [];
@@ -75,27 +76,35 @@ export function SecuritySummaryCard() {
         <ul className="security-summary-list">
           {rows.map((row) => {
             const Icon = row.icon;
+            const showCount = "manage" in row && row.indicator.status !== "unavailable";
             return (
-              <li className="security-summary-row" data-status={row.indicator.status} key={row.key}>
-                <span className="security-summary-leading">
-                  <span className="security-summary-kind" aria-hidden="true">
-                    <Icon size={18} strokeWidth={1.8} />
+              <li key={row.key}>
+                <NavLink href={row.href} className="security-summary-row">
+                  <span className="security-summary-leading">
+                    <span className="security-summary-kind" aria-hidden="true">
+                      <Icon size={18} strokeWidth={1.8} />
+                    </span>
+                    <span
+                      className="security-summary-status"
+                      data-status={row.indicator.status}
+                      data-count={showCount || undefined}
+                    >
+                      {showCount ? (
+                        row.indicator.value
+                      ) : (
+                        <StatusIcon status={row.indicator.status} />
+                      )}
+                    </span>
                   </span>
-                  <span className="security-summary-status" data-status={row.indicator.status}>
-                    <StatusIcon status={row.indicator.status} />
+                  <span className="security-summary-text">
+                    <span className="security-summary-label">{t(row.label)}</span>
+                    <strong className="security-summary-value">{t(row.indicator.value)}</strong>
                   </span>
-                </span>
-                <span className="security-summary-label">{t(row.label)}</span>
-                <strong className="security-summary-value">{t(row.indicator.value)}</strong>
-                {"href" in row && row.href && (
-                  <NavLink
-                    href={row.href}
-                    className="security-summary-link"
-                    aria-label={t(row.linkLabel)}
-                  >
+                  <span className="security-summary-trailing">
+                    {"manage" in row && row.manage && <span>{t("Manage")}</span>}
                     <ChevronRight size={18} aria-hidden="true" />
-                  </NavLink>
-                )}
+                  </span>
+                </NavLink>
               </li>
             );
           })}

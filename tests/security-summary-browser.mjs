@@ -372,8 +372,11 @@ sessionAal = "aal1";
 backupRowCount = 0;
 deviceRowCount = 0;
 await page.reload();
-await summary.locator('.security-summary-row[data-status="unavailable"]').first().waitFor();
-assert.equal(await summary.locator('.security-summary-row[data-status="unavailable"]').count(), 2);
+await summary.locator('.security-summary-status[data-status="unavailable"]').first().waitFor();
+assert.equal(
+  await summary.locator('.security-summary-status[data-status="unavailable"]').count(),
+  2,
+);
 assert.equal(await summary.getByText("0", { exact: true }).count(), 0);
 console.log(
   "PASS AAL1 filtered zero counts stay internal-unknown with Not set up copy, never zero",
@@ -384,7 +387,10 @@ backupRowCount = 2;
 deviceRowCount = 3;
 await page.reload();
 await summary.getByText("Saved", { exact: true }).waitFor();
-assert.equal(await summary.getByText("3", { exact: true }).count(), 1);
+assert.equal(
+  await summary.locator('.security-summary-status[data-count="true"]').textContent(),
+  "3",
+);
 console.log("PASS AAL2 counts render Saved and the active device count");
 
 countFailureMode = "http400";
@@ -396,20 +402,20 @@ assert.equal(await summary.getByRole("list").count(), 0);
 countFailureMode = "none";
 await summary.getByRole("button", { name: "Try again" }).click();
 await summary.getByText("Saved", { exact: true }).waitFor();
-await summary.getByText("3", { exact: true }).waitFor();
+await summary.getByText("3", { exact: true }).first().waitFor();
 console.log("PASS failed same-key refetch hides stale indicators and real retry recovers");
 
 deviceRowCount = 1;
 deviceTotalOverride = 1501;
 await page.evaluate(() => window.dispatchEvent(new Event("online")));
-await summary.getByText("1501", { exact: true }).waitFor();
+await summary.getByText("1501", { exact: true }).first().waitFor();
 assert.equal(await summary.getByText("1", { exact: true }).count(), 0);
 deviceTotalOverride = null;
 console.log("PASS exact total 1501 is used instead of one returned row");
 
 exposeCountHeader = false;
 await page.evaluate(() => window.dispatchEvent(new Event("online")));
-await summary.locator('.security-summary-row[data-status="unavailable"]').first().waitFor();
+await summary.locator('.security-summary-status[data-status="unavailable"]').first().waitFor();
 assert.equal(await summary.getByText("1501", { exact: true }).count(), 0);
 exposeCountHeader = true;
 console.log("PASS missing exact count header stays internal-unknown with Not set up copy");
@@ -441,10 +447,10 @@ assert.equal(await summary.getByText("Saved", { exact: true }).count(), 0);
 failBackupInsert = false;
 console.log("PASS failed backup insert shows Enabled + Not set up, never Saved");
 
-await summary.getByRole("link", { name: "Manage devices" }).click();
+await summary.locator(".security-summary-row").nth(3).click();
 await page.getByRole("heading", { name: "Devices", exact: true }).waitFor();
 await visit("/settings/security", "Security");
-await summary.getByRole("link", { name: "Change email" }).click();
+await summary.locator(".security-summary-row").nth(2).click();
 await page.getByRole("heading", { name: "Account", exact: true }).waitFor();
 await visit("/settings/security", "Security");
 console.log("PASS both Manage links reach devices and account");
@@ -489,6 +495,7 @@ assert.ok(
   summaryLayout.every((item) => item.separated && item.inside),
   `summary rows must stay separated and inside the card: ${JSON.stringify(summaryLayout)}`,
 );
+await page.screenshot({ path: "/tmp/opencode/task016-security-375.png", fullPage: true });
 console.log("PASS responsive summary rows keep labels, values and links separated at 375px");
 
 await page.setViewportSize({ width: 1280, height: 900 });
@@ -537,6 +544,8 @@ await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
 await verify();
 const disabledDialog = page.getByRole("dialog", { name: "Two-factor authentication disabled" });
 await disabledDialog.waitFor();
+assert.equal(await disabledDialog.locator("progress.security-success-ring").count(), 1);
+assert.equal(await disabledDialog.getByText("3", { exact: true }).count(), 0);
 await disabledDialog.waitFor({ state: "detached", timeout: 5000 });
 console.log("PASS successful 2FA disable confirmation auto-dismisses after three seconds");
 
@@ -565,9 +574,11 @@ console.log("PASS failed 2FA disable shows no success confirmation");
 await page.setViewportSize({ width: 375, height: 812 });
 await visit("/settings/account", "Account");
 const danger = page.locator(".danger-zone");
-assert.equal(await danger.getByRole("heading", { name: "Danger zone", exact: true }).count(), 1);
-assert.equal(await danger.getByRole("button", { name: "Delete account", exact: true }).count(), 1);
-await danger.getByRole("button", { name: "Delete account", exact: true }).click();
+assert.equal(await danger.getByRole("heading", { name: "Danger Zone", exact: true }).count(), 1);
+const deleteButton = danger.getByRole("button", { name: "Delete Account", exact: true });
+assert.equal(await deleteButton.count(), 1);
+assert.equal(await deleteButton.locator("svg").count(), 1);
+await deleteButton.click();
 const deleteDialog = page.getByRole("dialog", { name: "Delete your account?" });
 await deleteDialog.waitFor();
 const deleteFooter = await deleteDialog.locator(".security-dialog-actions").evaluate((footer) => {
@@ -587,6 +598,94 @@ assert.ok(deleteFooter.inside);
 await page.keyboard.press("Escape");
 await deleteDialog.waitFor({ state: "detached" });
 console.log("PASS danger zone heading and deletion dialog footer stay ordered and contained");
+
+await page.setViewportSize({ width: 1280, height: 900 });
+await visit("/settings/security", "Security");
+await page.locator(".security-summary-row").first().click();
+assert.ok(page.url().includes("#two-factor"), "pointer activation of 2FA row reaches management");
+await visit("/settings/security", "Security");
+await page.locator(".security-summary-row").nth(1).focus();
+await page.keyboard.press("Enter");
+assert.ok(
+  page.url().includes("#two-factor"),
+  "keyboard activation of backup row reaches management",
+);
+await visit("/settings/security", "Security");
+const devicesRow = page.locator(".security-summary-row").nth(3);
+assert.equal(
+  await devicesRow.locator('.security-summary-status[data-count="true"]').textContent(),
+  "1",
+);
+assert.equal(await devicesRow.getByText("Manage", { exact: true }).count(), 1);
+console.log("PASS all summary rows activate by pointer and keyboard, with device count badge");
+
+// Regenerating backup codes must not replay the initial-enrollment confirmation.
+await page.getByRole("button", { name: "Regenerate backup codes", exact: true }).click();
+await verify();
+const regenerated = page.getByRole("dialog", { name: "Save your backup codes", exact: true });
+await regenerated.getByLabel("I’ve saved these codes").check();
+await regenerated.getByRole("button", { name: "Done", exact: true }).click();
+await regenerated.waitFor({ state: "detached" });
+assert.equal(
+  await page.getByRole("dialog", { name: "2FA setup completed successfully" }).count(),
+  0,
+);
+console.log("PASS backup regeneration does not show the enrollment success modal");
+
+await page.locator(".settings-sidebar").getByRole("link", { name: "Appearance" }).click();
+await page.getByLabel("Language", { exact: true }).selectOption("es");
+await page.waitForFunction(() => localStorage.getItem("silverchat_language") === "es");
+await page
+  .locator(".settings-sidebar")
+  .getByRole("link", { name: "Seguridad", exact: true })
+  .click();
+await page.getByRole("button", { name: "Desactivar 2FA", exact: true }).click();
+const esDialog = page.getByRole("dialog");
+await esDialog.getByText("Código de autenticación", { exact: true }).waitFor();
+assert.equal(await esDialog.getByLabel("Dígito 1", { exact: true }).count(), 1);
+await page.keyboard.press("Escape");
+await esDialog.waitFor({ state: "detached" });
+await page.getByRole("button", { name: "Regenerar códigos de respaldo", exact: true }).click();
+await page.getByLabel("Dígito 1", { exact: true }).fill("123456");
+await page.getByRole("button", { name: "Verificar y continuar", exact: true }).click();
+const esCodes = page.getByRole("dialog", { name: "Guarda tus códigos de respaldo", exact: true });
+await esCodes.getByRole("button", { name: "Descargar .txt", exact: true }).waitFor();
+await esCodes.getByRole("button", { name: "Copiar todo", exact: true }).waitFor();
+await esCodes.getByLabel("Ya guardé estos códigos").check();
+await esCodes.getByRole("button", { name: "Listo", exact: true }).click();
+await esCodes.waitFor({ state: "detached" });
+assert.equal(
+  await page.getByRole("dialog", { name: "Configuración de 2FA completada correctamente" }).count(),
+  0,
+);
+await page
+  .locator(".settings-sidebar")
+  .getByRole("link", { name: "Apariencia", exact: true })
+  .click();
+await page.getByLabel("Idioma", { exact: true }).selectOption("en");
+await page.waitForFunction(() => localStorage.getItem("silverchat_language") === "en");
+await page
+  .locator(".settings-sidebar")
+  .getByRole("link", { name: "Security", exact: true })
+  .click();
+console.log("PASS reused code-input and backup-code labels translate in both locales");
+
+// Disable, then complete a fresh enrollment: only the Done step shows the shared success modal.
+await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
+await verify();
+await page
+  .getByRole("dialog", { name: "Two-factor authentication disabled" })
+  .waitFor({ state: "detached", timeout: 5000 });
+await page.getByRole("button", { name: "Enable 2FA", exact: true }).click();
+await verify();
+const enrollmentCodes = page.getByRole("dialog", { name: "Save your backup codes", exact: true });
+await enrollmentCodes.getByLabel("I’ve saved these codes").check();
+await enrollmentCodes.getByRole("button", { name: "Done", exact: true }).click();
+const enrollmentSuccess = page.getByRole("dialog", { name: "2FA setup completed successfully" });
+await enrollmentSuccess.waitFor();
+assert.equal(await enrollmentSuccess.locator("progress.security-success-ring").count(), 1);
+await enrollmentSuccess.waitFor({ state: "detached", timeout: 5000 });
+console.log("PASS shared success modal appears once after initial enrollment and auto-dismisses");
 
 assert.deepEqual(errors, []);
 await browser.close();

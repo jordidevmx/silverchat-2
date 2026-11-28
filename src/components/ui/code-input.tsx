@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Input } from "./input";
 
 export function CodeInput({
@@ -12,9 +13,10 @@ export function CodeInput({
 }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const positions = [0, 1, 2, 3, 4, 5];
+  const { t } = useI18n();
   return (
     <fieldset className="code-field">
-      <legend>Authenticator code</legend>
+      <legend>{t("Authenticator code")}</legend>
       <div className="code-inputs">
         {positions.map((index) => (
           <Input
@@ -24,7 +26,7 @@ export function CodeInput({
             ref={(input) => {
               refs.current[index] = input;
             }}
-            aria-label={`Digit ${index + 1}`}
+            aria-label={t(`Digit ${index + 1}`)}
             aria-invalid={invalid}
             inputMode="numeric"
             autoComplete={index === 0 ? "one-time-code" : "off"}

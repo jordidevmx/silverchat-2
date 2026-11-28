@@ -27,7 +27,8 @@ export function useSecuritySettings() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [disableSucceeded, setDisableSucceeded] = useState(false);
+  const [completion, setCompletion] = useState<"enroll" | "disable" | null>(null);
+  const [enrollmentDonePending, setEnrollmentDonePending] = useState(false);
   const {
     control,
     handleSubmit,
@@ -38,7 +39,8 @@ export function useSecuritySettings() {
   const begin = async () => {
     setBusy(true);
     setError("");
-    setDisableSucceeded(false);
+    setCompletion(null);
+    setEnrollmentDonePending(false);
     try {
       const result = await refreshSession({ action: "enroll" });
       if (!result.enrollment) throw new Error();
@@ -54,7 +56,7 @@ export function useSecuritySettings() {
   const submit = handleSubmit(async ({ code }) => {
     const factorId = action === "enroll" ? enrollment?.id : verifiedFactor?.id;
     if (!factorId || !auth.user || !action) return;
-    setDisableSucceeded(false);
+    setCompletion(null);
     try {
       if (action === "enroll") {
         const result = await refreshSession({ totp_code: code, factor_id: factorId });
@@ -80,6 +82,8 @@ export function useSecuritySettings() {
         }
         setCodes(generated.codes);
         setSaved(false);
+        // Enrollment success is confirmed only after the user acknowledges the codes.
+        setEnrollmentDonePending(true);
       } else if (action === "replace_backups") {
         const generated = await generateBackupCodes();
         await refreshSession({
@@ -90,10 +94,11 @@ export function useSecuritySettings() {
         });
         setCodes(generated.codes);
         setSaved(false);
+        setEnrollmentDonePending(false);
       } else {
         await refreshSession({ action, totp_code: code, factor_id: factorId });
         setNotice(t("Two-factor authentication is disabled."));
-        setDisableSucceeded(true);
+        setCompletion("disable");
       }
       setAction(null);
       setEnrollment(undefined);
@@ -131,6 +136,12 @@ export function useSecuritySettings() {
     }
   };
 
+  const acknowledgeEnrollment = () => {
+    if (!enrollmentDonePending) return;
+    setEnrollmentDonePending(false);
+    setCompletion("enroll");
+  };
+
   return {
     verifiedFactor,
     enrollment,
@@ -144,7 +155,9 @@ export function useSecuritySettings() {
     error,
     notice,
     setNotice,
-    disableSucceeded,
+    completion,
+    setCompletion,
+    acknowledgeEnrollment,
     control,
     reset,
     errors,

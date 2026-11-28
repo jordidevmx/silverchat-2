@@ -1,5 +1,4 @@
 import { ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
 import { useI18n } from "@/app/providers/i18n-provider";
 import { BackupCodesSurface } from "@/components/ui/backup-codes-surface";
@@ -7,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsDialog } from "@/components/ui/settings-surfaces";
 import { CodeInput, InlineError } from "@/features/auth/components";
 import { SettingsPage } from "@/features/settings/components/presentation";
+import { SecuritySuccessDialog } from "@/features/settings/components/SecuritySuccessDialog";
 import { SecuritySummaryCard } from "@/features/settings/components/SecuritySummaryCard";
 import { useSecuritySettings } from "@/features/settings/hooks/useSecuritySettings";
 
@@ -33,21 +33,15 @@ export function SecurityPage() {
     submit,
     download,
     copy,
-    disableSucceeded,
+    completion,
+    setCompletion,
+    acknowledgeEnrollment,
   } = useSecuritySettings();
-  const [showDisabled, setShowDisabled] = useState(false);
-
-  useEffect(() => {
-    if (!disableSucceeded) return;
-    setShowDisabled(true);
-    const timer = window.setTimeout(() => setShowDisabled(false), 3000);
-    return () => window.clearTimeout(timer);
-  }, [disableSucceeded]);
 
   return (
     <SettingsPage title="Security" description="Keep your account in your hands.">
       <SecuritySummaryCard />
-      <div className="settings-card settings-card-body security-card">
+      <div className="settings-card settings-card-body security-card" id="two-factor">
         <div className="security-heading">
           <ShieldCheck size={28} strokeWidth={1.75} aria-hidden="true" />
           <h2>{t("Two-factor authentication")}</h2>
@@ -199,6 +193,7 @@ export function SecurityPage() {
                   onClick={() => {
                     setCodes([]);
                     setNotice(t("Your account is protected with 2FA."));
+                    acknowledgeEnrollment();
                   }}
                 >
                   {t("Done")}
@@ -209,23 +204,8 @@ export function SecurityPage() {
         </SettingsDialog>
       )}
 
-      {showDisabled && (
-        <SettingsDialog
-          className="auth-modal"
-          title={t("Two-factor authentication disabled")}
-          onClose={() => setShowDisabled(false)}
-        >
-          {(close) => (
-            <div className="security-dialog-body" role="status" aria-live="polite">
-              <p>{t("Two-factor authentication is disabled.")}</p>
-              <div className="security-dialog-actions">
-                <Button type="button" onClick={close}>
-                  {t("Done")}
-                </Button>
-              </div>
-            </div>
-          )}
-        </SettingsDialog>
+      {completion && (
+        <SecuritySuccessDialog kind={completion} onClose={() => setCompletion(null)} />
       )}
     </SettingsPage>
   );
