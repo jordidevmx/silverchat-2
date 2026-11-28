@@ -32,6 +32,3 @@ Thumbs.db
 # Isolated agent git worktrees
 .worktrees/
 worktrees/
-
-# Local Graphify knowledge graph index (maintained locally, never committed)
-graphify-out/
