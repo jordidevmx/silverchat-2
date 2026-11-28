@@ -22,3 +22,7 @@ Prompt 15 prescribes new screen/hook paths, i18n dependencies and a Netlify logo
 The four indicators, S1 navigation order and read-only summary remain required. No new migrations, RPCs, dependencies or device-row cleanup is authorized. No remote DB operation, deployment, push, PR creation or merge is authorized by this decision. The separate source-read permission applies only to the enumerated files in AUD-029 and permits no edits.
 
 Scope confirmation does not prove existing wiring works, accept TASK-016, pass G4, or approve the corrected G1 plan. AUD-029 requires further planning corrections for auth-factor hydration timing, assurance-aware counts and integration verification. Engineer retains implementation ownership; Guardian retains canonical record ownership. Keep historical/runtime claims distinct from inspected source facts and human approvals.
+
+## Planning follow-up — 2026-11-28 (AUD-030 / CHG-018)
+
+The subsequent corrected plan resolves AUD-029 R1-R3 at the planning level (EVID-023). Technical G1 is READY for explicit PO approval; the formal G1 gate remains BLOCKED solely pending that approval. This follow-up preserves the approved scope above and does not certify implementation, runtime behavior or task acceptance.

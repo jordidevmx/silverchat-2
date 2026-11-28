@@ -1,16 +1,16 @@
 # Current Project State
 
-## TASK-016 review overlay — 2026-11-28 (CHG-017)
+## TASK-016 review overlay — 2026-11-28 (CHG-017, CHG-018)
 
 This section supersedes TASK-016 planning/approval statements in the historical snapshot below; it does not claim full project-wide reconciliation.
 
 - **Observed main / task base:** `39cf614855cee5d36a8a3132ba80aace3fdadbcb` (PR #90); PR #88 workflow changes are already present locally. Prior integration/worktree listings below are historical.
 - **Owner-approved scope:** `ADR-003` — close real gaps, adapt to existing architecture, reuse the BFF, retain historical device rows after other-session revocation. Source-read permission confirmed directly; neither implementation plan nor task acceptance approved.
-- **Task / requirement:** `TASK-016` / `FR-015` remain `IN_PROGRESS`. `G0 PASS`; `G1 BLOCKED` / `CHANGES REQUIRED` under `AUD-029`; `G2`–`G5 NOT_RUN`; deployment `G6 N/A` for this plan.
+- **Task / requirement:** `TASK-016` / `FR-015` remain `IN_PROGRESS`. `G0 PASS`; `G1 technical READY` under `AUD-030`; formal `G1 BLOCKED` solely pending explicit PO approval of the hashed corrected plan; `G2`–`G5 NOT_RUN`; deployment `G6 N/A` for this plan.
 - **Verified source evidence:** `EVID-022` confirms backup-code SELECT/AAL2 predicates, device ownership policy/columns and existing device/storage hook wiring. Live privileges, server logout behavior and screen/runtime acceptance were not verified. Storage screen completion remains `REPORTED`, not an independently verified pending implementation gap.
-- **Required corrections:** auth-factor hydration ordering after refresh, assurance-aware handling of RLS-filtered zero counts, focused integration verification and exact G4 procedures. See `handoffs/TASK-016-guardian-audit-g1-revised-39cf614.md`.
+- **Planning corrections resolved:** `AUD-030` closes `AUD-029 R1-R3` at plan level: composite factor/assurance query key, assurance decision table and focused browser/G4 procedures. Runtime checks remain unexecuted. See `handoffs/TASK-016-guardian-audit-g1-ready-39cf614.md` (`EVID-023`).
 - **Active task/governance worktrees:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security`, uncommitted G1) and `.worktrees/governance-task-016-g1` (`governance/task-016-g1`). This is not a complete worktree inventory.
-- **Next step:** Engineer revises the same plan/delivery and resubmits G1. No application implementation before explicit corrected-plan approval. Canonical pre-merge reconciliation remains required; clean up merged worktrees/branches with applicable authorization.
+- **Next step:** PO approves or declines the exact corrected plan hashed in AUD-030. No application implementation before explicit corrected-plan approval; Engineer owns subsequent implementation. Canonical pre-merge reconciliation remains required; clean up merged worktrees/branches with applicable authorization.
 - **Remaining historical drift:** manifest's project-wide reconciliation stays at `92bd820`; older Graphify metrics and historical environment/CI claims below are not recertified by this review.
 
 ## Historical project-wide snapshot — 2026-11-27
