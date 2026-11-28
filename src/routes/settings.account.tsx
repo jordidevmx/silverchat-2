@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SettingsDialog } from "@/components/ui/settings-surfaces";
@@ -45,7 +46,10 @@ export function AccountPage() {
         {t("Add another account")}
       </Button>
       <div className="settings-card settings-card-body danger-zone">
-        <h2>{t("Delete account")}</h2>
+        <h2 className="security-danger-heading">
+          <Trash2 size={20} strokeWidth={1.8} aria-hidden="true" />
+          {t("Danger zone")}
+        </h2>
         {date ? (
           <>
             <p>

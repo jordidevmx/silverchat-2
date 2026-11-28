@@ -1612,3 +1612,178 @@
     min-height: 36px;
   }
 }
+
+/* TASK-016 G4 corrections: themed, responsive security summary and dialogs. */
+@layer components {
+  .settings-panel .security-summary-list {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .settings-panel .security-summary-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--card) 88%, var(--background));
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      background var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .settings-panel .security-summary-row:hover {
+    border-color: color-mix(in oklab, var(--neon) 38%, var(--border));
+    background: color-mix(in oklab, var(--neon) 7%, var(--card));
+  }
+  .settings-panel .security-summary-leading {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 12px;
+    border: 1px solid color-mix(in oklab, var(--neon) 28%, var(--border));
+    background: color-mix(in oklab, var(--neon) 10%, var(--card));
+    color: var(--neon);
+  }
+  .settings-panel .security-summary-status {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    border: 2px solid var(--card);
+    background: var(--card);
+    color: var(--muted-foreground);
+  }
+  .settings-panel .security-summary-status[data-status="ok"] {
+    color: var(--primary);
+    background: color-mix(in oklab, var(--primary) 14%, var(--card));
+  }
+  .settings-panel .security-summary-status[data-status="warn"],
+  .settings-panel .security-summary-status[data-status="unavailable"] {
+    color: var(--destructive);
+    background: color-mix(in oklab, var(--destructive) 12%, var(--card));
+  }
+  .settings-panel .security-summary-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    color: var(--foreground);
+  }
+  .settings-panel .security-summary-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: end;
+    color: var(--foreground);
+  }
+  .settings-panel .security-summary-row[data-status="unavailable"] .security-summary-value {
+    color: var(--muted-foreground);
+  }
+  .settings-panel .security-summary-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--neon);
+    transition:
+      background var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .settings-panel .security-summary-link:hover {
+    background: color-mix(in oklab, var(--neon) 12%, transparent);
+    transform: translateX(2px);
+  }
+  .auth-modal.settings-dialog .security-dialog-body {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  .auth-modal.settings-dialog .security-dialog-section {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .auth-modal.settings-dialog .security-dialog-section > p,
+  .auth-modal.settings-dialog .security-dialog-section > code {
+    margin: 0;
+  }
+  .auth-modal.settings-dialog .qr-code {
+    width: min(220px, 100%);
+    height: auto;
+    justify-self: center;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 8px;
+  }
+  .auth-modal.settings-dialog .security-dialog-form {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .auth-modal.settings-dialog .security-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .auth-modal.settings-dialog .security-dialog-actions [data-slot="button"] {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+  }
+  .settings-panel .danger-zone .security-danger-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--destructive);
+  }
+  .settings-panel .danger-zone .security-danger-heading > svg {
+    flex: none;
+  }
+  @media (max-width: 420px) {
+    .settings-panel .security-summary-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      row-gap: 6px;
+      padding: 12px;
+    }
+    .settings-panel .security-summary-value {
+      grid-column: 2 / -1;
+      grid-row: 2;
+      text-align: start;
+    }
+    .settings-panel .security-summary-link {
+      grid-column: 3;
+      grid-row: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .settings-panel .security-summary-row,
+    .settings-panel .security-summary-link {
+      transition: none;
+    }
+    .settings-panel .security-summary-link:hover {
+      transform: none;
+    }
+  }
+}

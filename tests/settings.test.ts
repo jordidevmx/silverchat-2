@@ -190,7 +190,8 @@ test("security summary never claims disabled state when factors are unavailable"
   const summary = deriveSecuritySummary({ factorsState: "unavailable", assurance: "insufficient" });
   for (const indicator of [summary.twoFactor, summary.backupCodes, summary.activeDevices]) {
     assert.equal(indicator.status, "unavailable");
-    assert.equal(indicator.value, "Unavailable");
+    assert.equal(indicator.value, "Not set up");
+    assert.equal(indicator.status, "unavailable");
   }
   assert.equal(summary.unavailable, true);
 });
@@ -203,8 +204,10 @@ test("verified factor with insufficient assurance turns filtered zeros into unav
     deviceCount: 0,
   });
   assert.equal(summary.twoFactor.value, "Enabled");
-  assert.equal(summary.backupCodes.value, "Unavailable");
-  assert.equal(summary.activeDevices.value, "Unavailable");
+  assert.equal(summary.backupCodes.value, "Not set up");
+  assert.equal(summary.backupCodes.status, "unavailable");
+  assert.equal(summary.activeDevices.value, "Not set up");
+  assert.equal(summary.activeDevices.status, "unavailable");
   assert.equal(summary.unavailable, true);
 });
 
@@ -228,8 +231,10 @@ test("failed counts never produce stale or authoritative values", () => {
     failed: true,
   });
   assert.equal(summary.unavailable, true);
-  assert.equal(summary.backupCodes.value, "Unavailable");
-  assert.equal(summary.activeDevices.value, "Unavailable");
+  assert.equal(summary.backupCodes.value, "Not set up");
+  assert.equal(summary.backupCodes.status, "unavailable");
+  assert.equal(summary.activeDevices.value, "Not set up");
+  assert.equal(summary.activeDevices.status, "unavailable");
 });
 
 test("security summary key isolates users, factor versions and assurance", () => {

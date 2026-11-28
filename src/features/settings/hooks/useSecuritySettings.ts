@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { generateBackupCodes } from "@/features/auth/backup-codes";
 import { totpSchema } from "@/features/auth/schemas";
 import type { SessionPayload } from "@/features/auth/types";
@@ -13,6 +14,7 @@ import { supabase } from "@/lib/supabase";
 type Action = "enroll" | "disable" | "replace_backups";
 export function useSecuritySettings() {
   const auth = useAuth();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const verifiedFactor = auth.user?.factors?.find(
     (factor) => factor.factor_type === "totp" && factor.status === "verified",
@@ -25,6 +27,7 @@ export function useSecuritySettings() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [disableSucceeded, setDisableSucceeded] = useState(false);
   const {
     control,
     handleSubmit,
@@ -35,6 +38,7 @@ export function useSecuritySettings() {
   const begin = async () => {
     setBusy(true);
     setError("");
+    setDisableSucceeded(false);
     try {
       const result = await refreshSession({ action: "enroll" });
       if (!result.enrollment) throw new Error();
@@ -42,7 +46,7 @@ export function useSecuritySettings() {
       setAction("enroll");
       reset();
     } catch {
-      setError("We couldn’t start setup. Please try again.");
+      setError(t("We couldn’t start setup. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -50,6 +54,7 @@ export function useSecuritySettings() {
   const submit = handleSubmit(async ({ code }) => {
     const factorId = action === "enroll" ? enrollment?.id : verifiedFactor?.id;
     if (!factorId || !auth.user || !action) return;
+    setDisableSucceeded(false);
     try {
       if (action === "enroll") {
         const result = await refreshSession({ totp_code: code, factor_id: factorId });
@@ -65,7 +70,9 @@ export function useSecuritySettings() {
           setAction(null);
           setEnrollment(undefined);
           setError(
-            "2FA is enabled, but backup codes couldn’t be saved. Use Regenerate backup codes to try again.",
+            t(
+              "2FA is enabled, but backup codes couldn’t be saved. Use Regenerate backup codes to try again.",
+            ),
           );
           await auth.refreshUser();
           queryClient.invalidateQueries({ queryKey: ["security-summary"] });
@@ -85,7 +92,8 @@ export function useSecuritySettings() {
         setSaved(false);
       } else {
         await refreshSession({ action, totp_code: code, factor_id: factorId });
-        setNotice("Two-factor authentication is disabled.");
+        setNotice(t("Two-factor authentication is disabled."));
+        setDisableSucceeded(true);
       }
       setAction(null);
       setEnrollment(undefined);
@@ -94,7 +102,7 @@ export function useSecuritySettings() {
       queryClient.invalidateQueries({ queryKey: ["security-summary"] });
     } catch {
       setFormError("root", {
-        message: "We couldn’t complete that change. Check your code and try again.",
+        message: t("We couldn’t complete that change. Check your code and try again."),
       });
     }
   });
@@ -117,9 +125,9 @@ export function useSecuritySettings() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(codes.join("\n"));
-      setNotice("Codes copied.");
+      setNotice(t("Codes copied."));
     } catch {
-      setNotice("Copy unavailable. Download the codes instead.");
+      setNotice(t("Copy unavailable. Download the codes instead."));
     }
   };
 
@@ -136,6 +144,7 @@ export function useSecuritySettings() {
     error,
     notice,
     setNotice,
+    disableSucceeded,
     control,
     reset,
     errors,

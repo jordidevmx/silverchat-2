@@ -83,6 +83,7 @@ let backupRowCount = 0;
 let deviceRowCount = 1;
 const failCounts = false;
 let useOtherUser = false;
+let failDisable = false;
 let countFailureMode = "none";
 let exposeCountHeader = true;
 let deviceTotalOverride = null;
@@ -112,6 +113,8 @@ await page.route("**/api/auth/**", async (route) => {
           friendly_name: "Test authenticator",
         },
       ];
+    if (body.action === "disable" && failDisable)
+      return fulfill(route, { error: "invalid_totp" }, 400);
     if (body.action === "disable") user.factors = [];
     if (body.action === "replace_backups") _replacementHashes = body.backup_hashes;
     const currentUser = useOtherUser ? otherUser : user;
@@ -369,10 +372,12 @@ sessionAal = "aal1";
 backupRowCount = 0;
 deviceRowCount = 0;
 await page.reload();
-await summary.getByText("Unavailable", { exact: true }).first().waitFor();
-assert.equal(await summary.getByText("Not set up", { exact: true }).count(), 0);
+await summary.locator('.security-summary-row[data-status="unavailable"]').first().waitFor();
+assert.equal(await summary.locator('.security-summary-row[data-status="unavailable"]').count(), 2);
 assert.equal(await summary.getByText("0", { exact: true }).count(), 0);
-console.log("PASS AAL1 filtered zero counts render Unavailable, never zero or Not set up");
+console.log(
+  "PASS AAL1 filtered zero counts stay internal-unknown with Not set up copy, never zero",
+);
 
 sessionAal = "aal2";
 backupRowCount = 2;
@@ -404,10 +409,10 @@ console.log("PASS exact total 1501 is used instead of one returned row");
 
 exposeCountHeader = false;
 await page.evaluate(() => window.dispatchEvent(new Event("online")));
-await summary.getByText("Unavailable", { exact: true }).first().waitFor();
+await summary.locator('.security-summary-row[data-status="unavailable"]').first().waitFor();
 assert.equal(await summary.getByText("1501", { exact: true }).count(), 0);
 exposeCountHeader = true;
-console.log("PASS missing exact count header is Unavailable, not a partial length");
+console.log("PASS missing exact count header stays internal-unknown with Not set up copy");
 
 let releaseAuthUser;
 authUserGate = new Promise((resolve) => {
@@ -415,7 +420,10 @@ authUserGate = new Promise((resolve) => {
 });
 await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
 await verify();
-await page.getByText("Two-factor authentication is disabled.").waitFor();
+await page
+  .locator(".security-card p[role='status']")
+  .getByText("Two-factor authentication is disabled.")
+  .waitFor();
 assert.match(await summary.textContent(), /Enabled/, "stale factor kept until auth hydration");
 releaseAuthUser();
 authUserGate = null;
@@ -433,7 +441,7 @@ assert.equal(await summary.getByText("Saved", { exact: true }).count(), 0);
 failBackupInsert = false;
 console.log("PASS failed backup insert shows Enabled + Not set up, never Saved");
 
-await summary.getByRole("link", { name: "Active devices" }).click();
+await summary.getByRole("link", { name: "Manage devices" }).click();
 await page.getByRole("heading", { name: "Devices", exact: true }).waitFor();
 await visit("/settings/security", "Security");
 await summary.getByRole("link", { name: "Change email" }).click();
@@ -447,8 +455,8 @@ sessionAal = "aal2";
 backupRowCount = 0;
 deviceRowCount = 1;
 useOtherUser = true;
-observedCountUserIds.length = 0;
 await page.reload();
+observedCountUserIds.length = 0;
 await summary.getByText("Not enabled", { exact: true }).waitFor();
 assert.equal(lastAuthUser?.id, otherId);
 assert.equal(lastJwtSub, otherId);
@@ -460,6 +468,125 @@ assert.ok(
 assert.equal(await summary.getByText("Saved", { exact: true }).count(), 0);
 useOtherUser = false;
 console.log("PASS user switch keeps JWT/session/count filters consistent and drops prior values");
+
+await page.setViewportSize({ width: 375, height: 812 });
+await visit("/settings/security", "Security");
+await page.locator(".security-summary-row").first().waitFor();
+const summaryLayout = await page.locator(".security-summary-row").evaluateAll((rows) =>
+  rows.map((row) => {
+    const card = row.closest(".security-summary").getBoundingClientRect();
+    const label = row.querySelector(".security-summary-label").getBoundingClientRect();
+    const value = row.querySelector(".security-summary-value").getBoundingClientRect();
+    const link = row.querySelector(".security-summary-link")?.getBoundingClientRect();
+    return {
+      separated: value.left >= label.right - 1 || value.top >= label.bottom - 1,
+      inside: label.left >= card.left - 1 && (!link || link.right <= card.right + 1),
+    };
+  }),
+);
+assert.equal(summaryLayout.length, 4);
+assert.ok(
+  summaryLayout.every((item) => item.separated && item.inside),
+  `summary rows must stay separated and inside the card: ${JSON.stringify(summaryLayout)}`,
+);
+console.log("PASS responsive summary rows keep labels, values and links separated at 375px");
+
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.locator(".settings-sidebar").getByRole("link", { name: "Appearance" }).click();
+await page.getByLabel("Language", { exact: true }).selectOption("es");
+await page.waitForFunction(() => localStorage.getItem("silverchat_language") === "es");
+await page
+  .locator(".settings-sidebar")
+  .getByRole("link", { name: "Seguridad", exact: true })
+  .click();
+await page.getByRole("heading", { name: "Seguridad", exact: true }).waitFor();
+await page.getByRole("button", { name: "Activar 2FA", exact: true }).click();
+const localizedDialog = page.getByRole("dialog");
+await localizedDialog.getByText(/Escanea este código/).waitFor();
+assert.ok(
+  (await localizedDialog.getByRole("button", { name: "Cancelar", exact: true }).count()) > 0,
+);
+assert.ok(
+  (await localizedDialog
+    .getByRole("button", { name: "Verificar y continuar", exact: true })
+    .count()) > 0,
+);
+await page.keyboard.press("Escape");
+await localizedDialog.waitFor({ state: "detached" });
+await page
+  .locator(".settings-sidebar")
+  .getByRole("link", { name: "Apariencia", exact: true })
+  .click();
+await page.getByLabel("Idioma", { exact: true }).selectOption("en");
+await page.waitForFunction(() => localStorage.getItem("silverchat_language") === "en");
+await page
+  .locator(".settings-sidebar")
+  .getByRole("link", { name: "Security", exact: true })
+  .click();
+await page.getByRole("heading", { name: "Security", exact: true }).waitFor();
+console.log("PASS security screen and 2FA dialog use the active locale immediately");
+
+user.factors = [{ id: "factor-a", factor_type: "totp", status: "verified" }];
+backupRowCount = 1;
+deviceRowCount = 1;
+// Let the debounced language save settle before the reload hydrates from mock settings.
+await page.waitForTimeout(800);
+await page.reload();
+await summary.getByText("Saved", { exact: true }).waitFor();
+await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
+await verify();
+const disabledDialog = page.getByRole("dialog", { name: "Two-factor authentication disabled" });
+await disabledDialog.waitFor();
+await disabledDialog.waitFor({ state: "detached", timeout: 5000 });
+console.log("PASS successful 2FA disable confirmation auto-dismisses after three seconds");
+
+const enable2fa = async () => {
+  await page.getByRole("button", { name: "Enable 2FA", exact: true }).click();
+  await verify();
+  const codesDialog = page.getByRole("dialog", { name: "Save your backup codes", exact: true });
+  await codesDialog.getByLabel("I’ve saved these codes").check();
+  await codesDialog.getByRole("button", { name: "Done", exact: true }).click();
+  await codesDialog.waitFor({ state: "detached" });
+};
+await enable2fa();
+failDisable = true;
+await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
+await verify();
+await page.getByText("We couldn’t complete that change. Check your code and try again.").waitFor();
+assert.equal(
+  await page.getByRole("dialog", { name: "Two-factor authentication disabled" }).count(),
+  0,
+);
+await page.keyboard.press("Escape");
+await page.getByRole("dialog").waitFor({ state: "detached" });
+failDisable = false;
+console.log("PASS failed 2FA disable shows no success confirmation");
+
+await page.setViewportSize({ width: 375, height: 812 });
+await visit("/settings/account", "Account");
+const danger = page.locator(".danger-zone");
+assert.equal(await danger.getByRole("heading", { name: "Danger zone", exact: true }).count(), 1);
+assert.equal(await danger.getByRole("button", { name: "Delete account", exact: true }).count(), 1);
+await danger.getByRole("button", { name: "Delete account", exact: true }).click();
+const deleteDialog = page.getByRole("dialog", { name: "Delete your account?" });
+await deleteDialog.waitFor();
+const deleteFooter = await deleteDialog.locator(".security-dialog-actions").evaluate((footer) => {
+  const buttons = [...footer.querySelectorAll("button")];
+  return {
+    count: buttons.length,
+    left: buttons[0]?.getBoundingClientRect().left ?? 0,
+    right: buttons[1]?.getBoundingClientRect().left ?? 0,
+    inside: buttons.every(
+      (button) => button.getBoundingClientRect().right <= footer.getBoundingClientRect().right + 1,
+    ),
+  };
+});
+assert.equal(deleteFooter.count, 2);
+assert.ok(deleteFooter.left < deleteFooter.right);
+assert.ok(deleteFooter.inside);
+await page.keyboard.press("Escape");
+await deleteDialog.waitFor({ state: "detached" });
+console.log("PASS danger zone heading and deletion dialog footer stay ordered and contained");
 
 assert.deepEqual(errors, []);
 await browser.close();

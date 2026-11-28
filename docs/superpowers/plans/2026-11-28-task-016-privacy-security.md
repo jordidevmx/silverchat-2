@@ -145,3 +145,29 @@ Literal spec tree/new dependencies/new `auth-logout-all`: rejected by ADR-003. O
 - G0: **PASS** (linked worktree, clean base, only the expected uncommitted G1 documents).
 - G1: **PENDING** — R1–R3 addressed; explicit PO approval of this corrected plan still required.
 - G2–G6: `NOT_RUN` / `N/A` per `AUD-029`.
+
+## 11. Owner-approved G4 correction scope (`AUD-032`, F01–F06)
+
+`AUD-032` records G4 FAIL for six owner-reported exceptions and `USER_APPROVED` corrective scope (`CHG-021` / `EVID-026`). This extends the earlier wiring-only boundary to named Security/2FA dialogs, backup-code dialog, account danger area and deletion dialog, without changing backend/data contracts. No new dependencies, migration, RPC or remote operation is authorized.
+
+Implemented corrections:
+
+| Finding | Implementation |
+|---|---|
+| F01 | Themed, responsive summary rows in `SecuritySummaryCard.tsx` + `src/styles/settings.css` (grid icon/label/value/link, status surfaces, `--neon`/`--primary`/`--destructive` tokens, `--ease-out` transitions, narrow-screen stacking, reduced-motion handling). Four indicators and both Manage destinations retained; C1 error gating intact. |
+| F02 | Internal `status: "unavailable"` preserved, display copy changed to `Not set up` / `Sin configurar`. Missing factors, insufficient assurance and missing exact totals remain distinct from verified zero; no factor inference or zero substitution. Diagnostics contain no tokens/secrets. |
+| F03 | Authenticator and backup-code dialogs wrapped in scoped `security-dialog-*` sections with spacing; footer uses Cancel left / Verify right via `security-dialog-actions` inside `.auth-modal.settings-dialog`. Existing enrollment, navigation lock and disable behavior preserved. |
+| F04 | All affected visible/accessible copy routed through `useI18n()` in `settings.security.tsx`, `useSecuritySettings.ts` and `DeleteAccountModal.tsx`; new Spanish keys added to `i18n-provider.tsx`. English keys remain the fallback; no new i18n dependency. |
+| F05 | On successful disable only, a localized confirmation `SettingsDialog` is shown and dismissed after 3000 ms via a cleaned-up timer; failure paths set no confirmation. |
+| F06 | `settings.account.tsx` danger area heading is `Danger zone` / `Zona peligrosa` with a trash icon; `DeleteAccountModal` uses scoped spacing and ordered footer. DELETE guard, scheduling/cancellation and grace period unchanged. |
+
+### Updated G4 reconfirmation steps (F01–F06)
+
+1. At 375 px and desktop width, confirm each summary row shows a themed icon, a distinct label, a separate value and a reachable chevron, with no overlap or horizontal overflow; verify light/dark and accent changes keep contrast.
+2. With missing factor evidence, AAL1, or an unavailable exact count, confirm the card reads `Not set up` / `Sin configurar` while no authoritative zero or "disabled" claim is implied; retry still recovers.
+3. In both the authenticator and Save-backup-codes dialogs, confirm spaced text/QR/code/actions and Cancel-left / Verify-right at the narrowest viewport; enrollment, navigation lock and disable still work.
+4. Switch `en` → `es` and back on the mounted Security screen and inside an open 2FA dialog; all labels, notices, dialog titles, buttons and accessible names update immediately.
+5. Disable 2FA successfully: a localized confirmation appears and closes by itself after ~3 s. Repeat with an invalid code: no success confirmation appears and the existing error remains.
+6. On `/settings/account`, confirm the `Danger zone` / `Zona peligrosa` heading with trash icon and one `Delete account` action; open the deletion dialog and verify title, explanation, DELETE instruction/input and ordered footer without cramped spacing.
+
+C1/C2 regressions and the original §6 checks remain valid; owner confirmation of unaffected checks from `AUD-032` is preserved but does not auto-accept these corrected exceptions.

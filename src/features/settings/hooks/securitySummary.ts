@@ -58,7 +58,9 @@ export const securitySummaryKey = (
 
 const unavailableIndicator = (): SecurityIndicator => ({
   status: "unavailable",
-  value: "Unavailable",
+  // Owner-approved display copy (F02). The internal status remains distinct
+  // from a verified zero or a missing factor, so no authoritative claim is made.
+  value: "Not set up",
 });
 
 /**

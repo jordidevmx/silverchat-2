@@ -36,6 +36,46 @@ const spanish: Record<string, string> = {
   Verified: "Verificado",
   Unavailable: "No disponible",
   "Manage devices": "Gestionar dispositivos",
+  "Keep your account in your hands.": "Mantén tu cuenta bajo tu control.",
+  "Authenticator app": "Aplicación de autenticación",
+  "Regenerate backup codes": "Regenerar códigos de respaldo",
+  "Disable 2FA": "Desactivar 2FA",
+  "Enable 2FA": "Activar 2FA",
+  "Add a code from your authenticator app when signing in.":
+    "Añade un código de tu aplicación de autenticación al iniciar sesión.",
+  "Starting setup…": "Iniciando configuración…",
+  "Set up your authenticator": "Configura tu autenticador",
+  "Disable two-factor authentication?": "¿Desactivar la autenticación de dos factores?",
+  "Regenerate backup codes?": "¿Regenerar los códigos de respaldo?",
+  "Scan this code with your authenticator app, then enter the six-digit code.":
+    "Escanea este código con tu aplicación de autenticación y luego introduce el código de seis dígitos.",
+  "Authenticator enrollment QR code": "Código QR de configuración del autenticador",
+  "Or enter this setup key:": "O introduce esta clave de configuración:",
+  "This will remove 2FA from your account. Anyone with access to your email will be able to sign in.":
+    "Esto eliminará 2FA de tu cuenta. Cualquier persona con acceso a tu correo podrá iniciar sesión.",
+  "This will invalidate all existing backup codes.":
+    "Esto invalidará todos los códigos de respaldo existentes.",
+  "Verifying…": "Verificando…",
+  "Verify and continue": "Verificar y continuar",
+  "Save your backup codes": "Guarda tus códigos de respaldo",
+  "Navigation stays locked until you confirm these codes are saved and select Done.":
+    "La navegación permanecerá bloqueada hasta que confirmes que guardaste los códigos y pulses Listo.",
+  "Save these codes somewhere safe. You won’t see them again. Each code can be used once.":
+    "Guarda estos códigos en un lugar seguro. No volverás a verlos. Cada código se puede usar una vez.",
+  "I’ve saved these codes": "Ya guardé estos códigos",
+  Done: "Listo",
+  "Your account is protected with 2FA.": "Tu cuenta está protegida con 2FA.",
+  "Two-factor authentication disabled": "Autenticación de dos factores desactivada",
+  "We couldn’t start setup. Please try again.":
+    "No pudimos iniciar la configuración. Inténtalo de nuevo.",
+  "2FA is enabled, but backup codes couldn’t be saved. Use Regenerate backup codes to try again.":
+    "2FA está activada, pero no se pudieron guardar los códigos de respaldo. Usa Regenerar códigos de respaldo para intentarlo de nuevo.",
+  "Two-factor authentication is disabled.": "La autenticación de dos factores se ha desactivado.",
+  "We couldn’t complete that change. Check your code and try again.":
+    "No pudimos completar el cambio. Revisa el código e inténtalo de nuevo.",
+  "Codes copied.": "Códigos copiados.",
+  "Copy unavailable. Download the codes instead.": "No se puede copiar. Descarga los códigos.",
+  "Danger zone": "Zona peligrosa",
   Back: "Volver",
   "Back to chats": "Volver a chats",
   Install: "Instalar",
