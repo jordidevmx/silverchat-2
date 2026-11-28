@@ -30,3 +30,11 @@ The subsequent corrected plan resolves AUD-029 R1-R3 at the planning level (EVID
 ## Plan approval — 2026-11-28 (CHG-019 / EVID-024)
 
 After AUD-030, the Product Owner replied "Aprobado" to the explicit corrected-plan approval question. The unchanged plan hash is recorded in AUD-030/EVID-024. G1 is PASS; Engineer may implement and verify that plan within the scope above. This subsequent plan approval does not change the historical strategic-scope approval or certify implementation, G4, task acceptance or remote operations.
+
+## Owner-approved G4 corrective scope — 2026-11-28 (CHG-021 / EVID-026)
+
+During G4 the Product Owner directly requested the corrections specified in AUD-032 F01–F06: coherent responsive summary layout; project-consistent themed icons; display wording Not set up / Sin configurar instead of Unavailable; authenticator/backup-code dialog spacing and Cancel-left/Verify-right footer; complete dynamic localization of Security/2FA/dialog content; a successful-disable confirmation modal auto-dismissed after three seconds; and a Danger zone / Zona peligrosa heading with trash icon plus account-deletion-dialog spacing.
+
+This explicitly expands the earlier wiring-only visual boundary to these affected surfaces, including account danger/deletion UI and the transient confirmation modal. All corrections must follow the current light/dark/accent tokens, existing breakpoints, smooth easing/transition conventions and dynamic translation system. The copy change supersedes the previous unavailable-display wording only: internal unknown/assurance/error states, exact-count semantics and C1/C2 protections remain intact. Investigate missing data rather than inferring false/zero from absent evidence.
+
+Engineer is authorized to implement these requested corrections, update the task plan/delivery and produce focused verification and targeted G4 reconfirmation. Routine implementation choices within this scope do not require repeating this approval. No backend/schema/RPC/dependency change, new language catalog, remote operation or task acceptance is authorized. The Product Owner confirmed unaffected G4 checks; overall G4 remains FAIL until the identified exceptions are corrected and reconfirmed. Enrollment images/QR/setup secrets must not be stored in governance artifacts.
