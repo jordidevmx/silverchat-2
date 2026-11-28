@@ -4,7 +4,7 @@
 - **Stage:** `G2/G3 IMPLEMENTATION` (narrow C3 correction from `AUD-035`)
 - **Plan reference:** `docs/superpowers/plans/2026-11-28-task-016-privacy-security.md` (§14 added)
 - **Worktree / Branch:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security`, base `main` @ `39cf614855cee5d36a8a3132ba80aace3fdadbcb`)
-- **Commit SHA(s):** `PENDING_COMMIT`
+- **Commit SHA(s):** `53254c5f07e28e968ef77b60ab5c317d24892e60` (C3 assurance correction)
 - **Claim status:** `REPORTED` (until independently audited by PIF Guardian)
 - **Authority:** `ADR-003`; `CHG-019`/`EVID-024`, `CHG-021`/`EVID-026`, `CHG-022`/`EVID-027`, `CHG-023`/`EVID-028`, `CHG-024`/`EVID-029`; direct owner G4 PASS recorded by Guardian
 
@@ -55,6 +55,6 @@ Audit the narrow C3 correction against `AUD-035`, preserving the verified D02–
 
 ```text
 [HANDOFF → PIF GUARDIAN | G2/G3 IMPLEMENTATION]
-Audit TASK-016 (privacy-security) C3 assurance correction on branch task/016-privacy-security at commit PENDING_COMMIT (worktree .worktrees/task-016-privacy-security).
+Audit TASK-016 (privacy-security) C3 assurance correction on branch task/016-privacy-security at commit 53254c5f07e28e968ef77b60ab5c317d24892e60 (worktree .worktrees/task-016-privacy-security).
 Delivery: .pif/inbox/TASK-016-privacy-security-delivery.md
 ```
