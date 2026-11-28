@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsDialog } from "@/components/ui/settings-surfaces";
 import { CodeInput, InlineError } from "@/features/auth/components";
 import { SettingsPage } from "@/features/settings/components/presentation";
+import { SecuritySummaryCard } from "@/features/settings/components/SecuritySummaryCard";
 import { useSecuritySettings } from "@/features/settings/hooks/useSecuritySettings";
 export function SecurityPage() {
   const {
@@ -31,6 +32,7 @@ export function SecurityPage() {
   } = useSecuritySettings();
   return (
     <SettingsPage title="Security" description="Keep your account in your hands.">
+      <SecuritySummaryCard />
       <div className="settings-card settings-card-body security-card">
         <div className="security-heading">
           <ShieldCheck size={28} strokeWidth={1.75} aria-hidden="true" />

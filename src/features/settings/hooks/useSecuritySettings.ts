@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -12,6 +13,7 @@ import { supabase } from "@/lib/supabase";
 type Action = "enroll" | "disable" | "replace_backups";
 export function useSecuritySettings() {
   const auth = useAuth();
+  const queryClient = useQueryClient();
   const verifiedFactor = auth.user?.factors?.find(
     (factor) => factor.factor_type === "totp" && factor.status === "verified",
   );
@@ -66,6 +68,7 @@ export function useSecuritySettings() {
             "2FA is enabled, but backup codes couldn’t be saved. Use Regenerate backup codes to try again.",
           );
           await auth.refreshUser();
+          queryClient.invalidateQueries({ queryKey: ["security-summary"] });
           return;
         }
         setCodes(generated.codes);
@@ -88,6 +91,7 @@ export function useSecuritySettings() {
       setEnrollment(undefined);
       reset();
       await auth.refreshUser();
+      queryClient.invalidateQueries({ queryKey: ["security-summary"] });
     } catch {
       setFormError("root", {
         message: "We couldn’t complete that change. Check your code and try again.",

@@ -47,6 +47,7 @@ const other = {
   last_name: null,
   avatar_url: null,
 };
+const otherUser = { ...user, id: otherId, email: "bob@example.test", factors: [] };
 const settings = {
   user_id: id,
   theme: "light",
@@ -77,6 +78,12 @@ let failUnblock = false;
 let failCleanup = false;
 let failBackupInsert = false;
 let enrollmentAal = "aal2";
+let authUserGate = null;
+let sessionAal = "aal2";
+let backupRowCount = 0;
+let deviceRowCount = 1;
+let failCountOnce = false;
+let useOtherUser = false;
 const backupWrites = [];
 let replacementHashes = [];
 let requestedUser = null;
@@ -116,8 +123,8 @@ await page.route("**/api/auth/**", async (route) => {
         : {}),
       accessToken: jwt,
       expiresAt: Math.floor(Date.now() / 1000) + 3600,
-      user,
-      aal: body.totp_code && !body.action ? enrollmentAal : "aal2",
+      user: useOtherUser ? otherUser : user,
+      aal: body.totp_code && !body.action ? enrollmentAal : sessionAal,
       mfaRequired: false,
       factorId: null,
       mfaChallengeId: null,
@@ -134,7 +141,10 @@ await page.route("https://supabase.test/**", async (route) => {
   const url = new URL(request.url());
   const path = url.pathname;
   const method = request.method();
-  if (path.endsWith("/user")) return fulfill(route, user);
+  if (path.endsWith("/user")) {
+    if (authUserGate) await authUserGate;
+    return fulfill(route, useOtherUser ? otherUser : user);
+  }
   if (path.endsWith("/profiles")) {
     if (method === "PATCH") {
       const body = request.postDataJSON();
@@ -183,12 +193,36 @@ await page.route("https://supabase.test/**", async (route) => {
     return fulfill(route, []);
   }
   if (path.endsWith("/two_factor_backup_codes")) {
-    backupWrites.push(request.postDataJSON());
+    if (request.method() === "POST") backupWrites.push(request.postDataJSON());
+    if (request.method() === "HEAD" || request.method() === "GET") {
+      if (failCountOnce) {
+        failCountOnce = false;
+        return fulfill(route, { message: "Count unavailable" }, 503);
+      }
+      const rows = Array.from({ length: backupRowCount }, (_, index) => ({ id: `code-${index}` }));
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "content-range": `0-${Math.max(backupRowCount - 1, 0)}/${backupRowCount}` },
+        body: JSON.stringify(rows),
+      });
+    }
     return failBackupInsert
       ? fulfill(route, { message: "Backup storage unavailable" }, 503)
       : fulfill(route, []);
   }
-  if (path.endsWith("/devices"))
+  if (path.endsWith("/devices")) {
+    if (request.method() === "HEAD" || url.searchParams.get("select") === "id") {
+      const rows = Array.from({ length: deviceRowCount }, (_, index) => ({
+        id: `device-${index}`,
+      }));
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "content-range": `0-${Math.max(deviceRowCount - 1, 0)}/${deviceRowCount}` },
+        body: JSON.stringify(rows),
+      });
+    }
     return fulfill(route, [
       {
         id: "device",
@@ -198,6 +232,7 @@ await page.route("https://supabase.test/**", async (route) => {
         last_active_at: new Date().toISOString(),
       },
     ]);
+  }
   if (path.endsWith("/chats") || path.endsWith("/messages")) return fulfill(route, []);
   if (path.endsWith("/chat_requests")) return fulfill(route, []);
   if (path.endsWith("/chat_members") && url.searchParams.get("select")?.includes("chat:chats"))
@@ -820,6 +855,65 @@ try {
   await logoutTrigger.click();
   await logoutDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   assert.equal(await page.locator("dialog.settings-dialog").count(), 0);
+
+  // Focused security-summary integration cases (TASK-016, AUD-029 R1-R3).
+  settings.language = "en";
+  await page.evaluate(() => localStorage.setItem("silverchat_language", "en"));
+  await page.reload();
+  await visit("/settings/security", "Security");
+  const summary = page.locator(".security-summary");
+  await summary.getByText("Enabled", { exact: true }).waitFor();
+
+  let releaseAuthUser;
+  authUserGate = new Promise((resolve) => {
+    releaseAuthUser = resolve;
+  });
+  await page.getByRole("button", { name: "Disable 2FA", exact: true }).click();
+  await page.getByRole("button", { name: "Verify and continue", exact: true }).click();
+  await page.getByText("Two-factor authentication is disabled.").waitFor();
+  assert.match(await summary.textContent(), /Enabled/, "stale factor is kept until auth hydration");
+  releaseAuthUser();
+  authUserGate = null;
+  await summary.getByText("Not enabled", { exact: true }).waitFor();
+  console.log("PASS delayed auth-user hydration refreshes the summary without reload");
+
+  await summary.getByRole("link", { name: "Active devices" }).click();
+  await page.getByRole("heading", { name: "Devices", exact: true }).waitFor();
+  await visit("/settings/security", "Security");
+  await summary.getByRole("link", { name: "Change email" }).click();
+  await page.getByRole("heading", { name: "Account", exact: true }).waitFor();
+  await visit("/settings/security", "Security");
+  console.log("PASS both Manage links reach devices and account");
+
+  failCountOnce = true;
+  await page.reload();
+  await summary.getByText("Something went wrong. Please try again.").waitFor();
+  await summary.getByRole("button", { name: "Try again" }).click();
+  await summary.getByText("Not enabled", { exact: true }).waitFor();
+  console.log("PASS count failure shows retry and recovery without stale values");
+
+  user.factors = [{ id: "factor-a", factor_type: "totp", status: "verified" }];
+  sessionAal = "aal1";
+  backupRowCount = 0;
+  deviceRowCount = 0;
+  await page.reload();
+  await summary.getByText("Unavailable", { exact: true }).first().waitFor();
+  assert.equal(await summary.getByText("Not set up", { exact: true }).count(), 0);
+  assert.equal(await summary.getByText("0", { exact: true }).count(), 0);
+  console.log("PASS AAL1 filtered zero counts render Unavailable, never zero or Not set up");
+
+  user.factors = [];
+  sessionAal = "aal2";
+  backupRowCount = 0;
+  deviceRowCount = 1;
+  useOtherUser = true;
+  await page.reload();
+  await summary.getByText("Not enabled", { exact: true }).waitFor();
+  await summary.getByText("Not set up", { exact: true }).waitFor();
+  assert.equal(await summary.getByText("Saved", { exact: true }).count(), 0);
+  useOtherUser = false;
+  console.log("PASS switching user does not retain the previous user's summary values");
+
   assert.deepEqual(errors, []);
   console.log(
     "PASS mobile layout, real version/license links, logout focus/backdrop/Escape/cancel, reduced motion and no browser runtime errors",

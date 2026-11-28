@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { signOutOtherDevices } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
@@ -32,11 +33,13 @@ export function useLogoutConfirmation() {
 }
 export function useOtherDevicesConfirmation(onClose: () => void) {
   const action = useAction();
+  const queryClient = useQueryClient();
   return {
     ...action,
     confirm: () =>
       action.run(async () => {
         await signOutOtherDevices();
+        queryClient.invalidateQueries({ queryKey: ["security-summary"] });
         onClose();
       }, "Other devices signed out"),
   };

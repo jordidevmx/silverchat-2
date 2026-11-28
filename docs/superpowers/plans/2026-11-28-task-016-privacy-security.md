@@ -1,0 +1,147 @@
+# TASK-016 — Privacy & Security wiring gaps (G1 plan, revised after AUD-029)
+
+- **Task:** `TASK-016` (`FR-015`) — Prompt 15, `.roadmap/15-privacy-security.md`
+- **Stage:** `G1 PLAN` (resubmission; awaiting explicit Product Owner approval; no implementation before approval)
+- **Worktree / branch:** `.worktrees/task-016-privacy-security` (`task/016-privacy-security`, base `main` @ `39cf614855cee5d36a8a3132ba80aace3fdadbcb`)
+- **Audits addressed:** `AUD-028` (F1–F3), `AUD-029` (R1–R3) — `.worktrees/governance-task-016-g1/.pif/handoffs/TASK-016-guardian-audit-g1-revised-39cf614.md`
+- **Confirmed scope:** `ADR-003` (`APPROVED`, strategic scope only) / `CHG-017` / `EVID-022` — scope decisions are now `USER_APPROVED`; this does **not** approve the plan or verify implementation.
+- **Claim status:** `REPORTED` until independently audited by PIF Guardian
+
+## 1. Problem, scope and decision provenance
+
+Governance records mark `TASK-016` as `IN_PROGRESS` and describe `SecuritySummaryCard`/`useSecuritySummary` and `StorageScreen`/`useStorageUsage` as remaining. Authorized inspection shows most of Prompt 15 is already implemented in the brownfield application. The task is a **gap-completion pass**, not a re-implementation.
+
+`ADR-003` approves, as strategic scope only: (1) complete only real gaps; (2) adapt the locked spec to existing routes/hooks and custom i18n; (3) reuse the existing BFF `logout-all` instead of a new Netlify Function; (4) retain historical `devices` rows after revoking other sessions, superseding the original “only current device appears” criterion. The ADR explicitly states that `devices.last_active_at` within 30 days denotes recent activity, **not** an authoritative live-session count, and that existing access JWTs may remain usable until expiry after refresh-token revocation (`docs/profile-settings.md:62`).
+
+Explicitly **out of scope**: Fase 2 features, app lock/PIN/biometrics/passkeys, per-device sign-out, device-row deletion, new migrations/RPCs/dependencies/Netlify Function, remote DB operations, deployment, push, PR and merge. Guardian-verified source facts in `AUD-029` are cited as such; all runtime behavior remains unverified until G3/G4.
+
+## 2. Reported current state (provenance)
+
+Engineer-reported source findings at base `39cf614`; Guardian independently verified the artifacts, Git state, Graphify observations and the enumerated source/SQL files listed in `AUD-029`. No runtime behavior is `VERIFIED`.
+
+| Area | Engineer-reported finding | Evidence |
+|---|---|---|
+| Storage usage | Wired: RPC `get_my_storage_usage`, paginated per-bucket `file_uploads`, `app_config` soft indicator | `routes/settings.storage.tsx:5-52`, `hooks.ts:132-165` |
+| Devices / sign-out-all | Wired: list, fingerprint badge, confirmation → `signOutOtherDevices()` → `authApi("logout-all", { scope: "others" })` | `routes/settings.devices.tsx:20-84`, `useSettingsDialogActions.ts:33-42`, `lib/auth.ts:127-128` |
+| Account / blocked / visibility / receipts | Already wired | `routes/settings.account.tsx`, `settings.privacy.blocked.tsx`, `settings.privacy.visibility.tsx`, `settings.privacy.tsx` |
+| 2FA section | Exists with enrollment, backup-code generation/download/copy and disable; **no summary card** | `routes/settings.security.tsx:9-172`, `useSecuritySettings.ts:13-144` |
+| Settings index | Security entry exists but after Notifications, not between Account and Devices (S1) | `routes/settings.tsx:22-31` |
+| i18n | `useI18n()` maps Spanish strings, English keys fall back; `Security: "Seguridad"` exists | `app/providers/i18n-provider.tsx:17-29,267,274` |
+
+Guardian-verified timing facts used by §3: `refreshUser()` awaits only `refreshSession()` (`auth-provider.tsx:53-55`); `refreshSession()` updates the snapshot and notifies listeners (`lib/auth.ts:73-109`); the provider separately awaits `supabase.auth.getUser()` and a profile read before `setUser()` (`auth-provider.tsx:131-147`); `useAuth()` context does **not** expose `aal` (`auth-provider.tsx:252-277`).
+
+## 3. R1 — factor/assurance freshness without hydration races
+
+**Problem.** Invalidating immediately after `refreshUser()` can recompute with old `auth.user.factors`, because `setUser()` happens later in the provider effect. The previous user-only query key provided no later refetch when fresh factors arrived.
+
+**Solution (within declared files).**
+
+1. `useSecuritySummary()` subscribes to the auth snapshot with `useSyncExternalStore(subscribeSession, getSessionSnapshot)` (`lib/auth.ts:22-30`) to observe `aal` changes, and reads `user.factors` from `useAuth()`.
+2. The query key is `["security-summary", user?.id, factorSignature, assurance]`, where `factorSignature` is a stable string derived from `user?.factors` (`"unavailable" | "none" | "verified:<factorId>" | "unverified:<ids>"`) and `assurance` is `snapshot?.aal === "aal2" ? "aal2" : "aal1-or-unknown"`. A factor or assurance change **changes the key**, so React Query refetches with fresh inputs when provider hydration completes — no dependence on invalidation ordering.
+3. Explicit `invalidateQueries({ queryKey: ["security-summary"] })` is still added in `useSecuritySettings.ts` after successful transitions (including the backup-code-insert failure branch) and in `useSettingsDialogActions.ts` after `signOutOtherDevices()` succeeds, to refresh counts that do not change the key.
+4. `staleTime: 30_000` and `refetchOnWindowFocus` remain backstops only.
+5. Failure-to-save backup codes (`useSecuritySettings.ts:61-70`) leaves TOTP enabled with zero codes: the factor signature changes, the card refetches and shows `Enabled` + `Not set up`, never a false `Saved`; the existing error message stays visible.
+
+**Files additionally affected:** `src/features/settings/hooks/useSecuritySettings.ts`, `src/features/settings/hooks/useSettingsDialogActions.ts` (both already in scope); `src/features/settings/hooks/useSecuritySummary.ts` (new). No change to `AuthProvider` is required.
+
+## 4. R2 — assurance-aware counts (RLS-filtered zero ≠ success)
+
+Guardian-verified SQL contract: `0004_auth_backup_codes.sql:13-20` (GRANT SELECT, `backup_codes_select_own` requiring `user_id = auth.uid()` **and** `auth.jwt()->>'aal' = 'aal2'`), restrictive `mfa_assurance_required` at `:26-40`, `0002_rls_policies.sql:183-197` (`devices_select_own`), `0001_initial_schema.sql:65-76` (columns). Live privileges remain `UNKNOWN`; no remote catalog was queried and no policy/grant/RPC is changed.
+
+PostgreSQL RLS can silently filter rows, so a successful zero count under insufficient assurance is not evidence of “no codes/devices”. The hook therefore applies this decision table:
+
+| Factor state | Assurance (`snapshot.aal`) | Backup indicator | Active devices indicator |
+|---|---|---|---|
+| `factors === undefined` (offline hydration) | any | `Unavailable` | `Unavailable` |
+| No verified TOTP factor | any | `Not set up` (no count query; restrictive predicate permits AAL1 reads) | Count query result authoritative; `0` allowed |
+| Verified TOTP factor | `aal2` | Count query authoritative: `>0` → `Saved`, `0` → `Not set up` | Count query authoritative; `0` allowed |
+| Verified TOTP factor | not `aal2` / unknown | `Unavailable` — zero rows may be RLS-filtered | `Unavailable` — same reason |
+| Any | Count query error | Error state via `QueryState` with retry; **no stale or zero-as-success values** | Same |
+
+Email verified remains `Verified` as a documented locked MVP assumption, not an evidence-derived claim. A `Unavailable` indicator never renders “Not enabled”/“Not set up”. No policy is weakened to make a count succeed.
+
+## 5. Proposed changes
+
+1. **NEW** `src/features/settings/hooks/securitySummary.ts` — pure `securitySummaryKey(userId, factorSignature, assurance)` and `deriveSecuritySummary({ factorsState, assurance, backupCount, deviceCount, error })` implementing §4; testable with `node:test`.
+2. **NEW** `src/features/settings/hooks/useSecuritySummary.ts` — `useQuery` with the composite key, `enabled: !!user`, `staleTime: 30_000`; subscribes to the auth snapshot for `aal`; throws on count errors.
+3. **NEW** `src/features/settings/components/SecuritySummaryCard.tsx` — read-only four-indicator card using `useI18n()`, `QueryState`, `settings-card`/`SettingsPageSurface` conventions, lucide icons and `NavLink` manage links to `/settings/devices` and `/settings/account`.
+4. **MODIFY** `src/routes/settings.security.tsx` — render the card before the existing 2FA section and add the two manage links; do not alter the 2FA flow.
+5. **MODIFY** `src/features/settings/hooks/useSecuritySettings.ts` and `src/features/settings/hooks/useSettingsDialogActions.ts` — explicit invalidations from §3.
+6. **MODIFY** `src/app/providers/i18n-provider.tsx` — add missing Spanish strings (`Unavailable`, indicator labels, manage links); English remains key/fallback; reuse existing `Security`, `Saved`, `Enabled`.
+7. **MODIFY** `src/routes/settings.tsx` — move `security` between `account` and `devices` in `SETTINGS_NAV` (S1).
+8. **MODIFY** `tests/settings.test.ts` — focused pure tests for the decision table and key isolation (supporting, not a substitute for §6).
+9. **MODIFY** `tests/settings-browser.mjs` — focused integration cases in §6, reusing `launchBrowser()` from `tests/lib/browser.mjs`, the existing `**/api/auth/**` and `https://supabase.test/**` mocks, JWT with `aal` claim, `failBackupInsert`, `user.factors`, and new `authUserGate`/`countGate` gates.
+
+No new files outside these paths; no Netlify Function, migration, RPC, dependency or remote operation.
+
+## 6. R3 — integration coverage and completed G4 procedures
+
+### Focused browser cases (extend `tests/settings-browser.mjs`)
+
+| Case | Setup with existing harness | Assertion |
+|---|---|---|
+| Delayed hydration (R1) | Add `authUserGate` delaying the `https://supabase.test/auth/v1/user` response until after enabling 2FA and completing the mutation/invalidation | Final card shows Enabled/Saved **without reload**; no stale “Not enabled” flash after hydration |
+| Failure-to-save codes | Use existing `failBackupInsert = true` path | Card shows Enabled + Not set up and the existing error; never false `Saved` |
+| Genuine count failure + retry | `countGate` makes `GET /rest/v1/two_factor_backup_codes` return 503 once, then success | Error/retry state appears; after retry the correct count renders; no stale values meanwhile |
+| AAL1 filtered-zero (R2) | JWT `aal: "aal1"` plus a verified TOTP factor; count endpoints return `[]` with HTTP 200 | Backup and device indicators show `Unavailable`, not `Not set up`/`0`; 2FA may still show Enabled from factor evidence |
+| Prior-user isolation | Change mocked `user.id` and JWT `sub` to `otherId` | No values from the previous user appear; count reflects the new user's mocks |
+| Manage links | On `/settings/security` click each Manage link | Navigate to `/settings/devices` and `/settings/account` respectively |
+
+Pure tests in `tests/settings.test.ts` cover the §4 decision table and key isolation but are **not** claimed to verify mutation/invalidation/provider timing or retryable UI; the browser cases do.
+
+### Acceptance / evidence matrix (original Prompt 15 checklist)
+
+| Original check | Current evidence / procedure | New narrow check | Acceptance decision |
+|---|---|---|---|
+| Security row between Account & Devices | `settings.tsx:22-31`; S1 reorder planned | G4 step 1 | — |
+| Card + 2FA + two links | Existing 2FA in `settings.security.tsx`; card and links planned | Browser cases above; G4 steps 2–4 | — |
+| 2FA on/off updates card | Existing `auth.refreshUser()` flows; §3 key + invalidation | Browser delayed-hydration and failure cases; G4 step 3 | — |
+| Devices list & badge | `settings.devices.tsx:20-84`; `docs/profile-settings.md:62` manual checklist | G4 step 5 references that procedure | no blanket retest (CON-004) |
+| Sign out others | Existing BFF call; `docs/profile-settings.md:62` | G4 step 5 | Rows retained; refresh tokens revoked, access JWT may live until expiry; count = 30-day activity (ADR-003) |
+| Storage total/breakdown | `settings.storage.tsx:5-52`; `docs/profile-settings.md:71` | G4 step 6 references that procedure | no rewrite |
+| Blocked/unblock | `settings.privacy.blocked.tsx`; `docs/profile-settings.md:64` | G4 step 6 | no rewrite |
+| Receipts warning | `settings.privacy.tsx`; `docs/profile-settings.md:66` | G4 step 6 | no rewrite |
+| Visibility/exclusions | `settings.privacy.visibility.tsx`; `docs/profile-settings.md:65` | G4 step 6 | no rewrite |
+| Account email/delete/cancel | `settings.account.tsx`; `docs/profile-settings.md:61,69` | G4 step 6 | no rewrite |
+
+### Reproducible G4 steps (all `NOT_RUN`; PO confirmation required)
+
+1. `/settings` in `en`: Security row between Account and Devices; in `es`: “Seguridad” between “Cuenta” and “Dispositivos”.
+2. `/settings/security` with 2FA off: Not enabled / Not set up, Verified email, numeric or Unavailable device count; loading uses `QueryState`.
+3. Enable 2FA + generate codes; after closing the dialog the card shows Enabled/Saved **without reload** (`es`: Activada/Guardados). Simulate backup-save failure: Enabled + Not set up and the existing error, no false Saved. Disable 2FA: card returns to Not enabled/Not set up without reload.
+4. Click both Manage links: expect `/settings/devices` and `/settings/account` with those pages rendered.
+5. On `/settings/devices`, confirm “Sign out all other devices”: feedback appears, summary device count refreshes; historical rows remain; interpret count as 30-day activity, not live sessions, per ADR-003.
+6. Spot-check only by referencing `docs/profile-settings.md` manual procedures: storage (`:71`), blocked/unblock (`:64`), receipts (`:66`), visibility/exclusions (`:65`), email (`:61`) and deletion/cancel (`:69`). Record which were confirmed; do not claim unrun checks as PASS.
+7. Force `aal1` with a verified factor and zero rows → card shows Unavailable; force a count 503 → error/retry, then recovery. No stale or zero-as-success value at any point.
+
+## 7. Verification strategy (G3)
+
+| Check | Command / procedure | Gate |
+|---|---|---|
+| Formatting/lint (changed files) | `pnpm exec biome check <changed files>` | G3 |
+| Typecheck | `pnpm typecheck` (`tsc -b`) | G3 |
+| Focused pure tests | `pnpm test:settings` | G3 |
+| Focused browser suite | Start isolated Vite dev server with disposable `VITE_*` values, then `node tests/settings-browser.mjs` (`TEST_BASE_URL`/`UI_BASE_URL` if non-default port) | G3 |
+| Full unit suite only if needed/on request | `pnpm test` | G3 |
+| Human checks | §6 steps | G4 (PO confirmation only) |
+
+## 8. Alternatives considered
+
+Literal spec tree/new dependencies/new `auth-logout-all`: rejected by ADR-003. Only two `.pif/` items: rejected after inspection (storage already wired). Delete device rows: rejected by ADR-003. Helper-only tests as proof of integration: rejected by AUD-029 R3; browser cases added. Treating zero count as authoritative under AAL1: rejected by R2.
+
+## 9. Impact, risk and mitigation
+
+| Risk | Mitigation |
+|---|---|
+| Provider hydration completes after invalidation | Composite query key keyed on factor signature + assurance (§3) |
+| RLS-filtered zero mistaken for absence | Assurance decision table (§4) and AAL1 browser case |
+| Count failure shown as success | Error state + retry case; no stale values |
+| Missing Spanish keys | New keys; G4 `en`/`es` checks |
+| Canonical `.pif/` records still say storage pending | `REPORTED`; Guardian-only reconciliation |
+| Graphify metrics vs `state.md` | `UNKNOWN`; not used as current totals |
+
+## 10. Gates
+
+- G0: **PASS** (linked worktree, clean base, only the expected uncommitted G1 documents).
+- G1: **PENDING** — R1–R3 addressed; explicit PO approval of this corrected plan still required.
+- G2–G6: `NOT_RUN` / `N/A` per `AUD-029`.
