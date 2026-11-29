@@ -61,10 +61,16 @@ No further actionable finding was identified in the reviewed correction. C3 and 
 
 Canonical records are reconciled under CHG-025 / EVID-030 with TASK-016/FR-015 **AWAITING_ACCEPTANCE**. The approved governance baseline and historical project-wide reconciliation revision remain unchanged; this is a bounded task reconciliation. The next owner decision is formal TASK-016 acceptance, distinct from the completed G4 confirmation. Any later push and PR authorization must be separate and executed by Engineer; merge remains owner-only. Before any merge, verify integrated canonical .pif reconciliation and arrange authorized cleanup of merged worktrees/branches.
 
+## Subsequent formal acceptance — 2026-11-28 (CHG-026 / EVID-031)
+
+After this audit, the Product Owner directly stated: “Por mi, doy por aceptada la tarea 16. Falta tu visto bueno”. The Guardian's technical recommendation above is VERIFIED, with no unresolved scoped corrective findings. Record **TASK-016 / FR-015 ACCEPTED** within ADR-003 through the implementation/evidence refs above. This subsequent owner decision supersedes the earlier acceptance-pending disposition and next step; the earlier sections preserve the audit-time history.
+
+Read-only Git checks confirm the task worktree remains clean at a57e432498aa105ac0a5ccaf4c9829d7403c9c6a, with only the previously inspected evidence-file delta after the accepted implementation. No application change occurred, so runtime tests were not repeated. G0–G4 remain PASS; G5 NOT_RUN, G6 N/A. This acceptance does not grant push/PR/deployment authority or final merge clearance. Canonical task records and project approvals are reconciled; verify their integration and arrange authorized cleanup of merged worktrees/branches before merge.
+
 ```text
 [HANDOFF → PRODUCT OWNER | AUD-036 — VERIFIED]
 Task: TASK-016 (privacy-security) | Branch: task/016-privacy-security | Worktree: .worktrees/task-016-privacy-security | Commit: 53254c5f07e28e968ef77b60ab5c317d24892e60; evidence a57e432498aa105ac0a5ccaf4c9829d7403c9c6a
 Gates: G0 PASS | G1 PASS | G2 PASS | G3 PASS (scoped) | G4 PASS (retained owner confirmation) | G5 NOT_RUN | G6 N/A
 Audit report: .worktrees/governance-task-016-g1/.pif/handoffs/TASK-016-guardian-audit-53254c5.md
-Next PO decision: Confirm formal TASK-016 ACCEPTED sign-off. C3 is closed; no repeated full G4 check is requested. Push and PR remain separately authorized Engineer operations; final merge is not cleared by this audit. Before merge, verify canonical .pif reconciliation and arrange authorized cleanup of merged worktrees/branches.
+Status: TASK-016 / FR-015 ACCEPTED by direct owner (CHG-026 / EVID-031), with Guardian VERIFIED recommendation. No further acceptance or G4 confirmation pending. Next: arrange G5 delivery through Engineer with separate push/PR authorizations; merge remains owner-only after delivery checks. Before merge, verify integrated canonical .pif reconciliation and arrange authorized cleanup of merged worktrees/branches.
 ```
