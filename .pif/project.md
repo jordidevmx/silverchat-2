@@ -57,3 +57,7 @@ SilverChat is a privacy-first real-time messaging web application (`SPA`) with a
 ## TASK-016 integration follow-up — 2026-11-28 (CHG-027 / EVID-032)
 
 Formal acceptance above is unchanged. PR #91 is independently verified merged into main at ad9b95281fdd7ded11aa1bc0215a5397737e77fa, with accepted head a57e432498aa105ac0a5ccaf4c9829d7403c9c6a and successful CI run 46205122891. Implementation G5 PASS; G6 N/A. Owner-requested safe cleanup removed the two clean merged task/pnpm-permissions worktrees and local branches; governance worktree/branch remains because its canonical records are not yet integrated. This is a documentary integration/cleanup record, not new feature approval or production verification.
+
+## TASK-016 final integration — 2026-11-28/29 (CHG-028 / EVID-033)
+
+Governance records were delivered as PR #92 with head `69b4f6ba3a4671dcf9eca9d8c7e5645fb10b2c34` (audited `5a46a35` rebased onto `ad9b952` without content loss) and merged at `702d6d38b9f0a9043e6ebcc68cae5f34a97a4336` on `2026-11-29T00:26:29Z`; CI `46206195158` passed. Canonical `.pif/` records now reflect full integration, both PRs have G5 PASS, and the only registered worktree is the primary checkout on main after verified non-force cleanup of the merged governance worktree/branch. Remote merged branches were left untouched by owner decision. Acceptance, approval boundaries, historical evidence and G6 N/A are unchanged; Graphify outputs are refreshed on the finalization branch rather than by editing main.

@@ -76,3 +76,7 @@ After AUD-036 VERIFIED and G0–G4 PASS, the Product Owner explicitly accepts TA
 ## Post-merge follow-up — 2026-11-28 (CHG-027 / EVID-032)
 
 Accepted implementation is integrated through PR #91 at main ad9b95281fdd7ded11aa1bc0215a5397737e77fa; successful CI run 46205122891 supports implementation G5 PASS. Approval boundaries and scope remain unchanged. The merged implementation worktree and an independently verified merged pnpm-permissions worktree/local branch were removed at the owner's request. Governance records remain on their separate unmerged branch/worktree pending authorized integration; do not delete those unique records. G6 remains N/A, without deployment claims.
+
+## Final integration follow-up — 2026-11-28/29 (CHG-028 / EVID-033)
+
+Governance records were rebased from the audited `5a46a35` onto the merged implementation main and delivered as PR #92 with head `69b4f6ba3a4671dcf9eca9d8c7e5645fb10b2c34`; the PR merged at `702d6d38b9f0a9043e6ebcc68cae5f34a97a4336` with CI `46206195158` pass. The canonical `.pif/` records are now integrated, both implementation and governance deliveries have G5 PASS, and the merged governance worktree/local branch were removed with non-force Git commands after ancestry and record verification. Only the primary checkout remains; remote merged branches were intentionally left untouched by owner decision. This closes the documentary integration of ADR-003 without changing accepted scope, approval boundaries, G6 N/A, or any runtime/live-DB claim.
