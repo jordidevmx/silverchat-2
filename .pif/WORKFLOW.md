@@ -20,7 +20,7 @@ This guide summarizes how the Project Intelligence Framework (PIF) operates day-
    - Engineer sends the **`[HANDOFF → PIF GUARDIAN | G1 PLAN]`** copy-paste block so you can point Guardian straight to the worktree and plan.
    - Guardian audits `G1` and returns a standardized handoff block. Product Owner approves the plan before coding starts.
 4. **Engineer implements and verifies (`G2` / `G3`):**
-   - Working in its isolated worktree under `pif-engineer.agent.md` and `pif-instructions.md`, Engineer implements the approved plan, runs required technical checks (`typecheck`, unit tests, build, scoped Biome LF-clean, browser/SQL checks), updates `.pif/inbox/TASK-###-<slug>-delivery.md` with actual evidence, and creates a coherent local commit (combining plan + code + tests + delivery).
+   - Working in its isolated worktree under `pif-engineer.agent.md` and `pif-instructions.md`, Engineer implements the approved plan, enforces the anti-coupling rules (`pif-instructions.md` §Provider Independence & Anti-Coupling, `docs/provider-agnostic-architecture.md`), runs required technical checks (`typecheck`, unit tests, build, scoped Biome LF-clean, browser/SQL checks), updates `.pif/inbox/TASK-###-<slug>-delivery.md` with actual evidence, and creates a coherent local commit (combining plan + code + tests + delivery).
    - Any decision discussed with you outside Guardian's session is tagged `REPORTED / PENDING GUARDIAN RECORD` by Engineer (never `USER_APPROVED`).
    - Engineer sends the **`[HANDOFF → PIF GUARDIAN | G2/G3 IMPLEMENTATION]`** copy-paste block with exact branch, commit SHA, worktree, and delivery path.
 5. **Guardian performs an independent audit (`AUD-###`):**

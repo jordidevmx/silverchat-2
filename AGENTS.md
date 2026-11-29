@@ -31,6 +31,15 @@ Initializers (use only on explicit request): `.agents/workflows/pif-engineer.ini
 - Resolve issues caused by your own changes. Do not silently repair pre-existing failures outside the task; report them clearly.
 - Work autonomously on authorized, reversible steps. Stop and ask only when an approval, material decision, or unresolved blocker requires human input.
 
+## Provider Independence & Anti-Coupling
+
+Follow `docs/provider-agnostic-architecture.md` as the target architecture so SilverChat does not accumulate new vendor lock-in:
+
+- **Frontend boundary (`src/`):** Do not introduce new direct imports of `@supabase/supabase-js` or `@/lib/supabase` inside React UI components (`*.tsx`) or presentation hooks. Keep provider calls isolated behind domain service/port modules (`src/ports/`, `src/adapters/`, or feature-level `lib/` wrappers) rather than placing `.from()`, `.rpc()`, `.channel()`, or `.storage.` calls directly in UI code.
+- **Keep existing coupling contained:** When modifying an existing feature, do not spread direct provider SDK calls into new files; extract or reuse a narrow domain wrapper when practical within task scope.
+- **Portable backend & serverless handlers:** Keep validation and business logic in pure, runtime-agnostic TypeScript modules separated from thin platform wrappers (`@netlify/functions`, `Deno.serve`) so handlers can be moved to a standard Node.js/TypeScript server without rewriting domain logic.
+- **Database portability:** Prefer standard PostgreSQL constructs in new migrations. Avoid adding new coupling to Supabase-specific extensions or schemas (`pg_cron`, `pg_net`, `storage.objects`) when standard application-layer logic or standard SQL works equally well, unless explicitly required by the task.
+
 ## Git and Delivery Boundaries
 
 - Assume the project uses Git. **Mandatory worktree isolation before creating a branch or editing any version-controlled file** (including design docs and plans): check `git rev-parse --git-dir` vs `git rev-parse --git-common-dir` (confirming `git rev-parse --show-superproject-working-tree` is empty so you are not misled by a submodule).
