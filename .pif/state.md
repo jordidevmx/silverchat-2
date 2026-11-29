@@ -1,5 +1,20 @@
 # Current Project State
 
+## TASK-016 post-merge reconciliation — 2026-11-28 (CHG-027 / EVID-032 / AUD-037)
+
+This section supersedes TASK-016 and worktree statements in the historical snapshot below. Reconciliation is scoped to the accepted task, its verified merge/CI and authorized cleanup; historical environments and unrelated tasks are not recertified.
+
+- **Observed main / origin-main:** `ad9b95281fdd7ded11aa1bc0215a5397737e77fa`, merge of [PR #91](https://github.com/jordidevmx/silverchat-2/pull/91), independently confirmed merged by GitHub and local Git. PR head `a57e432498aa105ac0a5ccaf4c9829d7403c9c6a`; implementation `53254c5f07e28e968ef77b60ab5c317d24892e60`. Merge time `2026-11-29T00:13:40Z` (2026-11-28 local).
+- **Task / requirement:** TASK-016 / FR-015 remain **ACCEPTED** (CHG-026/EVID-031) under ADR-003 and are now integrated in main. G0–G4 PASS retained; **G5 PASS for implementation PR #91**, backed by completed-success CI run [46205122891](https://github.com/jordidevmx/silverchat-2/actions/runs/46205122891). G6 N/A; no deployment verified.
+- **Technical continuity:** `main` has no src/tests/package/lockfile delta from the accepted PR head. C1/C2/C3 and D01–D04 closures from AUD-036/EVID-030 remain applicable. No runtime tests repeated for this documentation/cleanup transaction; no live DB/environment recertification added.
+- **Cleanup completed:** Owner-requested `git worktree remove` without force removed clean, merged `.worktrees/task-016-privacy-security` and `/home/mystic/.local/share/opencode/worktree/a6addc/pnpm-permissions`. Both tips were independently verified ancestors of main; local branches `task/016-privacy-security` and `pnpm-permissions` removed with `git branch -d`. No environment files were present in either worktree. Remote branches were not deleted.
+- **Remaining registered worktrees:** primary checkout (`main` at ad9b952) and `.worktrees/governance-task-016-g1` (`governance/task-016-g1`). Governance contains unmerged audit/acceptance/reconciliation records and must remain until safely integrated. Unrelated `chore/graphify-update` branch retained. Primary's existing Graphify cache stamp modification was preserved.
+- **Governance delivery still pending:** Canonical records are reconciled locally on governance/task-016-g1; they are **not yet in main**. G5 for that separate governance delivery is NOT_RUN. Engineer owns any separately authorized push/PR; only the owner merges. After that integration, verify canonical records on main and remove the remaining merged governance worktree/branch under the cleanup authorization. Do not discard it while its unique records remain unintegrated.
+- **Next roadmap milestone:** TASK-017 remains NOT_STARTED; no implementation, release or deployment is initiated by this reconciliation.
+- **Baseline / historical limits:** Approved baseline stays `fceb0e51750eb06ee9f6f18652f7c43f18d11585`. Manifest reconciliation revision advances to observed main ad9b952 for this scoped transaction. Historical Graphify/environment/CI statements below remain dated evidence, not current verification.
+
+## Historical project-wide snapshot — 2026-11-27
+
 - **Snapshot status:** `RECONCILED_AND_ACCEPTED_ON_MAIN` (Baseline `APPROVED` `2026-11-10`; PR `#85` [`65e01eeb`], PR `#86` [`82f7306`, `TASK-015`], and PR `#87` [`92bd8203`, governance `CHG-014`/`CHG-015`] all merged to `main`; `TASK-012`, `TASK-013`, `TASK-014` [full], `TASK-015`, `CHG-006`, and `AUD-020` formally **`ACCEPTED`**; `RISK-008` & `RISK-009` `CLOSED`; `CHG-016` PIF workflow protocol updates prepared on `governance/pif-workflow-updates`)
 - **Governance baseline revision:** `fceb0e51750eb06ee9f6f18652f7c43f18d11585` (`CHG-002`, `2026-11-10`)
 - **Last accepted `main` integration baseline:** `92bd820343035991d60b8f89d3418c3f8c4152b7` (merge of PR `#86` `feat/i18n-theme` @ `82f7306` + PR `#87` `governance/task-015-i18n-theme-g1` @ `92bd8203`, integrating `ADR-002`, `CHG-014`, `CHG-015`, `EVID-020`, `EVID-021`)
