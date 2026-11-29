@@ -72,3 +72,7 @@ Routine checks, 23 focused browser cases and six independent assurance/zero obse
 ## Formal task acceptance — 2026-11-28 (CHG-026 / EVID-031)
 
 After AUD-036 VERIFIED and G0–G4 PASS, the Product Owner explicitly accepts TASK-016. Guardian's technical recommendation is positive and unchanged; no additional human approval is pending for feature acceptance. TASK-016/FR-015 are ACCEPTED within this ADR's adapted scope through implementation 53254c5f07e28e968ef77b60ab5c317d24892e60 and evidence a57e432498aa105ac0a5ccaf4c9829d7403c9c6a on task/016-privacy-security. This supersedes the preceding AWAITING_ACCEPTANCE status, without rewriting its history or implying main integration. G5 remains NOT_RUN and G6 N/A; push, PR, deployment and owner merge retain their separate authorization boundaries.
+
+## Post-merge follow-up — 2026-11-28 (CHG-027 / EVID-032)
+
+Accepted implementation is integrated through PR #91 at main ad9b95281fdd7ded11aa1bc0215a5397737e77fa; successful CI run 46205122891 supports implementation G5 PASS. Approval boundaries and scope remain unchanged. The merged implementation worktree and an independently verified merged pnpm-permissions worktree/local branch were removed at the owner's request. Governance records remain on their separate unmerged branch/worktree pending authorized integration; do not delete those unique records. G6 remains N/A, without deployment claims.
