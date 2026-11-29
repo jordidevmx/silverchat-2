@@ -1612,3 +1612,301 @@
     min-height: 36px;
   }
 }
+
+/* Shared 2FA success confirmation: check icon with a nonnumeric depletion ring. */
+@layer components {
+  .security-success-dialog .security-success-body {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+    text-align: center;
+  }
+  .security-success-dialog .security-success-body > p {
+    margin: 0;
+    font-size: 15px;
+    color: var(--foreground);
+  }
+  .security-success-dialog .security-success-ring-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 92px;
+    height: 92px;
+  }
+  .security-success-dialog .security-success-check {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--neon);
+  }
+  .security-success-dialog progress.security-success-ring {
+    --size: 92px;
+    --thickness: 6px;
+    --track-color: color-mix(in oklab, var(--neon) 16%, transparent);
+    --fill-color: var(--neon);
+    width: var(--size);
+    height: var(--size);
+    border: var(--thickness) solid transparent;
+    border-radius: 50%;
+    background: conic-gradient(
+      var(--fill-color) calc(var(--security-ring-value) * 1%),
+      var(--track-color) 0
+    );
+    background-clip: border-area;
+    background-origin: border-box;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: --security-ring-value 0s linear;
+  }
+  /* Keep engine-specific pseudo-elements in separate rules: one unsupported
+     selector in a list invalidates the whole rule and revives the native bar. */
+  .security-success-dialog progress.security-success-ring::-webkit-progress-bar {
+    display: none;
+    background: none;
+  }
+  .security-success-dialog progress.security-success-ring::-webkit-progress-value {
+    display: none;
+    background: none;
+  }
+  .security-success-dialog progress.security-success-ring::-moz-progress-bar {
+    display: none;
+    background: none;
+  }
+  .security-success-dialog .security-dialog-actions {
+    justify-content: center;
+  }
+  @supports not (background-clip: border-area) {
+    .security-success-dialog progress.security-success-ring {
+      mask-image: radial-gradient(
+        transparent calc(50% - var(--thickness)),
+        black calc(50% - var(--thickness) + 0.5px)
+      );
+      border: 0;
+    }
+  }
+  @media (forced-colors: active) {
+    .security-success-dialog progress.security-success-ring {
+      forced-color-adjust: none;
+      --fill-color: CanvasText;
+      --track-color: Canvas;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .security-success-dialog progress.security-success-ring {
+      transition: none;
+    }
+  }
+}
+
+@property --security-ring-value {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 100;
+}
+
+/* TASK-016 G4 corrections: themed, responsive security summary and dialogs. */
+@layer components {
+  .settings-panel .security-summary-list {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+    container-type: inline-size;
+  }
+  .settings-panel .security-summary-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--card) 88%, var(--background));
+    color: var(--foreground);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      background var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .settings-panel .security-summary-row:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .settings-panel .security-summary-row:hover {
+    border-color: color-mix(in oklab, var(--neon) 38%, var(--border));
+    background: color-mix(in oklab, var(--neon) 7%, var(--card));
+  }
+  .settings-panel .security-summary-leading {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 12px;
+    border: 1px solid color-mix(in oklab, var(--neon) 28%, var(--border));
+    background: color-mix(in oklab, var(--neon) 10%, var(--card));
+    color: var(--neon);
+  }
+  .settings-panel .security-summary-status {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    border: 2px solid var(--card);
+    background: var(--card);
+    color: var(--muted-foreground);
+  }
+  .settings-panel .security-summary-status[data-status="ok"] {
+    color: var(--primary);
+    background: color-mix(in oklab, var(--primary) 14%, var(--card));
+  }
+  .settings-panel .security-summary-status[data-status="warn"],
+  .settings-panel .security-summary-status[data-status="unavailable"] {
+    color: var(--destructive);
+    background: color-mix(in oklab, var(--destructive) 12%, var(--card));
+  }
+  .settings-panel .security-summary-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    align-self: center;
+  }
+  .settings-panel .security-summary-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    color: var(--foreground);
+  }
+  .settings-panel .security-summary-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .settings-panel .security-summary-status[data-count="true"] {
+    width: auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    justify-content: center;
+    color: var(--foreground);
+    background: color-mix(in oklab, var(--neon) 12%, var(--card));
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .settings-panel .security-summary-manage {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+  .settings-panel .security-summary-trailing {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    color: var(--muted-foreground);
+  }
+  .settings-panel .security-summary-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--neon);
+    transition:
+      background var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .settings-panel .security-summary-link:hover {
+    background: color-mix(in oklab, var(--neon) 12%, transparent);
+    transform: translateX(2px);
+  }
+  .auth-modal.settings-dialog .security-dialog-body {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  .auth-modal.settings-dialog .security-dialog-section {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .auth-modal.settings-dialog .security-dialog-section > p,
+  .auth-modal.settings-dialog .security-dialog-section > code {
+    margin: 0;
+  }
+  .auth-modal.settings-dialog .qr-code {
+    width: min(220px, 100%);
+    height: auto;
+    justify-self: center;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 8px;
+  }
+  .auth-modal.settings-dialog .security-dialog-form {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .auth-modal.settings-dialog .security-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .auth-modal.settings-dialog .security-dialog-actions [data-slot="button"] {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+  }
+  .settings-panel .danger-zone .security-danger-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--destructive);
+  }
+  .settings-panel .danger-zone .security-danger-heading > svg {
+    flex: none;
+  }
+  @container (max-width: 420px) {
+    .settings-panel .security-summary-row {
+      gap: 10px;
+      padding: 12px;
+    }
+    .settings-panel .security-summary-leading,
+    .settings-panel .security-summary-text,
+    .settings-panel .security-summary-trailing {
+      align-self: center;
+    }
+    .settings-panel .security-summary-value {
+      text-align: start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .settings-panel .security-summary-row,
+    .settings-panel .security-summary-link {
+      transition: none;
+    }
+    .settings-panel .security-summary-link:hover {
+      transform: none;
+    }
+  }
+}

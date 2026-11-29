@@ -21,12 +21,12 @@ import { usePreferences } from "@/features/settings/preferences-provider";
 import "@/styles/settings.css";
 export const SETTINGS_NAV = [
   { path: "account", label: "Account", icon: UserRound },
+  { path: "security", label: "Security", icon: ShieldCheck },
   { path: "devices", label: "Devices", icon: Laptop },
   { path: "storage", label: "Storage", icon: HardDrive },
   { path: "privacy", label: "Privacy", icon: LockKeyhole },
   { path: "appearance", label: "Appearance", icon: Palette },
   { path: "notifications", label: "Notifications", icon: Bell },
-  { path: "security", label: "Security", icon: ShieldCheck },
   { path: "about", label: "About", icon: CircleHelp },
 ];
 export function SettingsLayout() {

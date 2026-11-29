@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SettingsDialog } from "@/components/ui/settings-surfaces";
@@ -45,7 +46,7 @@ export function AccountPage() {
         {t("Add another account")}
       </Button>
       <div className="settings-card settings-card-body danger-zone">
-        <h2>{t("Delete account")}</h2>
+        <h2 className="security-danger-heading">{t("Danger Zone")}</h2>
         {date ? (
           <>
             <p>
@@ -63,7 +64,8 @@ export function AccountPage() {
           </>
         ) : (
           <Button variant="destructive" type="button" onClick={() => setDeleteModal(true)}>
-            {t("Delete account")}
+            <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
+            {t("Delete Account")}
           </Button>
         )}
       </div>

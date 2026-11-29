@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import cleanup from "../netlify/functions/cleanup-deleted-accounts.ts";
+import {
+  deriveSecuritySummary,
+  factorSignatureOf,
+  factorStateOf,
+  securitySummaryKey,
+} from "../src/features/settings/hooks/securitySummary.ts";
 import { inAppNotification } from "../src/features/settings/notifications.ts";
 import { AVATAR_GRADIENTS, getGradientForUser, getInitials } from "../src/lib/avatar.ts";
 import { normalizeSocialLinks, socialHref } from "../src/lib/social-links.ts";
@@ -156,4 +162,142 @@ test("cleanup retains accounts for retry if Storage removal fails", async () => 
   assert.equal(result.status, 500);
   assert.equal(deletion, false);
   assert.deepEqual(await result.json(), { total: 1, deleted: 0, failed: 1 });
+});
+
+const verifiedFactor = [{ id: "factor-a", factor_type: "totp", status: "verified" }];
+
+test("security summary derives four indicators from fresh AAL2 counts", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "verified",
+    assurance: "aal2",
+    backupCount: 2,
+    deviceCount: 3,
+  });
+  assert.deepEqual(
+    [
+      summary.twoFactor.value,
+      summary.backupCodes.value,
+      summary.email.value,
+      summary.activeDevices.value,
+    ],
+    ["Enabled", "Saved", "Verified", "3"],
+  );
+  assert.equal(summary.unavailable, false);
+});
+
+test("security summary never claims disabled state when factors are unavailable", () => {
+  assert.equal(factorStateOf(undefined), "unavailable");
+  const summary = deriveSecuritySummary({ factorsState: "unavailable", assurance: "insufficient" });
+  for (const indicator of [summary.twoFactor, summary.backupCodes, summary.activeDevices]) {
+    assert.equal(indicator.status, "unavailable");
+    assert.equal(indicator.value, "Not set up");
+    assert.equal(indicator.status, "unavailable");
+  }
+  assert.equal(summary.unavailable, true);
+});
+
+test("verified factor with insufficient assurance keeps filtered counts untrusted", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "verified",
+    assurance: "insufficient",
+    backupCount: 0,
+    deviceCount: 0,
+  });
+  assert.equal(summary.twoFactor.value, "Enabled");
+  assert.equal(summary.backupCodes.value, "Not set up");
+  assert.equal(summary.backupCodes.status, "unavailable");
+  assert.equal(summary.activeDevices.value, "Not set up");
+  assert.equal(summary.activeDevices.status, "unavailable");
+  assert.equal(summary.unavailable, true);
+});
+
+test("omitted factor metadata at AAL2 keeps an authorized device count", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "unavailable",
+    assurance: "aal2",
+    deviceCount: 24,
+  });
+  assert.equal(summary.twoFactor.status, "unavailable");
+  assert.equal(summary.backupCodes.status, "unavailable");
+  assert.equal(summary.activeDevices.value, "24");
+  assert.equal(summary.activeDevices.status, "neutral");
+});
+
+test("omitted factor metadata at AAL1 stays uncertain instead of trusting a filtered zero", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "unavailable",
+    assurance: "insufficient",
+    deviceCount: 0,
+  });
+  assert.equal(summary.activeDevices.value, "Not set up");
+  assert.equal(summary.activeDevices.status, "unavailable");
+});
+
+test("no-2FA accounts keep their independent device count", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "none",
+    assurance: "insufficient",
+    deviceCount: 24,
+  });
+  assert.equal(summary.twoFactor.value, "Not enabled");
+  assert.equal(summary.activeDevices.value, "24");
+  assert.equal(summary.activeDevices.status, "neutral");
+});
+
+test("AAL2 with a verified factor keeps a real zero authoritative", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "verified",
+    assurance: "aal2",
+    backupCount: 1,
+    deviceCount: 0,
+  });
+  assert.equal(summary.activeDevices.value, "0");
+  assert.equal(summary.activeDevices.status, "neutral");
+});
+
+test("no verified factor yields Not enabled and Not set up without counts", () => {
+  assert.equal(factorStateOf([]), "none");
+  const summary = deriveSecuritySummary({
+    factorsState: "none",
+    assurance: "insufficient",
+    deviceCount: 0,
+  });
+  assert.equal(summary.twoFactor.value, "Not enabled");
+  assert.equal(summary.backupCodes.value, "Not set up");
+  assert.equal(summary.activeDevices.value, "0");
+  assert.equal(summary.unavailable, false);
+});
+
+test("failed counts never produce stale or authoritative values", () => {
+  const summary = deriveSecuritySummary({
+    factorsState: "verified",
+    assurance: "aal2",
+    failed: true,
+  });
+  assert.equal(summary.unavailable, true);
+  assert.equal(summary.backupCodes.value, "Not set up");
+  assert.equal(summary.backupCodes.status, "unavailable");
+  assert.equal(summary.activeDevices.value, "Not set up");
+  assert.equal(summary.activeDevices.status, "unavailable");
+});
+
+test("security summary key isolates users, factor versions and assurance", () => {
+  const base = securitySummaryKey("user-a", factorSignatureOf(verifiedFactor), "aal2");
+  assert.deepEqual(base, ["security-summary", "user-a", "verified:factor-a", "aal2"]);
+  assert.notDeepEqual(base, securitySummaryKey("user-b", "verified:factor-a", "aal2"));
+  assert.notDeepEqual(base, securitySummaryKey("user-a", "verified:factor-b", "aal2"));
+  assert.notDeepEqual(base, securitySummaryKey("user-a", "verified:factor-a", "insufficient"));
+});
+
+test("summary reflects refreshed factor inputs without a reload", () => {
+  const before = deriveSecuritySummary({ factorsState: "none", assurance: "aal2" });
+  const after = deriveSecuritySummary({
+    factorsState: factorStateOf(verifiedFactor),
+    assurance: "aal2",
+    backupCount: 1,
+    deviceCount: 1,
+  });
+  assert.equal(before.twoFactor.value, "Not enabled");
+  assert.equal(after.twoFactor.value, "Enabled");
+  assert.equal(after.backupCodes.value, "Saved");
 });

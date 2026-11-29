@@ -5,6 +5,7 @@ import { Modal } from "./modal";
  * Local exit presence; children can pause functional work immediately on closing. */
 export function MotionOverlay({
   title,
+  labelledBy,
   className = "",
   onClose,
   children,
@@ -13,6 +14,7 @@ export function MotionOverlay({
   onDismiss,
 }: {
   title: string;
+  labelledBy?: string;
   className?: string;
   onClose: () => void;
   canClose?: boolean;
@@ -60,6 +62,7 @@ export function MotionOverlay({
   return (
     <Modal
       title={title}
+      labelledBy={labelledBy}
       onClose={canClose ? close : undefined}
       lightDismiss={lightDismiss}
       className={`motion-overlay story-overlay ${className} ${closing ? "story-exiting" : ""}`}
