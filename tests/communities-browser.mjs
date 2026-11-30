@@ -73,6 +73,7 @@ const chat = (chatId, name) => ({
   last_message_id: null,
   last_message_preview: null,
   last_message: null,
+  write_policy: "all",
 });
 const send = (route, body, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -134,6 +135,10 @@ async function setup(context) {
       }
       if (rpc === "update_community_chat_avatar") {
         chats.find((c) => c.id === body.p_chat_id).avatar_url = body.p_avatar_url || null;
+        return send(route, null);
+      }
+      if (rpc === "update_community_chat_write_policy") {
+        chats.find((c) => c.id === body.p_chat_id).write_policy = body.p_write_policy;
         return send(route, null);
       }
       if (rpc === "update_community_info") {
@@ -415,6 +420,48 @@ async function checkActiveCommunities(page) {
   await photo.waitFor({ state: "hidden" });
   assert.match(chats[0].avatar_url, new RegExp(`^chat-${general}/group-`));
   assert.match(community.avatar_url, new RegExp(`^community-${cid}/`));
+  const settingsCalls = calls.length;
+  await page.goto(`${origin}/chats/${general}/info`);
+  await page.getByRole("heading", { name: "Group info", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Change photo", exact: true }).click();
+  const settingsPhoto = page.getByRole("dialog", { name: "Change photo" });
+  await settingsPhoto
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: "general-settings.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(image, "base64"),
+    });
+  await settingsPhoto.getByRole("slider").waitFor();
+  await settingsPhoto.getByRole("button", { name: "Save", exact: true }).click();
+  await settingsPhoto.waitFor({ state: "hidden" });
+  assert.match(chats[0].avatar_url, new RegExp(`^chat-${general}/group-`));
+  const policyResponse = await Promise.all([
+    page.waitForResponse((response) =>
+      response.url().includes("/rest/v1/rpc/update_community_chat_"),
+    ),
+    page.locator(".chat-permissions-card select").selectOption("moderators"),
+  ]).then(([response]) => response);
+  assert.match(policyResponse.url(), /\/rpc\/update_community_chat_write_policy$/);
+  assert.ok(
+    calls.some(
+      (call) =>
+        call.rpc === "update_community_chat_write_policy" &&
+        call.body.p_write_policy === "moderators",
+    ),
+    "community chat settings policy uses the write-policy RPC",
+  );
+  assert.ok(
+    calls.slice(settingsCalls).some((c) => c.rpc === "update_community_chat_avatar"),
+    "community chat settings photo uses the community chat avatar RPC",
+  );
+  assert.ok(
+    !calls.slice(settingsCalls).some((c) => c.rpc === "update_group_info"),
+    "community chat settings photo never uses the group-only RPC",
+  );
+  await page.goto(`${origin}/communities/${cid}/chats/${general}`);
+  await page.locator(".composer-input textarea").waitFor();
   await trigger.click();
   await page.getByRole("menuitem", { name: "Pin", exact: true }).click();
   await page.locator(".conversation-identity [aria-label=Pinned]").waitFor();
@@ -472,6 +519,7 @@ async function checkActiveCommunities(page) {
   await page.waitForURL(`**/chats/${id(102)}`);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("link", { name: "Back to community", exact: true }).waitFor();
+  await page.locator(".chat-list-pane").waitFor({ state: "detached" });
   assert.equal(await page.locator("aside:visible").count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.getByRole("link", { name: "Back to community", exact: true }).click();

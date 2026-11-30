@@ -75,6 +75,37 @@ test("community mutation hooks' RPC adapter sends exact arguments, retains null 
     ["join_community", { p_community_id: "community", p_user_id: "member" }],
   ]);
 });
+test("community chat info omits photo and write-policy arguments", async () => {
+  const calls: unknown[] = [];
+  const api = communityApi({
+    rpc: async (name: string, args: unknown) => {
+      calls.push([name, args]);
+      return { data: null, error: null };
+    },
+  } as unknown as Parameters<typeof communityApi>[0]);
+  await api.updateChatInfo("chat", { name: "Plans", description: "Friday" });
+  assert.deepEqual(calls, [
+    ["update_community_chat_info", { p_chat_id: "chat", p_name: "Plans", p_description: "Friday" }],
+  ]);
+});
+test("community chat photo and write policy use their own RPCs", async () => {
+  const calls: unknown[] = [];
+  const api = communityApi({
+    rpc: async (name: string, args: unknown) => {
+      calls.push([name, args]);
+      return { data: null, error: null };
+    },
+  } as unknown as Parameters<typeof communityApi>[0]);
+  await api.updateChatAvatar("chat", "chat-1/group-photo.webp");
+  await api.updateChatWritePolicy("chat", "moderators");
+  assert.deepEqual(calls, [
+    [
+      "update_community_chat_avatar",
+      { p_chat_id: "chat", p_avatar_url: "chat-1/group-photo.webp" },
+    ],
+    ["update_community_chat_write_policy", { p_chat_id: "chat", p_write_policy: "moderators" }],
+  ]);
+});
 test("community RPC failures reject, including partial add and permission changes", async () => {
   const error = { message: "Community admin required", code: "42501" };
   const api = communityApi({ rpc: async () => ({ data: null, error }) } as unknown as Parameters<
@@ -86,6 +117,9 @@ test("community RPC failures reject, including partial add and permission change
     () => api.leave("c"),
     () => api.mute("c", null),
     () => api.update("c", { name: "X" }),
+    () => api.updateChatInfo("c", { name: "X" }),
+    () => api.updateChatAvatar("c", "chat-c/group-photo.webp"),
+    () => api.updateChatWritePolicy("c", "all"),
     () => api.delete("c"),
     () => api.join("c", "u"),
     () => api.member("c", "u", "remove"),

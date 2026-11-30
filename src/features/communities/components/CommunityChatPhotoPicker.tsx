@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { refreshChatSettings } from "@/features/chat-settings/lib/cache";
 import { saveGroupAvatar } from "@/features/chat-settings/lib/groupAvatar";
 import { useChatUIStore } from "@/features/chat-settings/stores/uiStore";
+import { communityApi } from "@/features/communities/lib/communityApi";
 import { useMessageText } from "@/features/messages/i18n";
 import type { ChatDetails } from "@/features/messages/types";
 import { AvatarPickerModal } from "@/features/settings/components/AvatarPickerModal";
@@ -26,11 +27,7 @@ export function CommunityChatPhotoPicker({
       onClose={onClose}
       onSave={async (file) => {
         const result = await saveGroupAvatar(chat.id, user.id, file, chat.avatar, async (patch) => {
-          const { error } = await supabase.rpc("update_community_chat_avatar", {
-            p_chat_id: chat.id,
-            p_avatar_url: patch.avatar_url,
-          });
-          if (error) throw error;
+          await communityApi(supabase).updateChatAvatar(chat.id, patch.avatar_url);
         });
         await refreshChatSettings(cache, user.id, chat.id);
         return result;
