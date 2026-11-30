@@ -876,3 +876,104 @@ dialog.call-modal > h2 {
     scale: none;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+ * Calls history page (6.1): the page fills its parent container and the
+ * day lists flow in a fluid grid that reacts to the parent's real width.
+ * No container-type here: layout containment would capture the fixed
+ * NewCallFloatingActionButton rendered inside <main>.
+ * ───────────────────────────────────────────────────────────── */
+.calls-page {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-block: clamp(1.25rem, 2vw + 0.75rem, 2rem) calc(6rem + env(safe-area-inset-bottom));
+  padding-inline: clamp(1rem, 2.5vw + 0.5rem, 3rem);
+}
+
+/* Unlayered, so it overrides the global `header:not([data-slot])` flex row
+ * from globals.css and stacks the title above its subtitle. */
+.calls-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-block-end: 1rem;
+}
+
+.calls-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.calls-search {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.calls-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.calls-groups {
+  display: grid;
+  gap: 1.25rem;
+  min-inline-size: 0;
+}
+
+.calls-day-group {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.calls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Inside the history grid the shared card fills its track instead of the
+ * centered 22rem preview used by the chat timeline. */
+.calls-grid .call-event-row {
+  display: block;
+}
+
+.calls-grid .call-event-card {
+  inline-size: 100%;
+  container: call-card / inline-size;
+}
+
+.calls-grid .call-event-subject {
+  max-inline-size: none;
+}
+
+/* Wide cards (single-call days, tablets in landscape) balance the content:
+ * name/outcome on the start side, direction/duration/date on the end side. */
+@container call-card (min-width: 26rem) {
+  .calls-grid .call-event-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+  }
+
+  .calls-grid .call-event-primary {
+    grid-column: 1;
+  }
+
+  .calls-grid .call-event-meta {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+}

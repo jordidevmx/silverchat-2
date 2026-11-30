@@ -54,37 +54,39 @@ export function CallsPage() {
   const onCall = (entry: CallLogEntry) => startCall(entry.chatId);
 
   return (
-    <main id="main" className="mx-auto w-full max-w-2xl px-4 pt-6 pb-24">
-      <header className="mb-4">
+    <main id="main" className="calls-page">
+      <header className="calls-header">
         <h1 className="text-2xl font-semibold">{say("Calls")}</h1>
         <p className="text-sm text-muted-foreground">{say("Recent voice and video activity")}</p>
       </header>
-      <input
-        type="search"
-        maxLength={MAX_TEXT_LENGTH}
-        aria-label={say("Search calls…")}
-        placeholder={say("Search calls…")}
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        className="mb-3 min-h-11 w-full rounded-xl bg-gradient-silver px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-      <div className="mb-3 flex gap-2" role="tablist" aria-label={say("Calls")}>
-        {(["all", "missed"] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={filter === value}
-            onClick={() => setFilter(value)}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-sm transition-colors ${
-              filter === value
-                ? "bg-neon bg-gradient-neon text-primary-foreground shadow-glow"
-                : "bg-muted text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {value === "all" ? say("All") : say("Missed")}
-          </button>
-        ))}
+      <div className="calls-toolbar">
+        <input
+          type="search"
+          maxLength={MAX_TEXT_LENGTH}
+          aria-label={say("Search calls…")}
+          placeholder={say("Search calls…")}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="calls-search min-h-11 rounded-xl bg-gradient-silver px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <div className="calls-tabs" role="tablist" aria-label={say("Calls")}>
+          {(["all", "missed"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={filter === value}
+              onClick={() => setFilter(value)}
+              className={`cursor-pointer rounded-full px-4 py-1.5 text-sm transition-colors ${
+                filter === value
+                  ? "bg-neon bg-gradient-neon text-primary-foreground shadow-glow"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {value === "all" ? say("All") : say("Missed")}
+            </button>
+          ))}
+        </div>
       </div>
       {calls.isPending ? (
         <QueryState
@@ -106,11 +108,11 @@ export function CallsPage() {
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="calls-groups">
           {groups.map((group) => (
-            <section key={group.label}>
+            <section key={group.label} className="calls-day-group">
               <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</h2>
-              <ul>
+              <ul className="calls-grid">
                 {group.calls.map((entry) => (
                   <CallLogItem
                     key={entry.id}

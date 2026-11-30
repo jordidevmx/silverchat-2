@@ -336,6 +336,118 @@ const startCallInvocations = [];
 let callSeq = 700;
 const callsStore = new Map();
 
+const todayAt = (hours, minutes = 0) => {
+  const date = new Date();
+  date.setHours(hours, minutes, 0, 0);
+  return date.toISOString();
+};
+const yesterdayAt = (hours) => {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  date.setHours(hours, 0, 0, 0);
+  return date.toISOString();
+};
+
+// Terminal call history used by the /calls page layout checks (four calls in a
+// single day so the fluid grid has enough items to distribute).
+const callsLog = [
+  {
+    id: uid(601),
+    chat_id: directChatId,
+    type: "voice",
+    status: "ended",
+    started_at: todayAt(8, 15),
+    answered_at: todayAt(8, 15),
+    ended_at: todayAt(8, 17),
+    duration_seconds: 120,
+    decline_reason: null,
+    ended_reason: "hangup",
+    initiator_id: me,
+    chat: {
+      id: directChatId,
+      type: "direct",
+      status: "active",
+      direct_pair_key: `${me}::${sofia}`,
+    },
+  },
+  {
+    id: uid(602),
+    chat_id: directChatId,
+    type: "video",
+    status: "ended",
+    started_at: todayAt(9, 40),
+    answered_at: todayAt(9, 40),
+    ended_at: todayAt(9, 41),
+    duration_seconds: 42,
+    decline_reason: null,
+    ended_reason: "hangup",
+    initiator_id: sofia,
+    chat: {
+      id: directChatId,
+      type: "direct",
+      status: "active",
+      direct_pair_key: `${me}::${sofia}`,
+    },
+  },
+  {
+    id: uid(603),
+    chat_id: directChatId,
+    type: "voice",
+    status: "missed",
+    started_at: todayAt(11, 5),
+    answered_at: null,
+    ended_at: todayAt(11, 6),
+    duration_seconds: null,
+    decline_reason: null,
+    ended_reason: "timeout",
+    initiator_id: sofia,
+    chat: {
+      id: directChatId,
+      type: "direct",
+      status: "active",
+      direct_pair_key: `${me}::${sofia}`,
+    },
+  },
+  {
+    id: uid(604),
+    chat_id: directChatId,
+    type: "voice",
+    status: "declined",
+    started_at: todayAt(13, 30),
+    answered_at: null,
+    ended_at: todayAt(13, 30),
+    duration_seconds: null,
+    decline_reason: "declined",
+    ended_reason: null,
+    initiator_id: me,
+    chat: {
+      id: directChatId,
+      type: "direct",
+      status: "active",
+      direct_pair_key: `${me}::${sofia}`,
+    },
+  },
+  {
+    id: uid(605),
+    chat_id: directChatId,
+    type: "video",
+    status: "ended",
+    started_at: yesterdayAt(17),
+    answered_at: yesterdayAt(17),
+    ended_at: yesterdayAt(17),
+    duration_seconds: 300,
+    decline_reason: null,
+    ended_reason: "hangup",
+    initiator_id: me,
+    chat: {
+      id: directChatId,
+      type: "direct",
+      status: "active",
+      direct_pair_key: `${me}::${sofia}`,
+    },
+  },
+];
+
 const response = (route, body, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
@@ -519,7 +631,7 @@ async function setupContext(context) {
         const row = callsStore.get(idParam.slice(3));
         return reply(row ? [row] : []);
       }
-      return reply([]);
+      return reply(callsLog);
     }
     if (
       p.endsWith("/message_reactions") ||
@@ -777,6 +889,160 @@ try {
   const modalText = await page.locator("dialog, [role='dialog']").last().textContent();
   assert.match(modalText, /Sofia Reyes/);
   assert.doesNotMatch(modalText, /Weekend people|Carlos Vega/);
+
+  // 7. Calls history fills its parent container and adapts to the parent's real
+  // inline size, including resizes that do not change the viewport.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${baseUrl}/calls`, { waitUntil: "networkidle" });
+  await page.locator(".calls-grid .call-event-card").first().waitFor({ state: "visible" });
+
+  const readCallsLayout = () =>
+    page.evaluate(() => {
+      const rect = (element) => {
+        if (!element) return null;
+        const box = element.getBoundingClientRect();
+        return {
+          left: box.left,
+          top: box.top,
+          width: box.width,
+          height: box.height,
+          bottom: box.bottom,
+        };
+      };
+      const pageEl = document.querySelector(".calls-page");
+      const parentEl = document.querySelector(".authenticated-content");
+      const grid = document.querySelector(".calls-grid");
+      const pageStyle = pageEl ? getComputedStyle(pageEl) : null;
+      const items = [...document.querySelectorAll(".calls-grid > .call-log-row")];
+      const cards = [...document.querySelectorAll(".calls-grid .call-event-card")];
+      const fab = document.querySelector('button[aria-label="New call"]');
+      return {
+        page: rect(pageEl),
+        parent: rect(parentEl),
+        grid: rect(grid),
+        pageContentWidth: pageEl
+          ? pageEl.clientWidth -
+            Number.parseFloat(pageStyle.paddingLeft) -
+            Number.parseFloat(pageStyle.paddingRight)
+          : null,
+        items: items.map((item) => rect(item)),
+        cards: cards.map((card) => rect(card)),
+        columns: new Set(items.map((item) => Math.round(item.getBoundingClientRect().left))).size,
+        search: rect(document.querySelector(".calls-search")),
+        tabs: rect(document.querySelector(".calls-tabs")),
+        fab: rect(fab),
+        fabPosition: fab ? getComputedStyle(fab).position : null,
+        viewportHeight: window.innerHeight,
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+
+  const nextFrame = () =>
+    page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+
+  const assertCallsLayout = async (label, { columns, minColumns } = {}) => {
+    await nextFrame();
+    const layout = await readCallsLayout();
+    assert.ok(layout.page && layout.parent && layout.grid, `${label}: calls layout is present`);
+    assert.ok(
+      Math.abs(layout.page.width - layout.parent.width) <= 1,
+      `${label}: calls page fills its parent width (${layout.page.width} vs ${layout.parent.width})`,
+    );
+    assert.ok(
+      Math.abs(layout.grid.width - layout.pageContentWidth) <= 1,
+      `${label}: calls grid fills the page content box`,
+    );
+    assert.ok(
+      layout.items.length > 0 && layout.cards.length === layout.items.length,
+      `${label}: every call row renders one card`,
+    );
+    layout.items.forEach((item, index) => {
+      assert.ok(
+        Math.abs(layout.cards[index].width - item.width) <= 1,
+        `${label}: call card ${index} fills its grid track`,
+      );
+    });
+    if (columns != null) {
+      assert.equal(layout.columns, columns, `${label}: expected ${columns} grid columns`);
+    }
+    if (minColumns != null) {
+      assert.ok(
+        layout.columns >= minColumns,
+        `${label}: expected at least ${minColumns} grid columns, got ${layout.columns}`,
+      );
+    }
+    assert.ok(layout.overflow <= 1, `${label}: no horizontal overflow (${layout.overflow}px)`);
+    return layout;
+  };
+
+  const desktop = await assertCallsLayout("1280", { minColumns: 3 });
+  assert.ok(desktop.page.width > 900, "1280: calls page is not capped at 672px");
+  assert.ok(
+    Math.abs(
+      desktop.search.top + desktop.search.height / 2 - (desktop.tabs.top + desktop.tabs.height / 2),
+    ) <= 1,
+    "1280: search and filter tabs share the toolbar row",
+  );
+  assert.equal(desktop.fabPosition, "fixed", "1280: new-call FAB stays fixed");
+  assert.ok(
+    desktop.fab.top >= 0 && desktop.fab.bottom <= desktop.viewportHeight + 1,
+    "1280: new-call FAB stays inside the viewport (no page containment)",
+  );
+
+  // Container-reactive: shrink the parent without touching the viewport.
+  await page.evaluate(() => {
+    document.querySelector(".authenticated-content").style.maxInlineSize = "700px";
+  });
+  await page.waitForFunction(
+    () =>
+      new Set(
+        [...document.querySelectorAll(".calls-grid > .call-log-row")].map((item) =>
+          Math.round(item.getBoundingClientRect().left),
+        ),
+      ).size === 1,
+    null,
+    { timeout: 2000 },
+  );
+  const narrowed = await assertCallsLayout("narrowed parent", { columns: 1 });
+  assert.ok(narrowed.page.width <= 701, "narrowed parent: calls page follows the parent width");
+  await page.evaluate(() => {
+    document.querySelector(".authenticated-content").style.maxInlineSize = "";
+  });
+
+  for (const [width, height, minColumns] of [
+    [360, 800, 1],
+    [768, 900, 2],
+    [1920, 1080, 4],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const layout = await assertCallsLayout(`${width}px`, { minColumns });
+    if (width === 360) {
+      assert.ok(
+        layout.tabs.top > layout.search.top + layout.search.height - 1,
+        "360px: filter tabs wrap below the search input",
+      );
+    }
+  }
+
+  // Chat timeline keeps its compact, centered call card.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${baseUrl}/chats/${directChatId}`, { waitUntil: "networkidle" });
+  const timelineCard = page.locator(".call-event-card").first();
+  await timelineCard.waitFor({ state: "visible" });
+  const timelineBox = await timelineCard.boundingBox();
+  assert.ok(
+    timelineBox.width <= 352.5,
+    `chat timeline: call card keeps its 22rem cap (${timelineBox.width}px)`,
+  );
+  const timelineRowBox = await page.locator(".call-event-row").first().boundingBox();
+  assert.ok(
+    Math.abs(
+      timelineRowBox.x + timelineRowBox.width / 2 - (timelineBox.x + timelineBox.width / 2),
+    ) <= 1,
+    "chat timeline: call card stays centered",
+  );
 
   console.log("ALL CALL-EVENTS BROWSER CHECKS PASSED");
 } finally {
