@@ -142,6 +142,13 @@ export function GroupSettingsScreen(
           await refreshChatSettings(cache, user?.id ?? "", chat.id);
         }
       : hook.save;
+  const avatarSave =
+    chat.type === "community_chat" && context === "group"
+      ? async (patch: { avatar_url: string }) => {
+          await communityApi(supabase).updateChatAvatar(chat.id, patch.avatar_url);
+          await refreshChatSettings(cache, user?.id ?? "", chat.id);
+        }
+      : hook.save;
   return (
     <ChatSettingsScreenSurface
       header={
@@ -281,7 +288,7 @@ export function GroupSettingsScreen(
                     const nextPolicy = e.target.value as CommunityWritePolicy;
                     setPermError("");
                     void communityApi(supabase)
-                      .updateChatInfo(chat.id, { writePolicy: nextPolicy })
+                      .updateChatWritePolicy(chat.id, nextPolicy)
                       .then(() => refreshChatSettings(cache, user?.id ?? "", chat.id))
                       .catch(() => {
                         setPermError(
@@ -321,7 +328,7 @@ export function GroupSettingsScreen(
         <AvatarPickerModal
           profile={{ id: chat.id, avatar_url: chat.avatar }}
           onSave={(file) =>
-            saveGroupAvatar(chat.id, user?.id ?? "", file, chat.avatar, hook.save, context)
+            saveGroupAvatar(chat.id, user?.id ?? "", file, chat.avatar, avatarSave, context)
           }
           onSaved={(warning) =>
             ui.notify(

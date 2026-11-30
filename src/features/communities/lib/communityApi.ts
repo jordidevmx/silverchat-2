@@ -4,6 +4,7 @@ import type { CommunityWritePolicy } from "../../roles/types.ts";
 
 type Client = Pick<SupabaseClient<Database>, "rpc">;
 export type CommunityInfoPatch = { name?: string; description?: string; avatar_url?: string };
+export type CommunityChatInfoPatch = Pick<CommunityInfoPatch, "name" | "description">;
 export function communityApi(client: Client) {
   async function result<T>(request: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
     const response = await request;
@@ -46,17 +47,26 @@ export function communityApi(client: Client) {
           p_avatar_url: patch.avatar_url,
         }),
       ),
-    updateChatInfo: (
-      chatId: string,
-      patch: CommunityInfoPatch & { writePolicy?: CommunityWritePolicy },
-    ) =>
+    updateChatInfo: (chatId: string, patch: CommunityChatInfoPatch) =>
       result(
         client.rpc("update_community_chat_info", {
           p_chat_id: chatId,
           p_name: patch.name,
           p_description: patch.description,
-          p_avatar_url: patch.avatar_url,
-          ...(patch.writePolicy ? { p_write_policy: patch.writePolicy } : {}),
+        }),
+      ),
+    updateChatAvatar: (chatId: string, avatarUrl: string) =>
+      result(
+        client.rpc("update_community_chat_avatar", {
+          p_chat_id: chatId,
+          p_avatar_url: avatarUrl,
+        }),
+      ),
+    updateChatWritePolicy: (chatId: string, writePolicy: CommunityWritePolicy) =>
+      result(
+        client.rpc("update_community_chat_write_policy", {
+          p_chat_id: chatId,
+          p_write_policy: writePolicy,
         }),
       ),
     deleteChat: (chatId: string) =>
