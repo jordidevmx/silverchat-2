@@ -1,31 +1,31 @@
-# Graph Report - src  (2026-11-28)
+# Graph Report - src  (2026-11-30)
 
 ## Corpus Check
-- 478 files · ~155,669 words
+- 482 files · ~157,792 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 17 file(s) not represented in the graph (top: .css 14, (none) 3)
 
 ## Summary
-- 1980 nodes · 8666 edges · 75 communities (70 shown, 5 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
+- 2003 nodes · 8754 edges · 81 communities (78 shown, 3 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 25 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9dd2b2b8`
+- Built from commit: `74bc2d1a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- useI18n
+- useAction
 - _authenticated.chats.$chatId.tsx
 - useConversationController.ts
 - auth.ts
-- callStore.ts
+- callState.ts
 - media.ts
-- useChats.ts
+- computeChatDisplay.ts
 - lib/auth-provider.tsx
 - gif-core.ts
-- Button
+- ChatSettingsLayer.tsx
 - useAuth
 - ref_react
 - outboxSync.ts
@@ -33,38 +33,38 @@
 - router.tsx
 - message-cache.ts
 - clipboard-paste.tsx
-- ref_lucide_react
+- hooks.ts
 - chat-background-provider.tsx
-- BackButton
+- ref_tanstack_react_router
 - SharedFilesTab.tsx
 - MessageBubble.tsx
 - cn
-- GroupSettingsScreen.tsx
+- GroupSettingsScreen
 - useStoryNavigation.ts
-- messages/types.ts
+- messageKey
 - CallProvider.tsx
 - useComposerController.ts
 - swipeToReply.ts
 - App.tsx
-- VoiceRecorder.tsx
+- ref_lucide_react
 - ref_tanstack_react_router
 - components.tsx
 - shared.tsx
-- useCreateChannelDialog.ts
-- settings.appearance.tsx
-- Avatar
-- MessageActionsProvider.tsx
+- button.tsx
+- settings-surfaces.tsx
+- callStore.ts
+- Modal
 - toast.tsx
 - chatActions.ts
-- QueryState
-- _authenticated.tsx
+- Avatar
+- ChatLayout.tsx
 - FloatingCallWindow.tsx
-- security-banners.tsx
+- MessageList.tsx
 - ChannelInfoScreen.tsx
-- Composer.tsx
+- useChatsPage.ts
 - qr.ts
-- callEvent.ts
-- useCreateGroupChat.ts
+- SettingsPage
+- ChannelHeader.tsx
 - useMessageText
 - InstallPwaButton.tsx
 - useLiveKitRoom.ts
@@ -73,257 +73,263 @@
 - ChatListItemSurface.tsx
 - CommunityModerationModals.tsx
 - useStartCall.ts
-- useChatUIStore
-- pwa-install.ts
+- permissions.ts
+- useI18n
 - auth-surfaces.tsx
-- messages/i18n.ts
+- QueryState
 - useCreateCommunityChatDialog.ts
-- AppNavigation.tsx
+- useChats
 - EmojiPanel.tsx
 - Formatters
 - sheet.tsx
-- communities/types.ts
+- _authenticated.chats.new-group.tsx
 - chat-background-store.ts
 - EditMessageModal.tsx
-- avatar-upload.ts
-- CallControls.tsx
-- _authenticated.communities.$communityId.info.tsx
-- CommunityChatView
-- useNotificationPermission.ts
+- AvatarPickerModal.tsx
+- utils.ts
+- useVoiceRecorder.ts
+- callFormatter.ts
+- BackButton
 - vite-env.d.ts
+- SettingsDialog
+- theme-provider.tsx
+- ChatContextMenu.tsx
+- settings.devices.tsx
+- useNotificationPreview.ts
+- hover-card.tsx
 
 ## God Nodes (most connected - your core abstractions)
-1. `useAuth()` - 251 edges
+1. `useAuth()` - 253 edges
 2. `useMessageText()` - 185 edges
-3. `Button` - 175 edges
-4. `useI18n()` - 99 edges
+3. `Button` - 177 edges
+4. `useI18n()` - 111 edges
 5. `cn()` - 97 edges
-6. `supabase` - 94 edges
+6. `supabase` - 95 edges
 7. `Avatar()` - 75 edges
-8. `QueryState()` - 68 edges
+8. `QueryState()` - 70 edges
 9. `useChatUIStore` - 47 edges
 10. `Modal()` - 40 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `DialogHeader()` --calls--> `cn()`  [EXTRACTED]
-  components/ui/dialog.tsx → lib/utils.ts
+- `SettingsPage()` --calls--> `useI18n()`  [EXTRACTED]
+  features/settings/components/shared.tsx → app/providers/i18n-provider.tsx
+- `Toggle()` --calls--> `useI18n()`  [EXTRACTED]
+  features/settings/components/shared.tsx → app/providers/i18n-provider.tsx
 - `DialogFooter()` --calls--> `cn()`  [EXTRACTED]
   components/ui/dialog.tsx → lib/utils.ts
-- `SectionHeading()` --calls--> `cn()`  [EXTRACTED]
-  components/ui/settings-row.tsx → lib/utils.ts
-- `SheetHeader()` --calls--> `cn()`  [EXTRACTED]
-  components/ui/sheet.tsx → lib/utils.ts
-- `SheetFooter()` --calls--> `cn()`  [EXTRACTED]
-  components/ui/sheet.tsx → lib/utils.ts
+- `DialogHeader()` --calls--> `cn()`  [EXTRACTED]
+  components/ui/dialog.tsx → lib/utils.ts
+- `HoverCardContent` --calls--> `cn()`  [EXTRACTED]
+  components/ui/hover-card.tsx → lib/utils.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (75 total, 5 thin omitted)
+## Communities (81 total, 3 thin omitted)
 
-### Community 0 - "useI18n"
-Cohesion: 0.06
-Nodes (62): I18nContext, spanish, useI18n(), UpdateAvailableBanner(), AvatarPickerModal(), DisableReadReceiptsModal(), LogoutConfirmModal(), ManageExclusionsModal() (+54 more)
+### Community 0 - "useAction"
+Cohesion: 0.16
+Nodes (19): BlockUserModal(), invalidateBlockState(), blockUser(), unblockUser(), useAction(), useBlockedContacts(), useBlockUser(), usePublicProfile() (+11 more)
 
 ### Community 1 - "_authenticated.chats.$chatId.tsx"
-Cohesion: 0.06
-Nodes (56): ConversationShell(), SystemPill(), ChatGrowthCard(), ChatGrowthHost(), useChatGrowthController(), buildChannelGrowthModel(), buildChatGrowthModel(), buildStoryShareText() (+48 more)
+Cohesion: 0.08
+Nodes (43): useChatBackground(), ChatBackgroundHost(), ChatDoodlePattern(), ConversationShell(), ChatGrowthCard(), ChatGrowthHost(), useChatGrowthController(), buildChannelGrowthModel() (+35 more)
 
 ### Community 2 - "useConversationController.ts"
-Cohesion: 0.09
-Nodes (52): callsKey(), fetchCalls(), MembershipRow, ProfileRow, useCalls(), useSharedMedia(), allRows(), chunks() (+44 more)
+Cohesion: 0.10
+Nodes (50): fetchCalls(), useCalls(), allRows(), chunks(), fetchChats(), ReactionPayload, useMessageRequests(), useRequestMutation() (+42 more)
 
 ### Community 3 - "auth.ts"
-Cohesion: 0.07
-Nodes (52): IOSInstallInstructions(), readDismissed(), NotificationPermissionPrompt(), persistDismissed(), readDismissed(), generateBackupCodes(), RefreshBody, SessionPayload (+44 more)
+Cohesion: 0.05
+Nodes (68): IOSInstallInstructions(), readDismissed(), NotificationPermissionPrompt(), persistDismissed(), readDismissed(), AuthState, Profile, RefreshBody (+60 more)
 
-### Community 4 - "callStore.ts"
-Cohesion: 0.09
-Nodes (43): useCallLifecycle(), CallsQueryRow, useIncomingCall(), StartCallInput, acceptIncomingCall(), busyRejectCall(), CallActionOutcome, CallWriteResult (+35 more)
+### Community 4 - "callState.ts"
+Cohesion: 0.19
+Nodes (20): useCallLifecycle(), acceptIncomingCall(), CallActionOutcome, CallWriteResult, declineIncomingCall(), hangupActiveCall(), updateCall(), CallDirection (+12 more)
 
 ### Community 5 - "media.ts"
-Cohesion: 0.12
-Nodes (35): SharedMediaTileSurface(), StoryCardSurface(), SharedMediaTab(), Tile(), AudioMessage(), DownloadButton(), ImageMessage(), VideoMessage() (+27 more)
+Cohesion: 0.11
+Nodes (37): SharedMediaTileSurface(), StoryCardSurface(), SharedMediaTab(), Tile(), ImageMessage(), VideoMessage(), MediaLightbox(), MediaSigningContext (+29 more)
 
-### Community 6 - "useChats.ts"
-Cohesion: 0.12
-Nodes (39): useLeaveGroup(), useChatMutations(), chatKey(), fetchChats(), ReactionPayload, resolveReactionTarget(), useChats(), useChatsRealtime() (+31 more)
+### Community 6 - "computeChatDisplay.ts"
+Cohesion: 0.23
+Nodes (14): MessageType, computeChatDisplay(), mediaPreviewRules, resolveMessagePreview(), resolveOutboxPreview(), aggregateReactionSummary(), buildChatReactionSummary(), createReactionNotificationStore() (+6 more)
 
 ### Community 7 - "lib/auth-provider.tsx"
-Cohesion: 0.14
-Nodes (22): useChannelDeletion(), useChannelHeaderActions(), useCreateChannel(), useFollowChannel(), useMuteChannel(), useUnfollowChannel(), useDeleteStory(), viewedThisSession (+14 more)
+Cohesion: 0.19
+Nodes (11): useSubmitReport(), buildReportPayload(), validReport(), ChannelInvitationsBanner(), viewedThisSession, refreshNovedades(), Story, StoryGroup (+3 more)
 
 ### Community 8 - "gif-core.ts"
 Cohesion: 0.09
 Nodes (39): AnimatedGifInspection, assertGifGuardrails(), AVATAR_GIF_POLICY, BACKGROUND_GIF_POLICY, computeFittedDimensions(), EXT_TO_IMAGE_MIME, GENERIC_BINARY_MIMES, GIF87A (+31 more)
 
-### Community 9 - "Button"
-Cohesion: 0.15
-Nodes (26): Button, ButtonProps, buttonVariants, ChatSettingsDialog(), ChatSettingsScreenSurface(), MemberRowSurface(), PublicProfileSurface(), AddMembersModal() (+18 more)
+### Community 9 - "ChatSettingsLayer.tsx"
+Cohesion: 0.27
+Nodes (11): ChatSettingsDialog(), PublicProfileSurface(), ChatSettingsLayer(), ClearChatModal(), ContactProfileModal(), LeaveGroupModal(), MuteSubmenu(), useClearChatDialog() (+3 more)
 
 ### Community 10 - "useAuth"
-Cohesion: 0.17
-Nodes (24): useAddMembers(), useAddMembersDialog(), useClearChat(), useGroupMembers(), GroupSettingsPatch, useGroupSettings(), refreshChatSettings(), CommunityChatPhotoPicker() (+16 more)
+Cohesion: 0.12
+Nodes (35): CardSurface(), extractPermissions(), GroupInviteCard(), GroupJoinRequestsSection(), useAddMembers(), useAddMembersDialog(), useChatSettingsLayer(), useClearChat() (+27 more)
 
 ### Community 11 - "ref_react"
-Cohesion: 0.14
-Nodes (24): ChatContextMenu(), ChatFilters(), ChatFiltersSurface(), ChatList(), ChatListItem(), ChatSearchBar(), ChatsEmptyState(), ChatsEmptyStateSurface() (+16 more)
+Cohesion: 0.15
+Nodes (21): FloatingActionButton(), icons, ChatFilters(), ChatFiltersSurface(), ChatList(), ChatListItem(), ChatSearchBar(), ChatsEmptyState() (+13 more)
 
 ### Community 12 - "outboxSync.ts"
-Cohesion: 0.12
-Nodes (35): useOutboxSync(), clearUserOutbox(), enqueueOutboxEntry(), isValidEntry(), notifyOutboxChange(), OutboxEntry, outboxEvent, outboxStorageKey() (+27 more)
+Cohesion: 0.11
+Nodes (37): useOutboxSync(), clearChatOutbox(), clearUserOutbox(), enqueueOutboxEntry(), getOutboxMessages(), isValidEntry(), notifyOutboxChange(), OutboxEntry (+29 more)
 
 ### Community 13 - "CallEventCard.tsx"
-Cohesion: 0.13
-Nodes (27): Avatar(), sizes, initialsOf(), CallEventCard(), CallEventCardProps, CallEventChatContext, CallEventGlyph(), outcomeTone (+19 more)
+Cohesion: 0.11
+Nodes (34): Avatar(), sizes, CallEventCard(), CallEventChatContext, CallEventGlyph(), outcomeTone, useOutcomeLabel(), CallLogItem() (+26 more)
 
 ### Community 14 - "router.tsx"
-Cohesion: 0.07
-Nodes (29): authenticated, AuthErrorPage, CheckEmailPage, communityChildren, communityRoute, LoginPage, MfaVerifyPage, PickUsernamePage (+21 more)
+Cohesion: 0.10
+Nodes (23): authenticated, AuthenticatedDestination(), AuthErrorPage, CheckEmailPage, communityChildren, communityRoute, LoginPage, MfaVerifyPage (+15 more)
 
 ### Community 15 - "message-cache.ts"
 Cohesion: 0.08
-Nodes (32): cacheChats(), clearOfflineSessionHint(), indexedDbBackend, MAX_CACHED_CHATS, MAX_CACHED_MESSAGES, OfflineStoreBackend, readCachedChats(), readOfflineSessionHint() (+24 more)
+Nodes (34): cacheChatDetails(), cacheChats(), indexedDbBackend, MAX_CACHED_CHATS, MAX_CACHED_MESSAGES, OfflineStoreBackend, readCachedChatDetails(), readCachedChats() (+26 more)
 
 ### Community 16 - "clipboard-paste.tsx"
 Cohesion: 0.09
-Nodes (34): clearMemoryDraftMedia(), registerBeforeSignOut(), ClipboardReasonHint, ClipboardRejectionReason, DataTransferExtractionResult, DataTransferItemLike, DataTransferLike, decodeHtmlDataUrlImage() (+26 more)
+Nodes (36): clearMemoryDraftMedia(), StoryCreator(), StoryTextEditor(), ClipboardReasonHint, ClipboardRejectionReason, DataTransferExtractionResult, DataTransferItemLike, DataTransferLike (+28 more)
 
-### Community 17 - "ref_lucide_react"
-Cohesion: 0.14
-Nodes (21): BackupCodesSurface(), SettingsDialog(), SettingsPageSurface(), SettingsToggle(), Switch, DeleteAccountModal(), SettingsPage(), SettingRow() (+13 more)
+### Community 17 - "hooks.ts"
+Cohesion: 0.19
+Nodes (14): Profile, Settings, SettingsPatch, useProfile(), schema, useProfileForm(), useProfileRefresh(), useStorageUsage() (+6 more)
 
 ### Community 18 - "chat-background-provider.tsx"
-Cohesion: 0.14
-Nodes (29): ChatBackgroundProvider(), ChatBackgroundValue, Context, readOwnerDim(), readOwnerSelection(), CHAT_BACKGROUNDS_BUCKET, deleteCustomBackgroundFile(), fetchCustomBackgroundBlob() (+21 more)
+Cohesion: 0.12
+Nodes (32): ChatBackgroundProvider(), ChatBackgroundValue, Context, readOwnerDim(), readOwnerSelection(), CHAT_BACKGROUNDS_BUCKET, deleteCustomBackgroundFile(), fetchCustomBackgroundBlob() (+24 more)
 
-### Community 19 - "BackButton"
-Cohesion: 0.17
-Nodes (22): BackButton(), BackButtonProps, SearchField(), Skeleton(), ChannelInviteAdminModal(), ChatContactRow(), ChatListSkeleton(), useNewChatPage() (+14 more)
+### Community 19 - "ref_tanstack_react_router"
+Cohesion: 0.12
+Nodes (33): ChannelInviteAdminModal(), useContactProfile(), useContactProfileActions(), directPairKey(), ChatModal, NoticeAction, useChatUIStore, CreateDirectChatInput (+25 more)
 
 ### Community 20 - "SharedFilesTab.tsx"
-Cohesion: 0.12
-Nodes (24): SharedFileRowSurface(), TimelineDate(), FileIconTile(), icons, FileRow(), SharedFilesTab(), useSharedFileDownload(), FileMessage() (+16 more)
+Cohesion: 0.17
+Nodes (18): SharedFileRowSurface(), FileIconTile(), icons, FileRow(), useSharedFileDownload(), DownloadButton(), FileMessage(), useAttachmentDownload() (+10 more)
 
 ### Community 21 - "MessageBubble.tsx"
 Cohesion: 0.13
-Nodes (21): BubbleSurface(), ConversationHeaderSurface(), MessageSurface(), ReactionChip(), TimelineUnread(), ReplySurface(), CallEligibilityInput, CallEligibilityResult (+13 more)
+Nodes (28): MessageSurface(), ReactionChip(), ReplySurface(), getCallEligibility(), Context, MessageActionsProvider(), useMessageActionUI(), MessageBubble() (+20 more)
 
 ### Community 22 - "cn"
-Cohesion: 0.11
-Nodes (19): CardContent, CardDescription, CardFooter, CardHeader, CardTitle, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem (+11 more)
+Cohesion: 0.20
+Nodes (15): CardContent, CardDescription, CardFooter, CardHeader, CardTitle, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem (+7 more)
 
-### Community 23 - "GroupSettingsScreen.tsx"
-Cohesion: 0.17
-Nodes (23): CardSurface(), extractPermissions(), GroupInviteCard(), GroupJoinRequestsSection(), GroupFields(), GroupSettingsScreen(), useGroupFields(), canEditCommunityChatDescription() (+15 more)
+### Community 23 - "GroupSettingsScreen"
+Cohesion: 0.20
+Nodes (12): GroupFields(), GroupSettingsScreen(), CommunityInfoScreen(), canEditCommunityChatDescription(), canEditCommunityChatName(), canEditCommunityDescription(), canEditCommunityName(), canEditGroupInfo() (+4 more)
 
 ### Community 24 - "useStoryNavigation.ts"
-Cohesion: 0.12
-Nodes (27): ActiveGesture, buildRestUserSlots(), computeVelocityStoriesPerSec(), FaceNodes, GesturePhase, sameNumberArray(), useReducedMotionPreference(), useStoryNavigation() (+19 more)
+Cohesion: 0.07
+Nodes (45): StoryProgressSurface(), StoryReplySurface(), SlidePlaybackReport, StoryProgressBar(), StoryReplyInput(), EMPTY_USER_IDS, StoryViewer(), ViewerStage() (+37 more)
 
-### Community 25 - "messages/types.ts"
-Cohesion: 0.16
-Nodes (20): Profile, useChatSettingsLayer(), useMarkAsRead(), Action, useMessageActions(), UI, useReactions(), useRealtimeMessages() (+12 more)
+### Community 25 - "messageKey"
+Cohesion: 0.42
+Nodes (9): useMarkAsRead(), Action, useMessageActions(), useReactions(), invalidateActions(), MessagePages, patchMessage(), senderProfile() (+1 more)
 
 ### Community 26 - "CallProvider.tsx"
-Cohesion: 0.20
-Nodes (21): ActiveCallModal(), DraggablePiP(), CallAvatar(), CallModalShell(), ActiveCallSession(), CallNotice(), CallProvider(), CallVideo() (+13 more)
+Cohesion: 0.15
+Nodes (27): ActiveCallBanner(), ActiveCallModal(), DraggablePiP(), CallAvatar(), initialsOf(), CallModalShell(), ActiveCallSession(), CallNotice() (+19 more)
 
 ### Community 27 - "useComposerController.ts"
-Cohesion: 0.15
-Nodes (25): cleanupExpiredDraftMedia(), deleteDraftMediaForChat(), DraftMediaEntry, DraftMediaFile, DraftMediaRecord, fromEntries(), loadDraftMedia(), makeKey() (+17 more)
+Cohesion: 0.17
+Nodes (22): cleanupExpiredDraftMedia(), deleteDraftMediaForChat(), DraftMediaEntry, DraftMediaFile, DraftMediaRecord, fromEntries(), loadDraftMedia(), makeKey() (+14 more)
 
 ### Community 28 - "swipeToReply.ts"
 Cohesion: 0.12
 Nodes (27): ActivePointerGesture, computeReleaseVelocity(), isInteractiveSwipeExclusion(), isMouseTargetOverSelectableText(), prefersReducedMotion(), SwipePhase, triggerArmHaptic(), useSwipeToReply() (+19 more)
 
 ### Community 29 - "App.tsx"
-Cohesion: 0.16
-Nodes (17): App(), AuthenticatedRouter(), queryClient, ConnectionBanner(), OfflineBanner(), AppSkeleton(), InfrastructureNotice(), TopBanner() (+9 more)
+Cohesion: 0.07
+Nodes (40): App(), queryClient, ConnectionBanner(), rootElement, router, getStorage(), SecurityBanners(), OfflineBanner() (+32 more)
 
-### Community 30 - "VoiceRecorder.tsx"
-Cohesion: 0.16
-Nodes (17): quickReactionEmoji, VoiceWaveform(), VoicePlayer(), VoiceRecorder(), useMediaSend(), useUploadProgress(), useVoicePlayback(), Recording (+9 more)
+### Community 30 - "ref_lucide_react"
+Cohesion: 0.14
+Nodes (21): ComposerDock(), quickReactionEmoji, VoiceWaveform(), AttachmentMenu(), Composer(), EmojiPanel, AttachmentInspectModal(), AttachmentThumbImage() (+13 more)
 
 ### Community 31 - "ref_tanstack_react_router"
 Cohesion: 0.20
-Nodes (14): useCheckEmail(), useEmailForm(), useMfaVerification(), useOnboardingWelcome(), usePickUsername(), nextDestination(), safeRedirect(), searchParams() (+6 more)
+Nodes (13): useCheckEmail(), useEmailForm(), useMfaVerification(), useOnboardingWelcome(), nextDestination(), safeRedirect(), searchParams(), backupSchema (+5 more)
 
 ### Community 32 - "components.tsx"
 Cohesion: 0.24
-Nodes (16): RouteErrorState(), AuthenticatedDestination(), Root(), CodeInput(), InlineError(), Input, AuthFrame(), SessionExpiredModal() (+8 more)
+Nodes (19): AuthenticatedRouter(), RouteErrorState(), PickUsernamePage, Root(), root, InfrastructureNotice(), Button, CodeInput() (+11 more)
 
 ### Community 33 - "shared.tsx"
+Cohesion: 0.21
+Nodes (11): settings, BrandLockup(), SectionHeading(), settingsRowClassName, SettingsRowContent(), SettingsShellSurface(), SettingRow(), SettingsPage() (+3 more)
+
+### Community 34 - "button.tsx"
 Cohesion: 0.20
-Nodes (17): settings, ChannelFollowButton(), ChannelRowContent(), SectionHeading(), SettingsRow(), settingsRowClassName, SettingsRowContent(), SettingsShellSurface() (+9 more)
+Nodes (11): ButtonProps, buttonVariants, ChannelsSection(), CreateChannelModal(), slugify(), validSlug(), MultiStepDialog(), MultiStepDialogProps (+3 more)
 
-### Community 34 - "useCreateChannelDialog.ts"
-Cohesion: 0.15
-Nodes (17): CreateCommunityModal(), CreateChannelModal(), StoryCreator(), StoryTextEditor(), useCreateChannelDialog(), ChannelInvitationBatchResult, ChannelInvitationOutcome, MAX_CHANNEL_INVITATIONS_PER_BATCH (+9 more)
+### Community 35 - "settings-surfaces.tsx"
+Cohesion: 0.29
+Nodes (7): useTheme(), AccentChoice(), BackgroundChoice(), SETTINGS_ACCENTS, ThemeChoice(), AppearancePage(), ERROR_KEYS
 
-### Community 35 - "settings.appearance.tsx"
-Cohesion: 0.12
-Nodes (17): useChatBackground(), Accent, Theme, ThemeContext, useTheme(), ChatBackgroundHost(), ChatDoodlePattern(), AccentChoice() (+9 more)
+### Community 36 - "callStore.ts"
+Cohesion: 0.10
+Nodes (29): CallEventCardProps, callsKey(), CallsQueryRow, MembershipRow, ProfileRow, useIncomingCall(), busyRejectCall(), CallEligibilityInput (+21 more)
 
-### Community 36 - "Avatar"
-Cohesion: 0.18
-Nodes (17): StoryProgressSurface(), StoryReplySurface(), StoryProgressBar(), StoryReplyInput(), EMPTY_USER_IDS, StoryViewer(), ViewerStage(), StoryViewersSheet() (+9 more)
-
-### Community 37 - "MessageActionsProvider.tsx"
-Cohesion: 0.19
-Nodes (15): DeleteMessageModal(), ForwardModal(), Context, MessageActionsProvider(), actionIcons, MessageContextMenu(), useDeleteMessageDialog(), useForwardDialog() (+7 more)
+### Community 37 - "Modal"
+Cohesion: 0.33
+Nodes (6): Input, Modal(), ContactPicker(), DeleteMessageModal(), ForwardModal(), useDeleteMessageDialog()
 
 ### Community 38 - "toast.tsx"
-Cohesion: 0.16
-Nodes (18): I18nProvider(), resolveLanguage(), ThemeProvider(), hasNativePopover(), measureToastViewportArea(), ToastCard(), ToastStatusIcon(), ToastViewport() (+10 more)
+Cohesion: 0.20
+Nodes (16): I18nProvider(), resolveLanguage(), hasNativePopover(), measureToastViewportArea(), ToastCard(), ToastStatusIcon(), ToastViewport(), ViewportArea (+8 more)
 
 ### Community 39 - "chatActions.ts"
-Cohesion: 0.17
-Nodes (17): ChatMenuItem, ChatMenuSurface(), ChatOptionsMenu(), MenuProps, formatReportNotice(), useReportDialog(), ReportSubmissionResult, useSubmitReport() (+9 more)
+Cohesion: 0.25
+Nodes (10): ChatMenuItem, ChatMenuSurface(), ChatOptionsMenu(), MenuProps, ChannelAction, ChannelActionContext, ChatAction, getAvailableChannelActions() (+2 more)
 
-### Community 40 - "QueryState"
-Cohesion: 0.19
-Nodes (13): CommunityCardSurface(), CommunityChatRowContent(), FloatingActionButton(), icons, PinnedSection(), SidebarActions(), CommunitiesList(), CommunityCard() (+5 more)
+### Community 40 - "Avatar"
+Cohesion: 0.24
+Nodes (13): CommunityCardSurface(), CommunityChatRowContent(), CommunityCard(), CommunityChatListItem(), formatCommunityTimestamp(), filterSearchableMessages(), SearchableMessage, formatSystemMessageText() (+5 more)
 
-### Community 41 - "_authenticated.tsx"
-Cohesion: 0.19
-Nodes (16): ShellBackdrop(), AuthState, ActiveCallBanner(), useCallTimer(), formatDuration(), resolveActiveCallSurface(), ChatDetailsPanel(), ChatEmptyPane() (+8 more)
+### Community 41 - "ChatLayout.tsx"
+Cohesion: 0.33
+Nodes (7): ShellBackdrop(), ChatEmptyPane(), ChatLayout(), desktop, subscribeViewport(), viewport(), wide
 
 ### Community 42 - "FloatingCallWindow.tsx"
-Cohesion: 0.19
-Nodes (20): boundsForViewport(), FloatingCallWindow(), readSafeAreaInsets(), readViewport(), ZERO_INSETS, clampFloatingPosition(), FloatingBounds, FloatingBoundsInput (+12 more)
+Cohesion: 0.17
+Nodes (21): boundsForViewport(), FloatingCallWindow(), readSafeAreaInsets(), readViewport(), ZERO_INSETS, clampFloatingPosition(), FloatingBounds, FloatingBoundsInput (+13 more)
 
-### Community 43 - "security-banners.tsx"
-Cohesion: 0.26
-Nodes (17): getStorage(), SecurityBanners(), deviceAlertKey(), DeviceAlertState, DeviceRecord, dismissDeviceAlert(), dismissReenrollmentBanner(), findNewDeviceAlert() (+9 more)
+### Community 43 - "MessageList.tsx"
+Cohesion: 0.15
+Nodes (18): BubbleSurface(), SystemPill(), TimelineDate(), TimelineUnread(), isReactionUnread(), DateSeparator(), MessageList(), positions (+10 more)
 
 ### Community 44 - "ChannelInfoScreen.tsx"
-Cohesion: 0.23
-Nodes (13): ChannelInfoSurface(), MotionOverlay(), ChannelInfoScreen(), EditFields(), ChannelInviteContactsPanel(), ChannelStaffModal(), useUpdateChannelInfo(), ChannelStaffMember (+5 more)
+Cohesion: 0.11
+Nodes (32): ChannelFollowButton(), ChannelInfoSurface(), ChannelRowContent(), MotionOverlay(), ChannelInfoScreen(), EditFields(), ChannelInviteContactsPanel(), ChannelStaffModal() (+24 more)
 
-### Community 45 - "Composer.tsx"
-Cohesion: 0.22
-Nodes (13): ComposerDock(), AttachmentMenu(), Composer(), EmojiPanel, AttachmentInspectModal(), AttachmentThumbImage(), ComposerAttachmentTray(), useObjectUrl() (+5 more)
+### Community 45 - "useChatsPage.ts"
+Cohesion: 0.17
+Nodes (20): DeleteChatModal(), DeleteChatModalSurface(), draftEvent, readDrafts(), writeDraft(), useChatFilters(), useChatMutations(), chatKey() (+12 more)
 
 ### Community 46 - "qr.ts"
 Cohesion: 0.18
 Nodes (18): buildCodewords(), buildFunctionGrid(), encodeDataBits(), encodeQrMatrix(), formatBits(), GF_EXP, GF_LOG, gfMul() (+10 more)
 
-### Community 47 - "callEvent.ts"
-Cohesion: 0.19
-Nodes (16): CALL_EVENT_PREFIX, CallEventDirection, callEventFromLog(), CallOutcome, deriveOutcome(), DurationFormatConstructor, encodeCallEvent(), formatCallEventDuration() (+8 more)
+### Community 47 - "SettingsPage"
+Cohesion: 0.20
+Nodes (17): SettingsPageSurface(), SettingsToggle(), DisableReadReceiptsModal(), LogoutConfirmModal(), ManageExclusionsModal(), SettingsPage(), Toggle(), useContacts() (+9 more)
 
-### Community 48 - "useCreateGroupChat.ts"
-Cohesion: 0.17
-Nodes (15): saveGroupAvatar(), CreateGroupChatInput, formatGroupChatError(), useCreateGroupChat(), validateGroupChatInput(), GroupPermissionsControl(), GroupPermissionsControlProps, PERMISSION_ITEMS (+7 more)
+### Community 48 - "ChannelHeader.tsx"
+Cohesion: 0.16
+Nodes (14): ConversationHeaderSurface(), Switch, ReportModal(), formatReportNotice(), useReportDialog(), ReportSubmissionResult, ReportReason, ReportTarget (+6 more)
 
 ### Community 49 - "useMessageText"
-Cohesion: 0.28
-Nodes (10): ContactMessage(), LocationMessage(), StickerMessage(), SystemMessage(), TextMessage(), MessageContent(), useMessageText(), Member (+2 more)
+Cohesion: 0.17
+Nodes (14): useGroupFields(), AudioMessage(), ContactMessage(), LocationMessage(), StickerMessage(), SystemMessage(), TextMessage(), MessageContent() (+6 more)
 
 ### Community 50 - "InstallPwaButton.tsx"
-Cohesion: 0.18
-Nodes (10): DialogContent, DialogDescription, DialogFooter(), DialogHeader(), DialogOverlay, DialogTitle, InstallPwaButton(), label (+2 more)
+Cohesion: 0.16
+Nodes (14): DialogContent, DialogDescription, DialogFooter(), DialogHeader(), DialogOverlay, DialogTitle, InstallPwaButton(), changes (+6 more)
 
 ### Community 51 - "useLiveKitRoom.ts"
 Cohesion: 0.17
@@ -334,90 +340,122 @@ Cohesion: 0.21
 Nodes (13): NotifyOptions, createToastStore(), CreateToastStoreOptions, MAX_VISIBLE_TOASTS, toast, TOAST_DURATION_MS, TOAST_EXIT_MS, ToastAction (+5 more)
 
 ### Community 53 - "MediaPreviewModal.tsx"
-Cohesion: 0.31
-Nodes (13): MediaPreviewModal(), ModalMediaItem, cleanupUploads(), prepareAndUpload(), safeFilename(), uploadToStorage(), videoThumbnail(), useCreateStory() (+5 more)
+Cohesion: 0.32
+Nodes (11): MediaPreviewModal(), cleanupUploads(), prepareAndUpload(), safeFilename(), uploadToStorage(), videoThumbnail(), useCreateStory(), useStoryCreator() (+3 more)
 
 ### Community 54 - "ChatListItemSurface.tsx"
-Cohesion: 0.22
-Nodes (10): Badge, BadgeProps, badgeVariants, ChatListItemSurface(), mediaIcons, SwipeActions(), SwipeActionsSurface(), ChatAction (+2 more)
+Cohesion: 0.24
+Nodes (12): Badge, BadgeProps, badgeVariants, AppNavigation(), ChatListItemSurface(), mediaIcons, SwipeActions(), SwipeActionsSurface() (+4 more)
 
 ### Community 55 - "CommunityModerationModals.tsx"
-Cohesion: 0.33
-Nodes (14): Modal(), CommunityAuditLogModal(), CommunityBansModal(), CommunityMembersModerationModal(), SILENCE_PRESETS, TransferCommunityOwnershipModal(), CommunitySettingsActions(), parseCustomSilenceMinutes() (+6 more)
+Cohesion: 0.17
+Nodes (20): SettingsRow(), AddMembersModal(), toggleMember(), CommunityAuditLogModal(), CommunityBansModal(), CommunityMembersModerationModal(), SILENCE_PRESETS, TransferCommunityOwnershipModal() (+12 more)
 
 ### Community 56 - "useStartCall.ts"
-Cohesion: 0.21
-Nodes (13): CallStartError, isBusyError(), resolveParticipant(), startCall(), useStartCall(), isPermissionError(), requestCallPermissions(), canStartCallInPhase() (+5 more)
-
-### Community 57 - "useChatUIStore"
-Cohesion: 0.26
-Nodes (10): useContactProfile(), useContactProfileActions(), directPairKey(), ChatModal, NoticeAction, useChatUIStore, CreateDirectChatInput, formatDirectChatError() (+2 more)
-
-### Community 58 - "pwa-install.ts"
 Cohesion: 0.19
-Nodes (9): rootElement, changes, InstallPrompt, listenForPwaInstall(), promptInstall(), standalone, status(), subscribe() (+1 more)
+Nodes (14): CallStartError, isBusyError(), resolveParticipant(), startCall(), StartCallInput, useStartCall(), isPermissionError(), requestCallPermissions() (+6 more)
+
+### Community 57 - "permissions.ts"
+Cohesion: 0.15
+Nodes (18): MemberRowSurface(), GroupMembersList(), useMemberConfirmation(), canAddGroupMembers(), canDemoteGroupMember(), canManageGroupSettings(), canPromoteGroupAdmin(), canRemoveGroupMember() (+10 more)
+
+### Community 58 - "useI18n"
+Cohesion: 0.21
+Nodes (12): I18nContext, spanish, useI18n(), BackupCodesSurface(), generateBackupCodes(), SecuritySuccessDialog(), SecuritySummaryCard(), StatusIcon() (+4 more)
 
 ### Community 59 - "auth-surfaces.tsx"
-Cohesion: 0.29
-Nodes (10): LandingPage, AuthCard(), AuthSurface(), AuthSurfaceCopy, LandingSurface(), LandingSurfaceCopy, lines(), PublicBrand() (+2 more)
+Cohesion: 0.27
+Nodes (11): LandingPage, AuthCard(), AuthSurface(), AuthSurfaceCopy, LandingSurface(), LandingSurfaceCopy, lines(), PublicBrand() (+3 more)
 
-### Community 60 - "messages/i18n.ts"
-Cohesion: 0.26
-Nodes (7): ConversationMessageKey, conversationStrings, formatConversationText(), SlidePlaybackReport, StoryCubeSlide(), safeStoryColor(), STORY_COLORS
+### Community 60 - "QueryState"
+Cohesion: 0.22
+Nodes (13): ChatDetailsPanel(), PinnedSection(), label, nextTheme, SidebarActions(), themeIcon, CommunityChatSidebar(), usePinnedMessages() (+5 more)
 
 ### Community 61 - "useCreateCommunityChatDialog.ts"
-Cohesion: 0.27
-Nodes (6): modalStack, CreateCommunityChatModal(), CreationDialog(), useCreateCommunityChat(), useCreateCommunityChatDialog(), CommunityWritePolicy
+Cohesion: 0.22
+Nodes (7): modalStack, CommunitiesList(), CreateCommunityChatModal(), CreateCommunityModal(), CreationDialog(), useCreateCommunityChatDialog(), CommunitiesPage()
 
-### Community 62 - "AppNavigation.tsx"
-Cohesion: 0.38
-Nodes (7): BrandLockup(), BrandMark(), AppNavigation(), cleanupDrafts(), useAppNavigation(), badgeText(), navigationUnread()
+### Community 62 - "useChats"
+Cohesion: 0.26
+Nodes (9): cleanupDrafts(), useAppNavigation(), useChats(), useChatsRealtime(), navigationUnread(), isViewingChatPath(), useContactPicker(), useForwardDialog() (+1 more)
 
 ### Community 63 - "EmojiPanel.tsx"
 Cohesion: 0.31
 Nodes (6): QuickReactions(), EmojiPanel(), pickerComponents, EmojiPanel, ReactionsPicker(), resolveEmojiData()
 
 ### Community 65 - "sheet.tsx"
-Cohesion: 0.28
+Cohesion: 0.24
 Nodes (8): SheetContent, SheetContentProps, SheetDescription, SheetFooter(), SheetHeader(), SheetOverlay, SheetTitle, sheetVariants
 
-### Community 66 - "communities/types.ts"
+### Community 66 - "_authenticated.chats.new-group.tsx"
 Cohesion: 0.33
-Nodes (6): CommunityAction, Community, CommunityChat, CommunityMember, Tables, CommunityRole
+Nodes (8): AppSkeleton(), SearchField(), Skeleton(), ChatContactRow(), ChatListSkeleton(), MAX_GROUP_MEMBERS, NewGroupPage(), NewChatPage()
 
 ### Community 67 - "chat-background-store.ts"
 Cohesion: 0.42
 Nodes (8): BackgroundRecord, CachedBackgroundRecord, deleteCustomBackground(), loadCustomBackground(), loadCustomBackgroundRecord(), makeKey(), openBackgroundDb(), saveCustomBackground()
 
 ### Community 68 - "EditMessageModal.tsx"
+Cohesion: 0.36
+Nodes (5): Textarea, EditMessageModal(), useEditMessageDialog(), readPermission(), useNotificationPermission()
+
+### Community 69 - "AvatarPickerModal.tsx"
+Cohesion: 0.29
+Nodes (11): PhotoEditorPanel(), PhotoEditorPanelProps, AvatarPickerModal(), useAvatarPicker(), cropAvatar(), deleteAvatarFile(), optimizeAvatar(), readImageDimensions() (+3 more)
+
+### Community 70 - "utils.ts"
+Cohesion: 0.15
+Nodes (6): PopoverContent, Separator, CallControls(), CallControlState, CallRoundButton(), twMerge
+
+### Community 71 - "useVoiceRecorder.ts"
+Cohesion: 0.27
+Nodes (8): Recording, useVoiceRecorder(), audioExtension(), audioMimeType(), computePeaks(), recordingLimitMs, AudioStore, useAudioStore
+
+### Community 72 - "callFormatter.ts"
+Cohesion: 0.25
+Nodes (9): CallGroup, DayLabels, durationFormatter, formatCallTimestamp(), groupCallsByDay(), BYTE_UNITS, createFormatters(), DateInput (+1 more)
+
+### Community 73 - "BackButton"
+Cohesion: 0.38
+Nodes (7): BackButton(), BackButtonProps, ChatSettingsScreenSurface(), ChatSettingsLoading(), SharedFilesTab(), SharedMediaView(), SharedMediaPage()
+
+### Community 75 - "SettingsDialog"
+Cohesion: 0.51
+Nodes (7): SettingsDialog(), DeleteAccountModal(), useAccountActions(), useAccountDeletion(), useEmailChange(), AccountPage(), EmailModal()
+
+### Community 76 - "theme-provider.tsx"
+Cohesion: 0.33
+Nodes (6): Accent, Theme, ThemeContext, ThemeProvider(), readPreference(), writePreference()
+
+### Community 77 - "ChatContextMenu.tsx"
 Cohesion: 0.50
-Nodes (4): Textarea, EditMessageModal(), useEditMessageDialog(), MAX_TEXT_LENGTH
+Nodes (4): ChatContextMenu(), resolveReactionTarget(), isMuted(), shouldNotifyForReaction()
 
-### Community 69 - "avatar-upload.ts"
-Cohesion: 0.40
-Nodes (3): deleteAvatarFile(), optimizeAvatar(), readImageDimensions()
+### Community 78 - "settings.devices.tsx"
+Cohesion: 0.70
+Nodes (4): useDeviceList(), useOtherDevicesConfirmation(), DevicesPage(), relativeTime()
 
-### Community 70 - "CallControls.tsx"
-Cohesion: 0.67
-Nodes (3): CallControls(), CallControlState, CallRoundButton()
+### Community 79 - "useNotificationPreview.ts"
+Cohesion: 0.80
+Nodes (3): useNotificationPreview(), inAppNotification(), playNotificationSound()
 
 ## Knowledge Gaps
-- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useAuth()` connect `useAuth` to `useI18n`, `_authenticated.chats.$chatId.tsx`, `useConversationController.ts`, `auth.ts`, `media.ts`, `useChats.ts`, `lib/auth-provider.tsx`, `Button`, `outboxSync.ts`, `CallEventCard.tsx`, `router.tsx`, `ref_lucide_react`, `chat-background-provider.tsx`, `BackButton`, `MessageBubble.tsx`, `GroupSettingsScreen.tsx`, `messages/types.ts`, `CallProvider.tsx`, `useComposerController.ts`, `App.tsx`, `VoiceRecorder.tsx`, `ref_tanstack_react_router`, `components.tsx`, `shared.tsx`, `useCreateChannelDialog.ts`, `Avatar`, `MessageActionsProvider.tsx`, `chatActions.ts`, `_authenticated.tsx`, `security-banners.tsx`, `ChannelInfoScreen.tsx`, `useCreateGroupChat.ts`, `MediaPreviewModal.tsx`, `ChatListItemSurface.tsx`, `CommunityModerationModals.tsx`, `useStartCall.ts`, `useChatUIStore`, `auth-surfaces.tsx`, `useCreateCommunityChatDialog.ts`?**
-  _High betweenness centrality (0.120) - this node is a cross-community bridge._
-- **Should `useI18n` be split into smaller, more focused modules?**
-  _Cohesion score 0.06184210526315789 - nodes in this community are weakly interconnected._
-- **Why does `Button` connect `Button` to `useI18n`, `_authenticated.chats.$chatId.tsx`, `auth.ts`, `useChats.ts`, `lib/auth-provider.tsx`, `useAuth`, `ref_react`, `router.tsx`, `clipboard-paste.tsx`, `ref_lucide_react`, `BackButton`, `SharedFilesTab.tsx`, `cn`, `GroupSettingsScreen.tsx`, `App.tsx`, `VoiceRecorder.tsx`, `ref_tanstack_react_router`, `components.tsx`, `shared.tsx`, `useCreateChannelDialog.ts`, `Avatar`, `MessageActionsProvider.tsx`, `QueryState`, `_authenticated.tsx`, `ChannelInfoScreen.tsx`, `Composer.tsx`, `useCreateGroupChat.ts`, `InstallPwaButton.tsx`, `MediaPreviewModal.tsx`, `CommunityModerationModals.tsx`, `auth-surfaces.tsx`, `messages/i18n.ts`, `useCreateCommunityChatDialog.ts`, `EditMessageModal.tsx`?**
-  _High betweenness centrality (0.058) - this node is a cross-community bridge._
+- **Why does `useAuth()` connect `useAuth` to `useAction`, `_authenticated.chats.$chatId.tsx`, `useConversationController.ts`, `auth.ts`, `media.ts`, `lib/auth-provider.tsx`, `outboxSync.ts`, `CallEventCard.tsx`, `router.tsx`, `hooks.ts`, `chat-background-provider.tsx`, `ref_tanstack_react_router`, `MessageBubble.tsx`, `GroupSettingsScreen`, `useStoryNavigation.ts`, `messageKey`, `CallProvider.tsx`, `useComposerController.ts`, `App.tsx`, `ref_lucide_react`, `ref_tanstack_react_router`, `components.tsx`, `callStore.ts`, `MessageList.tsx`, `ChannelInfoScreen.tsx`, `useChatsPage.ts`, `SettingsPage`, `ChannelHeader.tsx`, `useMessageText`, `MediaPreviewModal.tsx`, `ChatListItemSurface.tsx`, `CommunityModerationModals.tsx`, `useStartCall.ts`, `permissions.ts`, `useI18n`, `auth-surfaces.tsx`, `QueryState`, `useChats`, `SettingsDialog`, `settings.devices.tsx`?**
+  _High betweenness centrality (0.103) - this node is a cross-community bridge._
 - **Should `_authenticated.chats.$chatId.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.062317429406037 - nodes in this community are weakly interconnected._
-- **Why does `cn()` connect `cn` to `_authenticated.chats.$chatId.tsx`, `Button`, `CallEventCard.tsx`, `ref_lucide_react`, `BackButton`, `SharedFilesTab.tsx`, `MessageBubble.tsx`, `GroupSettingsScreen.tsx`, `App.tsx`, `VoiceRecorder.tsx`, `components.tsx`, `shared.tsx`, `settings.appearance.tsx`, `Avatar`, `toast.tsx`, `QueryState`, `_authenticated.tsx`, `FloatingCallWindow.tsx`, `Composer.tsx`, `InstallPwaButton.tsx`, `ChatListItemSurface.tsx`, `auth-surfaces.tsx`, `AppNavigation.tsx`, `sheet.tsx`, `EditMessageModal.tsx`, `CallControls.tsx`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+  _Cohesion score 0.07932310946589106 - nodes in this community are weakly interconnected._
+- **Why does `Button` connect `components.tsx` to `useAction`, `_authenticated.chats.$chatId.tsx`, `auth.ts`, `media.ts`, `lib/auth-provider.tsx`, `ChatSettingsLayer.tsx`, `useAuth`, `ref_react`, `router.tsx`, `clipboard-paste.tsx`, `hooks.ts`, `ref_tanstack_react_router`, `SharedFilesTab.tsx`, `cn`, `GroupSettingsScreen`, `useStoryNavigation.ts`, `App.tsx`, `ref_lucide_react`, `ref_tanstack_react_router`, `shared.tsx`, `button.tsx`, `Modal`, `ChannelInfoScreen.tsx`, `useChatsPage.ts`, `SettingsPage`, `ChannelHeader.tsx`, `InstallPwaButton.tsx`, `MediaPreviewModal.tsx`, `CommunityModerationModals.tsx`, `permissions.ts`, `useI18n`, `auth-surfaces.tsx`, `QueryState`, `useCreateCommunityChatDialog.ts`, `_authenticated.chats.new-group.tsx`, `EditMessageModal.tsx`, `AvatarPickerModal.tsx`, `BackButton`, `SettingsDialog`, `settings.devices.tsx`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Should `useConversationController.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08735733099209833 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09543193125282677 - nodes in this community are weakly interconnected._
+- **Why does `useI18n()` connect `useI18n` to `useAction`, `useConversationController.ts`, `auth.ts`, `ref_react`, `CallEventCard.tsx`, `clipboard-paste.tsx`, `hooks.ts`, `ref_tanstack_react_router`, `App.tsx`, `components.tsx`, `shared.tsx`, `settings-surfaces.tsx`, `Modal`, `useChatsPage.ts`, `SettingsPage`, `useMessageText`, `QueryState`, `useChats`, `AvatarPickerModal.tsx`, `SettingsDialog`, `settings.devices.tsx`, `useNotificationPreview.ts`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **Should `auth.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07093253968253968 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.052160493827160495 - nodes in this community are weakly interconnected._
+- **Should `media.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.1069182389937107 - nodes in this community are weakly interconnected._
