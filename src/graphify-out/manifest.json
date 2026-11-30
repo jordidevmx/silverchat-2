@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "app/providers/i18n-provider.tsx": {
-    "mtime": 1795835087.3711553,
-    "seen": 1795887616.950392,
-    "ast_hash": "74de7ecfca268c57b8e94b4fd88e992d",
+    "mtime": 1795911234.4484649,
+    "seen": 1796072490.595741,
+    "ast_hash": "0f7cdd782c6c926d1caa4907c28170fa",
     "semantic_hash": ""
   },
   "app/providers/theme-provider.tsx": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "components/ui/backup-codes-surface.tsx": {
-    "mtime": 1795828139.994328,
-    "seen": 1795887616.9504018,
-    "ast_hash": "77cc9834c41d4c07280ca0cec8562ace",
+    "mtime": 1795911234.449543,
+    "seen": 1796072490.595752,
+    "ast_hash": "79f50c62e4c9ee558f4814ba33a40729",
     "semantic_hash": ""
   },
   "components/ui/badge.tsx": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "components/ui/code-input.tsx": {
-    "mtime": 1795828139.994328,
-    "seen": 1795887616.9504097,
-    "ast_hash": "a19232b279128476c93e050072ed2e08",
+    "mtime": 1795911234.449543,
+    "seen": 1796072490.5957608,
+    "ast_hash": "0e7f2974caa65bcf33edf0f3f289ea35",
     "semantic_hash": ""
   },
   "components/ui/community-surfaces.tsx": {
@@ -246,15 +246,15 @@
     "semantic_hash": ""
   },
   "components/ui/modal.tsx": {
-    "mtime": 1795828139.994328,
-    "seen": 1795887616.950418,
-    "ast_hash": "9511cbe91424a96bdd9650e063394990",
+    "mtime": 1795911234.4501522,
+    "seen": 1796072490.5957701,
+    "ast_hash": "9ea95e079e51af3bd9e4484032e3b6d4",
     "semantic_hash": ""
   },
   "components/ui/motion-overlay.tsx": {
-    "mtime": 1795828139.994328,
-    "seen": 1795887616.9504185,
-    "ast_hash": "973e4d12d96d825b89812e43ae2ecd01",
+    "mtime": 1795911234.450263,
+    "seen": 1796072490.595771,
+    "ast_hash": "6ff3ba7bd5873d42944e7cbb32f19851",
     "semantic_hash": ""
   },
   "components/ui/popover.tsx": {
@@ -732,9 +732,9 @@
     "semantic_hash": ""
   },
   "features/chat-settings/components/GroupSettingsScreen.tsx": {
-    "mtime": 1795828139.9965394,
-    "seen": 1795887616.950477,
-    "ast_hash": "65fc06b9f99c540e64b41ba4094a5ccb",
+    "mtime": 1796072480.5808864,
+    "seen": 1796072490.5958297,
+    "ast_hash": "08f51a782d71710b0ccee32857dc9f99",
     "semantic_hash": ""
   },
   "features/chat-settings/components/LeaveGroupModal.tsx": {
@@ -1152,9 +1152,9 @@
     "semantic_hash": ""
   },
   "features/communities/components/CommunityChatPhotoPicker.tsx": {
-    "mtime": 1795828139.998657,
-    "seen": 1795887616.950522,
-    "ast_hash": "e69b96831227a8666a2ce8ffc7b1b9c2",
+    "mtime": 1796072480.5808864,
+    "seen": 1796072490.5958855,
+    "ast_hash": "36679a0f0ef79cc5f5803f03eeaf3355",
     "semantic_hash": ""
   },
   "features/communities/components/CommunityChatSidebar.tsx": {
@@ -1302,9 +1302,9 @@
     "semantic_hash": ""
   },
   "features/communities/lib/communityApi.ts": {
-    "mtime": 1795828139.999253,
-    "seen": 1795887616.9505382,
-    "ast_hash": "0cf78e26f8e2642402f19ee44099f746",
+    "mtime": 1796072480.5812764,
+    "seen": 1796072490.5959046,
+    "ast_hash": "778a6663f80b0f2b9bbc52c8e7d8bd8d",
     "semantic_hash": ""
   },
   "features/communities/lib/communityDetails.ts": {
@@ -2238,9 +2238,9 @@
     "semantic_hash": ""
   },
   "features/settings/components/DeleteAccountModal.tsx": {
-    "mtime": 1795828140.003399,
-    "seen": 1795887616.950637,
-    "ast_hash": "927bd5eae8b4ce9beeb8033aafea8780",
+    "mtime": 1795911234.450263,
+    "seen": 1796072490.5961752,
+    "ast_hash": "79c0bea18288d3ded1d42191903926e9",
     "semantic_hash": ""
   },
   "features/settings/components/DisableReadReceiptsModal.tsx": {
@@ -2346,15 +2346,15 @@
     "semantic_hash": ""
   },
   "features/settings/hooks/useSecuritySettings.ts": {
-    "mtime": 1795828140.0037515,
-    "seen": 1795887616.9506483,
-    "ast_hash": "d97783f9881b818daa1cd049a5ccdefc",
+    "mtime": 1795911234.450263,
+    "seen": 1796072490.596194,
+    "ast_hash": "551fa7ffb7572557e258db7398fa8680",
     "semantic_hash": ""
   },
   "features/settings/hooks/useSettingsDialogActions.ts": {
-    "mtime": 1795828140.0037515,
-    "seen": 1795887616.9506488,
-    "ast_hash": "b2a47669a5f3d7554fa6b54e4bd0135e",
+    "mtime": 1795911234.4507937,
+    "seen": 1796072490.5961957,
+    "ast_hash": "03987504ff600ef13b947e2fbc293694",
     "semantic_hash": ""
   },
   "features/settings/hooks/useSocialLinksForm.ts": {
@@ -2784,9 +2784,9 @@
     "semantic_hash": ""
   },
   "routes/settings.account.tsx": {
-    "mtime": 1795828140.005049,
-    "seen": 1795887616.9506924,
-    "ast_hash": "fb854b737ebb681cf5b6cee4c7db235d",
+    "mtime": 1795911234.4507937,
+    "seen": 1796072490.5962512,
+    "ast_hash": "20bd6dbfcbb44fb923309e5a68a3a88a",
     "semantic_hash": ""
   },
   "routes/settings.appearance.tsx": {
@@ -2838,9 +2838,9 @@
     "semantic_hash": ""
   },
   "routes/settings.security.tsx": {
-    "mtime": 1795828140.005049,
-    "seen": 1795887616.950698,
-    "ast_hash": "885901b9c05ace41b0098b4c78229e5f",
+    "mtime": 1795911234.4507937,
+    "seen": 1796072490.5962582,
+    "ast_hash": "65fd2624fa6edf37d783b681f5ea879f",
     "semantic_hash": ""
   },
   "routes/settings.storage.tsx": {
@@ -2850,9 +2850,9 @@
     "semantic_hash": ""
   },
   "routes/settings.tsx": {
-    "mtime": 1795828140.0052958,
-    "seen": 1795887616.950699,
-    "ast_hash": "d32de80c2f9933a834bad936a81d5d9b",
+    "mtime": 1795911234.451006,
+    "seen": 1796072490.5962596,
+    "ast_hash": "50cb4c21ccf80daf64a1bd11ecd493fc",
     "semantic_hash": ""
   },
   "types/database.ts": {
@@ -2865,6 +2865,30 @@
     "mtime": 1795828140.006132,
     "seen": 1795887616.9507003,
     "ast_hash": "3e4eb71d71b9cc800464599f5dfbfd34",
+    "semantic_hash": ""
+  },
+  "features/settings/components/SecuritySuccessDialog.tsx": {
+    "mtime": 1795911234.450263,
+    "seen": 1796072490.5961812,
+    "ast_hash": "9b1d9ac6f9944470090ce0a974f5aceb",
+    "semantic_hash": ""
+  },
+  "features/settings/components/SecuritySummaryCard.tsx": {
+    "mtime": 1795911234.450263,
+    "seen": 1796072490.5961826,
+    "ast_hash": "2e1e4b76427d57e07093cfeb1bf69843",
+    "semantic_hash": ""
+  },
+  "features/settings/hooks/securitySummary.ts": {
+    "mtime": 1795911234.450263,
+    "seen": 1796072490.5961866,
+    "ast_hash": "9e5fcfc38c18ecf2421608c60735e466",
+    "semantic_hash": ""
+  },
+  "features/settings/hooks/useSecuritySummary.ts": {
+    "mtime": 1795911234.450263,
+    "seen": 1796072490.5961947,
+    "ast_hash": "bcf58cee06f586d755ae003ef600626a",
     "semantic_hash": ""
   }
 }
