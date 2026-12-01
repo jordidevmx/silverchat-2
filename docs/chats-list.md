@@ -103,7 +103,7 @@ Vite with dummy bindings (these tests intercept auth, HTTP and WebSockets):
 
 ```sh
 VITE_SUPABASE_URL=https://supabase.test \
-VITE_SUPABASE_ANON_KEY=test-anon \
+VITE_SUPABASE_PUBLISHABLE_KEY=test-anon \
 VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm dev --host 127.0.0.1
 PLAYWRIGHT_MODULE_PATH=/absolute/path/to/playwright-core/index.mjs node tests/chats-browser.mjs
 PLAYWRIGHT_MODULE_PATH=/absolute/path/to/playwright-core/index.mjs node tests/auth-browser.mjs

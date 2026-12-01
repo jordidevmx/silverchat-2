@@ -25,17 +25,17 @@ export interface DeliverPushResult {
 
 export const PUSH_ICON_PATH = "/android-chrome-192x192.png";
 
-export function isAuthorizedServiceRole(
+export function isAuthorizedWebhook(
   authHeader: string | null | undefined,
-  expectedServiceRoleKey: string | null | undefined,
+  expectedWebhookSecret: string | null | undefined,
 ): boolean {
-  if (!authHeader || !expectedServiceRoleKey) return false;
+  if (!authHeader || !expectedWebhookSecret) return false;
   if (!authHeader.startsWith("Bearer ")) return false;
   const provided = authHeader.slice("Bearer ".length);
-  if (provided.length !== expectedServiceRoleKey.length) return false;
+  if (provided.length !== expectedWebhookSecret.length) return false;
   let diff = 0;
   for (let i = 0; i < provided.length; i++) {
-    diff |= provided.charCodeAt(i) ^ expectedServiceRoleKey.charCodeAt(i);
+    diff |= provided.charCodeAt(i) ^ expectedWebhookSecret.charCodeAt(i);
   }
   return diff === 0;
 }

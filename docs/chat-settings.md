@@ -119,7 +119,7 @@ Browser checks use the environment's Playwright Core and Chromium. No browser
 library was added to the repository. Start Vite with fake test values:
 
 ```sh
-VITE_SUPABASE_URL=https://supabase.test VITE_SUPABASE_ANON_KEY=test-anon \
+VITE_SUPABASE_URL=https://supabase.test VITE_SUPABASE_PUBLISHABLE_KEY=test-anon \
   VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm dev --host 127.0.0.1
 PLAYWRIGHT_MODULE_PATH=/path/to/playwright-core/index.mjs node tests/chat-settings-browser.mjs
 ```

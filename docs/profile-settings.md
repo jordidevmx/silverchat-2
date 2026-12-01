@@ -13,7 +13,7 @@ Implemented on `feat/profile-settings`: migrations 0005/0006, a daily Netlify ac
    ```
 
    Configure Supabase Site URL as the application origin. Never put the raw token into application logs. The callback supports `email_change` and still routes through the existing memory-only access-token handoff. Test delivery with real SMTP on a disposable account before release.
-4. Keep the server-only `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_URL` and `ALLOWED_ORIGINS` bindings configured on Netlify, along with the existing authentication bindings. No service key belongs in a `VITE_*` variable. Email changes go through the current cookie session in `/api/auth/refresh`, because the browser SDK intentionally does not persist a GoTrue session.
+4. Keep the server-only `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SITE_URL` and `ALLOWED_ORIGINS` bindings configured on Netlify, along with the existing authentication bindings. No service key belongs in a `VITE_*` variable. Email changes go through the current cookie session in `/api/auth/refresh`, because the browser SDK intentionally does not persist a GoTrue session.
 5. Regenerate remote types using the Management API after the migrations are applied. Write the successful HTTP JSON `types` result to a temporary file, validate it contains `avatar_initials`, `device_fingerprint`, `scheduled_deletion_at` and the two deletion RPCs, then atomically replace `src/types/database.ts`. The checked-in snapshot for this implementation was generated against **local migrations 0001–0006**, so it includes the forthcoming schema. Generator version differences explain additional computed-field metadata and the lack of remote PostgREST-version metadata.
 6. Deploy the functions and SPA together. Netlify discovers `cleanup-deleted-accounts` with `schedule: '0 4 * * *'`. Scheduled functions are platform-invoked; do not add a public API redirect to this destructive handler. The job was tested against mocked HTTP boundaries, **not invoked against production**.
 
@@ -43,7 +43,7 @@ Browser checks require Chromium and an existing `playwright-core` installation; 
 
 ```sh
 VITE_SUPABASE_URL=https://supabase.test \
-VITE_SUPABASE_ANON_KEY=test-anon \
+VITE_SUPABASE_PUBLISHABLE_KEY=test-anon \
 VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm dev --host 0.0.0.0
 
 PLAYWRIGHT_MODULE_PATH=/path/to/playwright-core/index.mjs node tests/auth-browser.mjs

@@ -97,7 +97,7 @@ node tests/chats-browser.mjs
 The browser harnesses use the existing external Playwright setup: configure
 `PLAYWRIGHT_MODULE_PATH` (an importable package or file URL) and `CHROMIUM_PATH`.
 Start Vite on port 5173 (or an isolated port via `UI_BASE_URL`) with
-`VITE_SUPABASE_URL=https://supabase.test` and a dummy `VITE_SUPABASE_ANON_KEY`
+`VITE_SUPABASE_URL=https://supabase.test` and a dummy `VITE_SUPABASE_PUBLISHABLE_KEY`
 when running the mocked application harnesses. All settings and chat mutations
 are intercepted. Browser harnesses run functional assertions without saving
 screenshots (CON-008).

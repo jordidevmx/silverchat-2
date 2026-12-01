@@ -1,11 +1,12 @@
 // Prompt #12 — LiveKit token Edge Function.
 // Validates authentication, call activity/recency and chat membership with
-// the service role (RLS on calls may block the callee's cross-user read of
+// the secret key (RLS on calls may block the callee's cross-user read of
 // the caller's row), then mints a short-lived LiveKit access token.
 // Secrets (set via `supabase secrets set`): LIVEKIT_API_KEY, LIVEKIT_API_SECRET, LIVEKIT_URL.
-// SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are auto-provided.
+// SUPABASE_URL, SUPABASE_PUBLISHABLE_KEYS and SUPABASE_SECRET_KEYS are auto-provided.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { AccessToken } from "https://esm.sh/livekit-server-sdk@2";
+import { defaultKey } from "../_shared/keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,11 +24,16 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: req.headers.get("Authorization")! } } },
-    );
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const publishableKey = defaultKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"));
+    const secretKey = defaultKey(Deno.env.get("SUPABASE_SECRET_KEYS"));
+    if (!supabaseUrl || !publishableKey || !secretKey) {
+      return json({ error: "server_misconfigured" }, 500);
+    }
+
+    const supabase = createClient(supabaseUrl, publishableKey, {
+      global: { headers: { Authorization: req.headers.get("Authorization")! } },
+    });
 
     const {
       data: { user },
@@ -47,12 +53,9 @@ Deno.serve(async (req) => {
       return json({ error: "call_id required" }, 400);
     }
 
-    // Validate the call with the service role: an atomic check the callee's
+    // Validate the call with the secret key: an atomic check the callee's
     // RLS view cannot fully perform (it must see the caller's ringing row).
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const admin = createClient(supabaseUrl, secretKey);
 
     const { data: call, error: callError } = await admin
       .from("calls")

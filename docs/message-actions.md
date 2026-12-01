@@ -129,7 +129,7 @@ with mocked BFF/PostgREST/Storage/Realtime boundaries. They do not replace remot
 integration testing. Start Vite with test-only values, then run:
 
 ```sh
-VITE_SUPABASE_URL=https://supabase.test VITE_SUPABASE_ANON_KEY=test-anon \
+VITE_SUPABASE_URL=https://supabase.test VITE_SUPABASE_PUBLISHABLE_KEY=test-anon \
   VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm dev --host 127.0.0.1
 PLAYWRIGHT_MODULE_PATH=/path/to/playwright-core/index.mjs node tests/messages-browser.mjs
 PLAYWRIGHT_MODULE_PATH=/path/to/playwright-core/index.mjs node tests/message-actions-browser.mjs

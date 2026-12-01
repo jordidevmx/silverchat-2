@@ -1,16 +1,19 @@
-// TASK-014 (Prompt #13 adapted) — Web Push fan-out Edge Function (Staging).
-// Deployed with `--no-verify-jwt` and authenticated strictly via constant-time
-// comparison against `SUPABASE_SERVICE_ROLE_KEY` (called by pg_net triggers
-// using Vault-stored Staging credentials).
-// Secrets (set via `supabase secrets set`): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
-// optional VAPID_SUBJECT (defaults to mailto:noreply@silverchat.app).
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are auto-provided by Supabase.
+// TASK-014 (Prompt #13 adapted) — Web Push fan-out Edge Function.
+// Deployed with `--no-verify-jwt` (`supabase/config.toml`) and authenticated
+// strictly via constant-time comparison against the dedicated
+// `PUSH_WEBHOOK_SECRET` (called by pg_net triggers using the Vault-stored
+// `push_webhook_secret`).
+// Secrets (set via `supabase secrets set`): PUSH_WEBHOOK_SECRET,
+// VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, optional VAPID_SUBJECT (defaults to
+// mailto:noreply@silverchat.app).
+// SUPABASE_URL and SUPABASE_SECRET_KEYS are auto-provided by Supabase.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import * as webpush from "npm:web-push@4.0.0";
+import { defaultKey } from "../_shared/keys.ts";
 import {
   type DevicePushRow,
   deliverPushToDevices,
-  isAuthorizedServiceRole,
+  isAuthorizedWebhook,
   parsePushRequest,
 } from "./logic.ts";
 
@@ -25,8 +28,8 @@ Deno.serve(async (req) => {
     return json({ error: "method not allowed" }, 405);
   }
 
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  if (!isAuthorizedServiceRole(req.headers.get("Authorization"), serviceRoleKey)) {
+  const webhookSecret = Deno.env.get("PUSH_WEBHOOK_SECRET") ?? "";
+  if (!isAuthorizedWebhook(req.headers.get("Authorization"), webhookSecret)) {
     return json({ error: "unauthorized" }, 401);
   }
 
@@ -34,8 +37,9 @@ Deno.serve(async (req) => {
   const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:noreply@silverchat.app";
-  if (!supabaseUrl || !vapidPublicKey || !vapidPrivateKey) {
-    return json({ error: "vapid_not_configured" }, 503);
+  const secretKey = defaultKey(Deno.env.get("SUPABASE_SECRET_KEYS"));
+  if (!supabaseUrl || !secretKey || !vapidPublicKey || !vapidPrivateKey) {
+    return json({ error: "server_misconfigured" }, 503);
   }
 
   let body: unknown;
@@ -53,7 +57,7 @@ Deno.serve(async (req) => {
   try {
     webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
 
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const supabase = createClient(supabaseUrl, secretKey);
     const { data: devices, error: queryError } = await supabase
       .from("devices")
       .select("id, push_subscription")

@@ -17,8 +17,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cliScript = path.join(rootDir, "node_modules", "supabase", "dist", "supabase.js");
-const { url, anonKey, serviceKey } = resolveAuthorizedStagingConfig(rootDir);
-const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+const { url, publishableKey, secretKey } = resolveAuthorizedStagingConfig(rootDir);
+const admin = createClient(url, secretKey, { auth: { persistSession: false } });
 
 function outcomeTag(res) {
   if (!res.error) return "ok";
@@ -42,7 +42,7 @@ const cleanup = new StagingCleanupVerifier();
 const makeUser = (tag) =>
   createStagingTestUser({
     url,
-    anonKey,
+    publishableKey,
     admin,
     prefix: "srp-conc",
     tag,

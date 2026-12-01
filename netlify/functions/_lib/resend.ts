@@ -2,9 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { required } from "./supabase-admin.ts";
 export const RESEND_COOKIE = "sb-resend";
 function signature(value: string) {
-  return createHmac("sha256", required("SUPABASE_SERVICE_ROLE_KEY"))
-    .update(value)
-    .digest("base64url");
+  return createHmac("sha256", required("SUPABASE_SECRET_KEY")).update(value).digest("base64url");
 }
 export function resendGrant(email: string): string {
   const value = Buffer.from(JSON.stringify({ email, expires: Date.now() + 600_000 })).toString(

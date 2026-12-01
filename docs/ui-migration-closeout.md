@@ -60,7 +60,7 @@ For mocked app regression on this Windows host, launch a separate terminal with:
 
 ```powershell
 $env:VITE_SUPABASE_URL='https://supabase.test'
-$env:VITE_SUPABASE_ANON_KEY='test-anon'
+$env:VITE_SUPABASE_PUBLISHABLE_KEY='test-anon'
 $env:VITE_TURNSTILE_SITE_KEY=''
 pnpm dev --port 5175
 ```

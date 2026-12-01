@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { defaultKey } from "../_shared/keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,13 +24,13 @@ Deno.serve(async (req) => {
     if (!authHeader) return json({ error: "unauthorized" }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
+    const publishableKey = defaultKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"));
+    const secretKey = defaultKey(Deno.env.get("SUPABASE_SECRET_KEYS"));
+    if (!supabaseUrl || !publishableKey || !secretKey) {
       return json({ error: "server_misconfigured" }, 500);
     }
 
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+    const userClient = createClient(supabaseUrl, publishableKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
@@ -106,8 +107,8 @@ Deno.serve(async (req) => {
       return json({ error: rpcError?.message ?? "forbidden" }, 403);
     }
 
-    // Reserve service-role client strictly for signing after authorization passes.
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    // Reserve the secret-key client strictly for signing after authorization passes.
+    const adminClient = createClient(supabaseUrl, secretKey);
     const downloadOpt =
       download === true && kind !== "channel_avatar"
         ? { download: typeof filename === "string" && filename.trim() ? filename.trim() : true }

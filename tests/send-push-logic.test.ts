@@ -4,19 +4,38 @@ import { resolve } from "node:path";
 import test from "node:test";
 import {
   deliverPushToDevices,
-  isAuthorizedServiceRole,
+  isAuthorizedWebhook,
   parsePushRequest,
 } from "../supabase/functions/send-push/logic.ts";
 
 const root = resolve(import.meta.dirname, "..");
 
-test("isAuthorizedServiceRole validates Bearer token in constant time and rejects mismatches", () => {
-  assert.equal(isAuthorizedServiceRole("Bearer secret-123", "secret-123"), true);
-  assert.equal(isAuthorizedServiceRole("Bearer secret-124", "secret-123"), false);
-  assert.equal(isAuthorizedServiceRole("Bearer secret-12", "secret-123"), false);
-  assert.equal(isAuthorizedServiceRole("Basic secret-123", "secret-123"), false);
-  assert.equal(isAuthorizedServiceRole(null, "secret-123"), false);
-  assert.equal(isAuthorizedServiceRole("Bearer secret-123", ""), false);
+test("isAuthorizedWebhook validates the bearer token in constant time and rejects mismatches", () => {
+  assert.equal(isAuthorizedWebhook("Bearer secret-123", "secret-123"), true);
+  assert.equal(isAuthorizedWebhook("Bearer secret-124", "secret-123"), false);
+  assert.equal(isAuthorizedWebhook("Bearer secret-12", "secret-123"), false);
+  assert.equal(isAuthorizedWebhook("Basic secret-123", "secret-123"), false);
+  assert.equal(isAuthorizedWebhook(null, "secret-123"), false);
+  assert.equal(isAuthorizedWebhook("Bearer secret-123", ""), false);
+});
+
+test("send-push runtime reads the webhook secret and the secret key dictionary", () => {
+  const source = readFileSync(resolve(root, "supabase/functions/send-push/index.ts"), "utf8");
+  assert.equal(source.includes('Deno.env.get("PUSH_WEBHOOK_SECRET")'), true);
+  assert.equal(source.includes('Deno.env.get("SUPABASE_SECRET_KEYS")'), true);
+  assert.equal(source.includes("SUPABASE_SERVICE_ROLE_KEY"), false);
+  assert.equal(source.includes("isAuthorizedServiceRole"), false);
+});
+
+test("push fan-out migration uses the Vault webhook secret instead of a service-role key", () => {
+  const sql = readFileSync(
+    resolve(root, "supabase/migrations/20261201120000_push_webhook_secret.sql"),
+    "utf8",
+  );
+  assert.equal(sql.includes("push_webhook_secret"), true);
+  assert.equal(sql.includes("v_config.webhook_secret"), true);
+  assert.equal(sql.includes("push_service_role_key"), false);
+  assert.equal(sql.includes("service_role_key"), false);
 });
 
 test("parsePushRequest validates user_id and sanitizes internal notification URLs", () => {
