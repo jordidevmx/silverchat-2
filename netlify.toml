@@ -41,6 +41,17 @@
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
+    # Netlify already sends HSTS automatically; declaring it here keeps the
+    # policy explicit and lets us extend it with includeSubDomains.
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    # Calls need camera and microphone; nothing else is used by the app.
+    Permissions-Policy = "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()"
+    # Rollout step: report-only first so violations surface in DevTools without
+    # blocking anything. Promote to Content-Security-Policy once the reports are
+    # clean, then add upgrade-insecure-requests (ignored while report-only).
+    # The sha256 hash covers the inline theme script in index.html; regenerate
+    # it if that script changes.
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'sha256-LetA8ntWk7LkhHNXPUgKywcTXhQvkBqzQTuslv1kQXk=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.livekit.cloud wss://*.livekit.cloud https://challenges.cloudflare.com https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 [[headers]]
   for = "/auth/*"
   [headers.values]
