@@ -10,37 +10,41 @@ export function required(name: string): string {
 }
 // Never share an auth-bearing SDK client between serverless requests.
 export function anonClient() {
-  return createClient<Database>(required("SUPABASE_URL"), required("SUPABASE_ANON_KEY"), {
+  return createClient<Database>(required("SUPABASE_URL"), required("SUPABASE_PUBLISHABLE_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
 export function adminClient() {
-  return createClient<Database>(required("SUPABASE_URL"), required("SUPABASE_SERVICE_ROLE_KEY"), {
+  return createClient<Database>(required("SUPABASE_URL"), required("SUPABASE_SECRET_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
 // SSR handles PKCE. Only verifier cookies are persisted by its storage adapter;
 // sessions are explicitly split into the refresh cookie and memory-only access JWT.
 export function pkceClient(req: Request, headers: Headers) {
-  return createServerClient<Database>(required("SUPABASE_URL"), required("SUPABASE_ANON_KEY"), {
-    cookieOptions: { name: "sb-pkce", httpOnly: true, secure: true, sameSite: "lax", path: "/" },
-    cookies: {
-      getAll: () =>
-        Object.entries(parseCookies(req.headers.get("cookie")))
-          .filter(([name]) => name.startsWith("sb-pkce-code-verifier"))
-          .map(([name, value]) => ({ name, value })),
-      setAll: (cookies) => {
-        for (const { name, value, options } of cookies) {
-          if (name.startsWith("sb-pkce-code-verifier")) {
-            headers.append(
-              "Set-Cookie",
-              buildSetCookie(name, value, options.maxAge === 0 ? 0 : 600),
-            );
+  return createServerClient<Database>(
+    required("SUPABASE_URL"),
+    required("SUPABASE_PUBLISHABLE_KEY"),
+    {
+      cookieOptions: { name: "sb-pkce", httpOnly: true, secure: true, sameSite: "lax", path: "/" },
+      cookies: {
+        getAll: () =>
+          Object.entries(parseCookies(req.headers.get("cookie")))
+            .filter(([name]) => name.startsWith("sb-pkce-code-verifier"))
+            .map(([name, value]) => ({ name, value })),
+        setAll: (cookies) => {
+          for (const { name, value, options } of cookies) {
+            if (name.startsWith("sb-pkce-code-verifier")) {
+              headers.append(
+                "Set-Cookie",
+                buildSetCookie(name, value, options.maxAge === 0 ? 0 : 600),
+              );
+            }
           }
-        }
+        },
       },
     },
-  });
+  );
 }
 export async function authenticated(req: Request) {
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];

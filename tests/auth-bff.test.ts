@@ -15,8 +15,8 @@ import refresh from "../netlify/functions/auth-refresh.ts";
 import signin from "../netlify/functions/auth-signin.ts";
 
 process.env.SUPABASE_URL = "https://supabase.test";
-process.env.SUPABASE_ANON_KEY = "test-anon";
-process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-only";
+process.env.SUPABASE_PUBLISHABLE_KEY = "test-anon";
+process.env.SUPABASE_SECRET_KEY = "test-service-only";
 process.env.SITE_URL = "https://silverchat.test";
 process.env.ALLOWED_ORIGINS = "https://silverchat.test";
 process.env.TURNSTILE_SECRET_KEY = "test-turnstile";

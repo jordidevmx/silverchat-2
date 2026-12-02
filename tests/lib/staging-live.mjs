@@ -60,19 +60,19 @@ export function resolveAuthorizedStagingConfig(rootDir) {
         rootDir,
         "projects",
         "api-keys",
-        "--project-ref",
-        AUTHORIZED_STAGING_REF,
+        `--remote=${AUTHORIZED_STAGING_REF}`,
+        "--reveal",
         "-o",
         "json",
       ],
       { encoding: "utf8" },
     ),
   );
-  const anonKey = keys.find((k) => k.id === "anon")?.api_key;
-  const serviceKey = keys.find((k) => k.id === "service_role")?.api_key;
-  assert(anonKey && serviceKey, "Missing Staging API keys");
+  const publishableKey = keys.find((k) => k.type === "publishable")?.api_key;
+  const secretKey = keys.find((k) => k.type === "secret")?.api_key;
+  assert(publishableKey && secretKey, "Missing Staging publishable/secret API keys");
 
-  return { ref: AUTHORIZED_STAGING_REF, url: expectedOrigin, anonKey, serviceKey };
+  return { ref: AUTHORIZED_STAGING_REF, url: expectedOrigin, publishableKey, secretKey };
 }
 
 /**
@@ -131,7 +131,7 @@ export function isMissingResourceError(error, kind) {
  */
 export async function createStagingTestUser({
   url,
-  anonKey,
+  publishableKey,
   admin,
   prefix,
   tag,
@@ -155,7 +155,7 @@ export async function createStagingTestUser({
   }
   if (error || !data?.user) throw error ?? new Error("createUser failed");
 
-  const client = createClientFn(url, anonKey, { auth: { persistSession: false } });
+  const client = createClientFn(url, publishableKey, { auth: { persistSession: false } });
   const signIn = await client.auth.signInWithPassword({ email, password });
   if (signIn.error || !signIn.data?.session) {
     throw signIn.error ?? new Error("signIn failed");

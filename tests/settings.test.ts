@@ -16,7 +16,7 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 process.env.SUPABASE_URL = "https://supabase.test";
-process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-only";
+process.env.SUPABASE_SECRET_KEY = "test-service-only";
 const response = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
 test("avatar uses the first SHA-256 byte, and Unicode-safe initials", async () => {

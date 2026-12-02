@@ -3,7 +3,7 @@ import type { Database } from "@/types/database";
 import { getAccessToken, refreshAccessToken } from "./auth";
 export const supabase = createClient<Database>(
   import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY,
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {

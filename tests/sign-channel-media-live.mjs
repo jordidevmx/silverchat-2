@@ -11,15 +11,15 @@ import {
 } from "./lib/staging-live.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { url, anonKey, serviceKey } = resolveAuthorizedStagingConfig(rootDir);
-const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+const { url, publishableKey, secretKey } = resolveAuthorizedStagingConfig(rootDir);
+const admin = createClient(url, secretKey, { auth: { persistSession: false } });
 
 async function callSign(token, body) {
   const res = await fetch(`${url}/functions/v1/sign-channel-media`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      apikey: anonKey,
+      apikey: publishableKey,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(body),
@@ -42,7 +42,7 @@ const cleanup = new StagingCleanupVerifier();
 const makeUser = (tag) =>
   createStagingTestUser({
     url,
-    anonKey,
+    publishableKey,
     admin,
     prefix: "srp-edge",
     tag,

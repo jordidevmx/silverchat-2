@@ -93,6 +93,24 @@ BEGIN
     'service_role must not directly execute public.notify_new_call()'
   );
 
+  -- 1b. Push fan-out authenticates with the dedicated Vault webhook secret.
+  PERFORM pg_temp.assert_true(
+    pg_get_function_result('private.get_push_config()'::regprocedure) LIKE '%webhook_secret%',
+    'private.get_push_config() must expose the webhook_secret column'
+  );
+
+  PERFORM pg_temp.assert_true(
+    position('v_config.webhook_secret' in pg_get_functiondef('public.notify_new_message()'::regprocedure)) > 0
+    AND position('service_role_key' in pg_get_functiondef('public.notify_new_message()'::regprocedure)) = 0,
+    'message push trigger must authenticate with the webhook secret'
+  );
+
+  PERFORM pg_temp.assert_true(
+    position('v_config.webhook_secret' in pg_get_functiondef('public.notify_new_call()'::regprocedure)) > 0
+    AND position('service_role_key' in pg_get_functiondef('public.notify_new_call()'::regprocedure)) = 0,
+    'call push trigger must authenticate with the webhook secret'
+  );
+
   -- 2. Create synthetic users, profiles, user_settings, devices, block, and a group chat.
   INSERT INTO auth.users (id, email, aud, role, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   VALUES

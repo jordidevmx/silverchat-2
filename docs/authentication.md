@@ -97,11 +97,12 @@ settings for production. Never expose server secrets through a `VITE_` prefix.
 | Variable | Scope | Where to obtain it |
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | Browser/build | Supabase Project Settings → API, project URL |
-| `VITE_SUPABASE_ANON_KEY` | Browser/build | Supabase API settings, anon key; RLS is mandatory |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Browser/build | Supabase API settings, publishable key; RLS is mandatory |
 | `VITE_TURNSTILE_SITE_KEY` | Browser/build | Cloudflare dashboard → Turnstile, site key |
+| `VITE_VAPID_PUBLIC_KEY` | Browser/build | Web Push VAPID public key paired with the Edge Function secret |
 | `SUPABASE_URL` | Functions | Same project URL |
-| `SUPABASE_ANON_KEY` | Functions | Same anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Functions only | Supabase API settings, service-role key |
+| `SUPABASE_PUBLISHABLE_KEY` | Functions | Same publishable key |
+| `SUPABASE_SECRET_KEY` | Functions only | Supabase API settings, secret key |
 | `TURNSTILE_SECRET_KEY` | Functions only | Cloudflare Turnstile secret |
 | `SITE_URL` | Functions | Canonical HTTPS application origin |
 | `ALLOWED_ORIGINS` | Functions | Comma-separated exact HTTPS origins, without trailing slashes |
@@ -130,7 +131,7 @@ In Supabase Auth settings:
    “30/hour per email” is not a guaranteed default; limits vary by project and
    mail provider. Do not enable global Supabase captcha if it would also require
    captcha on login; this BFF verifies Turnstile for signup specifically.
-5. Supply the server service-role key securely; never use it in browser requests.
+5. Supply the server secret key securely; never use it in browser requests.
 
 ## Dependencies and local workflow
 
@@ -159,7 +160,7 @@ it is not an application dependency:
 
 ```bash
 # Start Vite with mock-only browser configuration in one terminal:
-VITE_SUPABASE_URL=https://supabase.test VITE_SUPABASE_ANON_KEY=test-anon \
+VITE_SUPABASE_URL=https://supabase.test VITE_SUPABASE_PUBLISHABLE_KEY=test-anon \
   VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm dev --host 0.0.0.0
 # In this cloud workspace:
 PLAYWRIGHT_MODULE_PATH=/workspace/.onboarding-tools/node_modules/playwright-core/index.mjs \

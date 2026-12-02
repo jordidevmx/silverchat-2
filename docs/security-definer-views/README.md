@@ -175,7 +175,7 @@ checks were changed or disabled.
   require owner execution. No push or PR is authorized.
 
 Browser configuration uses only disposable values:
-`VITE_SUPABASE_URL=https://supabase.test`, `VITE_SUPABASE_ANON_KEY=test-anon`,
+`VITE_SUPABASE_URL=https://supabase.test`, `VITE_SUPABASE_PUBLISHABLE_KEY=test-anon`,
 `VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA`.
 Tests use an isolated Vite port and their supported base-URL variable. Browser
 mocks establish UI compatibility; the separate real-role SQL tests establish RLS.
