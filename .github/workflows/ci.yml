@@ -58,7 +58,9 @@ jobs:
           files=$(git diff --name-only --diff-filter=ACMR "$base"...HEAD -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.json' | grep -v '^src/types/database.ts$' || true)
           if [ -n "$files" ]; then
             printf '%s\n' "$files"
-            pnpm exec biome check $files
+            # Generated artifacts in graphify-out are intentionally ignored by
+            # biome.json; do not fail when every changed file is ignored.
+            pnpm exec biome check --no-errors-on-unmatched $files
           else
             echo "No lintable files changed."
           fi

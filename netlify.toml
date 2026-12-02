@@ -9,6 +9,12 @@
   targetPort = 5173
   port = 8888
   framework = "vite"
+# Deploy previews use Cloudflare's public Turnstile test secret, which is also
+# listed in netlify/functions/_lib/turnstile.ts by design. Netlify's secret
+# scanner treats that documented test value as a leak and blocks every preview
+# build, so skip scanning for this key in the preview context only.
+[context.deploy-preview.build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "TURNSTILE_SECRET_KEY"
 # Keep old bookmarks and magic links working after the custom domain cutover.
 [[redirects]]
   from = "https://silverchat-mx.netlify.app/*"
