@@ -1,7 +1,7 @@
-# Graph Report - src  (2026-11-30)
+# Graph Report - src  (2026-12-01)
 
 ## Corpus Check
-- 482 files · ~157,792 words
+- 482 files · ~157,787 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 17 file(s) not represented in the graph (top: .css 14, (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `74bc2d1a`
+- Built from commit: `4fd7f9b4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -108,19 +108,19 @@
 7. `Avatar()` - 75 edges
 8. `QueryState()` - 70 edges
 9. `useChatUIStore` - 47 edges
-10. `Modal()` - 40 edges
+10. `Message` - 40 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `SettingsPage()` --calls--> `useI18n()`  [EXTRACTED]
-  features/settings/components/shared.tsx → app/providers/i18n-provider.tsx
-- `Toggle()` --calls--> `useI18n()`  [EXTRACTED]
-  features/settings/components/shared.tsx → app/providers/i18n-provider.tsx
 - `DialogFooter()` --calls--> `cn()`  [EXTRACTED]
   components/ui/dialog.tsx → lib/utils.ts
 - `DialogHeader()` --calls--> `cn()`  [EXTRACTED]
   components/ui/dialog.tsx → lib/utils.ts
 - `HoverCardContent` --calls--> `cn()`  [EXTRACTED]
   components/ui/hover-card.tsx → lib/utils.ts
+- `PopoverContent` --calls--> `cn()`  [EXTRACTED]
+  components/ui/popover.tsx → lib/utils.ts
+- `Separator` --calls--> `cn()`  [EXTRACTED]
+  components/ui/separator.tsx → lib/utils.ts
 
 ## Import Cycles
 - None detected.
@@ -446,15 +446,15 @@ Nodes (3): useNotificationPreview(), inAppNotification(), playNotificationSound(
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `useAuth()` connect `useAuth` to `useAction`, `_authenticated.chats.$chatId.tsx`, `useConversationController.ts`, `auth.ts`, `media.ts`, `lib/auth-provider.tsx`, `outboxSync.ts`, `CallEventCard.tsx`, `router.tsx`, `hooks.ts`, `chat-background-provider.tsx`, `ref_tanstack_react_router`, `MessageBubble.tsx`, `GroupSettingsScreen`, `useStoryNavigation.ts`, `messageKey`, `CallProvider.tsx`, `useComposerController.ts`, `App.tsx`, `ref_lucide_react`, `ref_tanstack_react_router`, `components.tsx`, `callStore.ts`, `MessageList.tsx`, `ChannelInfoScreen.tsx`, `useChatsPage.ts`, `SettingsPage`, `ChannelHeader.tsx`, `useMessageText`, `MediaPreviewModal.tsx`, `ChatListItemSurface.tsx`, `CommunityModerationModals.tsx`, `useStartCall.ts`, `permissions.ts`, `useI18n`, `auth-surfaces.tsx`, `QueryState`, `useChats`, `SettingsDialog`, `settings.devices.tsx`?**
-  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+  _High betweenness centrality (0.126) - this node is a cross-community bridge._
 - **Should `_authenticated.chats.$chatId.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.07932310946589106 - nodes in this community are weakly interconnected._
 - **Why does `Button` connect `components.tsx` to `useAction`, `_authenticated.chats.$chatId.tsx`, `auth.ts`, `media.ts`, `lib/auth-provider.tsx`, `ChatSettingsLayer.tsx`, `useAuth`, `ref_react`, `router.tsx`, `clipboard-paste.tsx`, `hooks.ts`, `ref_tanstack_react_router`, `SharedFilesTab.tsx`, `cn`, `GroupSettingsScreen`, `useStoryNavigation.ts`, `App.tsx`, `ref_lucide_react`, `ref_tanstack_react_router`, `shared.tsx`, `button.tsx`, `Modal`, `ChannelInfoScreen.tsx`, `useChatsPage.ts`, `SettingsPage`, `ChannelHeader.tsx`, `InstallPwaButton.tsx`, `MediaPreviewModal.tsx`, `CommunityModerationModals.tsx`, `permissions.ts`, `useI18n`, `auth-surfaces.tsx`, `QueryState`, `useCreateCommunityChatDialog.ts`, `_authenticated.chats.new-group.tsx`, `EditMessageModal.tsx`, `AvatarPickerModal.tsx`, `BackButton`, `SettingsDialog`, `settings.devices.tsx`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Should `useConversationController.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.09543193125282677 - nodes in this community are weakly interconnected._
-- **Why does `useI18n()` connect `useI18n` to `useAction`, `useConversationController.ts`, `auth.ts`, `ref_react`, `CallEventCard.tsx`, `clipboard-paste.tsx`, `hooks.ts`, `ref_tanstack_react_router`, `App.tsx`, `components.tsx`, `shared.tsx`, `settings-surfaces.tsx`, `Modal`, `useChatsPage.ts`, `SettingsPage`, `useMessageText`, `QueryState`, `useChats`, `AvatarPickerModal.tsx`, `SettingsDialog`, `settings.devices.tsx`, `useNotificationPreview.ts`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `useMessageText()` connect `useMessageText` to `_authenticated.chats.$chatId.tsx`, `useConversationController.ts`, `media.ts`, `lib/auth-provider.tsx`, `ChatSettingsLayer.tsx`, `useAuth`, `clipboard-paste.tsx`, `ref_tanstack_react_router`, `SharedFilesTab.tsx`, `MessageBubble.tsx`, `GroupSettingsScreen`, `useStoryNavigation.ts`, `useComposerController.ts`, `ref_lucide_react`, `button.tsx`, `Modal`, `chatActions.ts`, `Avatar`, `ChatLayout.tsx`, `MessageList.tsx`, `ChannelInfoScreen.tsx`, `useChatsPage.ts`, `ChannelHeader.tsx`, `InstallPwaButton.tsx`, `MediaPreviewModal.tsx`, `ChatListItemSurface.tsx`, `CommunityModerationModals.tsx`, `permissions.ts`, `useI18n`, `QueryState`, `useCreateCommunityChatDialog.ts`, `useChats`, `EmojiPanel.tsx`, `EditMessageModal.tsx`, `BackButton`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `auth.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.052160493827160495 - nodes in this community are weakly interconnected._
 - **Should `media.ts` be split into smaller, more focused modules?**
