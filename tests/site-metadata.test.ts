@@ -11,6 +11,10 @@ import {
   routeUrl,
 } from "../scripts/site-metadata.ts";
 
+test("the canonical origin is the production domain", () => {
+  assert.equal(ORIGIN, "https://silverchat.online");
+});
+
 test("every public route has a unique title and description", () => {
   const titles = new Set(PUBLIC_ROUTES.map((route) => route.title));
   const descriptions = new Set(PUBLIC_ROUTES.map((route) => route.description));

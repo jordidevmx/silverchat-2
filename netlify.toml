@@ -9,6 +9,12 @@
   targetPort = 5173
   port = 8888
   framework = "vite"
+# Keep old bookmarks and magic links working after the custom domain cutover.
+[[redirects]]
+  from = "https://silverchat-mx.netlify.app/*"
+  to = "https://silverchat.online/:splat"
+  status = 301
+  force = true
 [[redirects]]
   from = "/api/auth/logout-all"
   to = "/.netlify/functions/auth-logout"

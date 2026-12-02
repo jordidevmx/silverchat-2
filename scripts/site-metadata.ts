@@ -10,7 +10,7 @@
  * environment where SITE_URL lives. When the production domain changes, edit
  * ORIGIN here and rebuild — nothing else has to change.
  */
-export const ORIGIN = "https://silverchat-app.netlify.app";
+export const ORIGIN = "https://silverchat.online";
 
 export const SITE_NAME = "SilverChat";
 
