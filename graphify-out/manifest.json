@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "scripts/preview-emails.ts": {
-    "mtime": 1796330793.1415749,
-    "seen": 1796330807.8503237,
-    "ast_hash": "d051fb351092171579a64063e59a4c92",
+    "mtime": 1796341869.1665251,
+    "seen": 1796342096.6768692,
+    "ast_hash": "c45471f042b24ed8ed2dac2a6ea5b835",
     "semantic_hash": ""
   },
   "scripts/run-db-tests.d.mts": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "server/email/brand.ts": {
-    "mtime": 1796330793.1425753,
-    "seen": 1796330807.8503332,
-    "ast_hash": "77c3ab1c53aed3e33f33195fb84460be",
+    "mtime": 1796341869.1675248,
+    "seen": 1796342096.67688,
+    "ast_hash": "cf34e62bc696f1625f3f5c92f9cdb20a",
     "semantic_hash": ""
   },
   "server/email/escape.ts": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "server/email/i18n.ts": {
-    "mtime": 1796330793.1435752,
-    "seen": 1796330807.8503346,
-    "ast_hash": "cc7140c59dd78c0473b9c15c984d24b0",
+    "mtime": 1796341869.1675248,
+    "seen": 1796342096.6768816,
+    "ast_hash": "6f614b6c9456dd25f76c7ac0d0b868ae",
     "semantic_hash": ""
   },
   "server/email/providers/console.ts": {
@@ -300,15 +300,15 @@
     "semantic_hash": ""
   },
   "server/email/supabase-hook.ts": {
-    "mtime": 1796330793.1455748,
-    "seen": 1796330807.8503387,
-    "ast_hash": "c60121f659f11b6aeb650e7ecad69222",
+    "mtime": 1796341869.1685247,
+    "seen": 1796342096.6768863,
+    "ast_hash": "7b6ac872706fc7298ef3ac0e8545d2f0",
     "semantic_hash": ""
   },
   "server/email/templates/action-link.ts": {
-    "mtime": 1796330793.146575,
-    "seen": 1796330807.8503394,
-    "ast_hash": "57847811fcc97f004123177900410482",
+    "mtime": 1796341869.1685247,
+    "seen": 1796342096.676887,
+    "ast_hash": "f4c81f11a4fbfcf7f83a022376c35d54",
     "semantic_hash": ""
   },
   "server/email/templates/index.ts": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "server/email/templates/security-notice.ts": {
-    "mtime": 1796330793.1475751,
-    "seen": 1796330807.8503416,
-    "ast_hash": "872af108074dc67dfd10d211bb85c60f",
+    "mtime": 1796341869.1695247,
+    "seen": 1796342096.6768897,
+    "ast_hash": "efed97ea31a15ed151bdb327639016e6",
     "semantic_hash": ""
   },
   "server/email/types.ts": {
@@ -3642,9 +3642,9 @@
     "semantic_hash": ""
   },
   "tests/auth-send-email.test.ts": {
-    "mtime": 1796330793.151575,
-    "seen": 1796330807.8507326,
-    "ast_hash": "938888e4009427ad8d80135391ad08c0",
+    "mtime": 1796341869.1695247,
+    "seen": 1796342096.6773865,
+    "ast_hash": "0c3befb008f9bb3981e74832764e23c5",
     "semantic_hash": ""
   },
   "tests/back-button.test.ts": {
@@ -3804,9 +3804,9 @@
     "semantic_hash": ""
   },
   "tests/email-templates.test.ts": {
-    "mtime": 1796330793.152575,
-    "seen": 1796330807.8507507,
-    "ast_hash": "2072fd756ee716f5bd11c7c69de0256d",
+    "mtime": 1796341869.170525,
+    "seen": 1796342096.6774092,
+    "ast_hash": "574f7909339df23b7fa3cfb9d732d979",
     "semantic_hash": ""
   },
   "tests/file-type.test.ts": {
@@ -4950,9 +4950,9 @@
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-02-auth-emails-design.md": {
-    "mtime": 1796330793.1385753,
-    "seen": 1796330807.8508883,
-    "ast_hash": "54bd07a7fc3ce5a0ffe67859abfa99d8",
+    "mtime": 1796341869.1665251,
+    "seen": 1796342096.677575,
+    "ast_hash": "5f84931b482cd77fd4a5f7b41ac9c22c",
     "semantic_hash": ""
   },
   "docs/test-accounts.md": {
