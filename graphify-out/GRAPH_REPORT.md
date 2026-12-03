@@ -1,7 +1,7 @@
 # Graph Report - silverchat  (2026-12-03)
 
 ## Corpus Check
-- 831 files · ~683,897 words
+- 831 files · ~684,435 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 33 file(s) not represented in the graph (top: .css 14, .avif 8, (none) 7)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fa69160c`
+- Built from commit: `bfaa7138`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1240,7 +1240,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `message-cache.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.052947052947052944 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `react` to `message-cache.ts`, `GroupPermissionsControl.tsx`, `Message`, `clipboard-paste.tsx`, `_authenticated.tsx`, `Button`, `callStore.ts`, `GroupSettingsScreen.tsx`, `button.tsx`, `useMessageText`, `Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner``, `callFormatter.ts`, `ChatGrowthHost.tsx`, `useAuth`, `useChats.ts`, `callEvent.ts`, `chat-background-provider.tsx`, `cn`, `_authenticated.chats.$chatId.tsx`, `ChatDetails`, `NavLink`, `messages/types.ts`, `ChatSettingsLayer.tsx`, `ChannelInfoScreen.tsx`, `SettingsDialog`, `lib/auth-provider.tsx`, `auth-surfaces.tsx`, `useStoryNavigation.ts`, `ConversationShell`, `chats/types.ts`, `ActiveCallModal.tsx`, `useSecuritySettings.ts`, `package.json`, `SharedMediaView.tsx`, `swipeToReply.ts`, `security-banners.tsx`, `PhotoEditorPanel`, `@tanstack/react-router`, `MessageList.tsx`, `usePushSubscription.ts`, `CommunityChatSidebar.tsx`, `useI18n`, `useChatsPage.ts`, `calls-room-connection.test.ts`, `toast.tsx`, `ChatContextMenu.tsx`, `language.ts`, `InstallPwaButton.tsx`, `Avatar`, `profile.$username.tsx`, `outboxSync.ts`, `novedades/types.ts`, `ConnectionBanner`, `CallProvider.tsx`, `NotificationPermissionPrompt.tsx`, `settings.test.ts`, `FloatingCallWindow.tsx`, `useIsIOS`, `ChatListItemSurface.tsx`, `pwa-sw.test.ts`, `EditMessageModal.tsx`, `_authenticated.chats.new-group.tsx`, `ContactProfileModal.tsx`, `CommunityChatListItem.tsx`, `ChannelView.tsx`?**
-  _High betweenness centrality (0.078) - this node is a cross-community bridge._
+  _High betweenness centrality (0.077) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `useMessageText()` (e.g. with `Global Constraints` and `Global Constraints`) actually correct?**
   _`useMessageText()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Message` be split into smaller, more focused modules?**
