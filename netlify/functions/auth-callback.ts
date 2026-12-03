@@ -36,18 +36,25 @@ export default async function handler(req: Request): Promise<Response> {
           token_hash: hash ?? "",
           type: type as "email" | "signup" | "magiclink" | "email_change",
         });
-    if (result.error || !result.data.session)
+    if (result.error)
       return redirect(
-        `/auth/error?code=${result.error?.code === "otp_expired" ? "expired_token" : "invalid_token"}`,
+        `/auth/error?code=${result.error.code === "otp_expired" ? "expired_token" : "invalid_token"}`,
       );
+    // Double-confirmed email changes verify the first address without issuing a session.
+    if (!result.data.session) {
+      if (type === "email_change") return redirect("/auth/email-change-pending");
+      return redirect("/auth/error?code=invalid_token");
+    }
     const session = result.data.session;
     headers.append(
       "Set-Cookie",
       buildSetCookie(REFRESH_COOKIE, session.refresh_token, COOKIE_MAX_AGE),
     );
+    const cookieRedirect = parseCookies(req.headers.get("cookie"))[REDIRECT_COOKIE];
+    const nextRedirect = type === "email_change" ? url.searchParams.get("next") : null;
     const search = new URLSearchParams({
       at: session.access_token,
-      redirect: safeRedirect(parseCookies(req.headers.get("cookie"))[REDIRECT_COOKIE] || "/chats"),
+      redirect: safeRedirect(cookieRedirect || nextRedirect || "/chats"),
     });
     return redirect(`/auth/post-login?${search}`);
   } catch {

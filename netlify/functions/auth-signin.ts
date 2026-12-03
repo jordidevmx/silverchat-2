@@ -14,6 +14,7 @@ const schema = z.object({
   mode: z.enum(["login", "signup", "resend"]).default("login"),
   turnstileToken: z.string().max(2048).optional(),
   redirect: z.string().max(2048).optional(),
+  language: z.enum(["en", "es"]).optional(),
 });
 export default async function handler(req: Request, context: Context): Promise<Response> {
   const denied = guard(req);
@@ -21,7 +22,7 @@ export default async function handler(req: Request, context: Context): Promise<R
   const body = schema.safeParse(await req.json().catch(() => null));
   if (!body.success) return json({ error: "invalid_request" }, 400);
   try {
-    const { email, mode, turnstileToken, redirect } = body.data;
+    const { email, mode, turnstileToken, redirect, language } = body.data;
     const headers = new Headers();
     if (mode === "signup") {
       if (!turnstileToken || !(await verifyTurnstile(turnstileToken, context.ip)))
@@ -40,6 +41,7 @@ export default async function handler(req: Request, context: Context): Promise<R
       options: {
         shouldCreateUser: mode === "signup" || isResend,
         emailRedirectTo: callback.href,
+        ...(language ? { data: { language } } : {}),
       },
     });
     return json({ ok: true }, 200, headers);

@@ -69,6 +69,14 @@ const es: Record<string, string> = {
   "Request a new magic link to continue.": "Solicita un nuevo enlace mágico para continuar.",
   "Request a new link": "Solicitar un nuevo enlace",
   "Go back": "Volver",
+  // Email change partial confirmation
+  "First email confirmed": "Primer correo confirmado",
+  "One more step to finish updating your email.":
+    "Falta un paso para terminar de actualizar tu correo.",
+  "We verified this address. Open the confirmation link sent to your other email address to complete the change.":
+    "Verificamos esta dirección. Abre el enlace de confirmación enviado a tu otro correo para completar el cambio.",
+  "Go to account settings": "Ir a ajustes de cuenta",
+  "Back to sign in": "Volver a iniciar sesión",
   // Onboarding
   "Pick your username": "Elige tu nombre de usuario",
   "This is how others will find you. You can’t change it easily.":
