@@ -22,6 +22,7 @@ const hookPayloadSchema = z.object({
     token_hash: z.string().optional(),
     token_new: z.string().optional(),
     token_hash_new: z.string().optional(),
+    old_email: z.string().optional(),
     email_action_type: z.string().min(1),
     redirect_to: z.string().optional(),
     site_url: z.string().optional(),
@@ -194,8 +195,11 @@ function planDispatches(payload: SupabaseSendEmailPayload, siteUrl: string): Out
           template: "security_email_changed",
           variables: {
             actionUrl: new URL("/settings/account", siteUrl).href,
-            currentEmail: user.email,
-            newEmail: user.new_email,
+            // This notification is emitted after the change completes, so
+            // `user.email` is already the new address and `old_email` is the
+            // address the account previously used.
+            currentEmail: data.old_email,
+            newEmail: user.email,
           },
         },
       ];

@@ -236,6 +236,7 @@ test("handleSupabaseSendEmailHook maps inverted email_change tokens and security
         email_data: {
           token: "987654",
           token_hash: "unused_hash",
+          old_email: "previous@example.test",
           email_action_type: actionType,
         },
       }),
@@ -246,6 +247,8 @@ test("handleSupabaseSendEmailHook maps inverted email_change tokens and security
   assert.equal(sent.length, 7);
   assert.ok(sent[2]?.text.includes("987654"));
   assert.ok(sent[3]?.text.includes("https://silverchat.online/settings/account"));
+  assert.ok(sent[3]?.text.includes("Current email: previous@example.test"));
+  assert.ok(sent[3]?.text.includes("New email: current@example.test"));
   assert.ok(sent[4]?.text.includes("https://silverchat.online/settings/security"));
   assert.ok(sent[5]?.text.includes("https://silverchat.online/settings/security"));
   assert.ok(sent[6]?.text.includes("some_future_notification"));
