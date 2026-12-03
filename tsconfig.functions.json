@@ -15,5 +15,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.functions.tsbuildinfo"
   },
-  "include": ["netlify/functions/**/*.ts", "tests/**/*.ts"]
+  "include": ["netlify/functions/**/*.ts", "server/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
 }

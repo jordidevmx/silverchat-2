@@ -25,6 +25,7 @@ import {
   subscribeSession,
 } from "./auth";
 import { getDeviceName, getOrCreateDeviceFingerprint } from "./devices";
+import { detectDeviceLanguage, readStoredLanguage } from "./language";
 import {
   clearOfflineSessionHint,
   readOfflineSessionHint,
@@ -270,6 +271,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
             mode,
             redirect,
             turnstileToken,
+            language: readStoredLanguage() ?? detectDeviceLanguage(),
             device_fingerprint: getOrCreateDeviceFingerprint(),
             device_name: getDeviceName(),
           });

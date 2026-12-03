@@ -677,3 +677,75 @@ test("signin sanitizes an external destination before storing the cookie", async
     .find((value) => value.startsWith(`${REDIRECT_COOKIE}=`));
   assert.equal(parseCookies(cookie ?? null)[REDIRECT_COOKIE], "/chats");
 });
+
+test("signin validates optional language and forwards it in signInWithOtp metadata", async () => {
+  let capturedLanguage: string | undefined;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.hostname === "challenges.cloudflare.com") {
+      return response({ success: true, hostname: "silverchat.test", action: "signup" });
+    }
+    const body = JSON.parse(String(init?.body)) as { data?: { language?: string } };
+    capturedLanguage = body.data?.language;
+    return response({});
+  };
+
+  const invalid = await signin(
+    request("signin", { email: "person@example.test", language: "fr" }),
+    context,
+  );
+  assert.equal(invalid.status, 400);
+
+  const valid = await signin(
+    request("signin", {
+      email: "person@example.test",
+      mode: "signup",
+      turnstileToken: "ok",
+      language: "es",
+    }),
+    context,
+  );
+  assert.equal(valid.status, 200);
+  assert.equal(capturedLanguage, "es");
+});
+
+test("callback redirects partial double-confirm email_change to pending confirmation page", async () => {
+  globalThis.fetch = async () => response({ user, session: null });
+  const result = await callback(
+    new Request(
+      "https://silverchat.test/api/auth/callback?token_hash=first-hash&type=email_change&next=%2Fsettings%2Faccount",
+    ),
+  );
+  assert.equal(result.status, 303);
+  const location = new URL(result.headers.get("location") ?? "");
+  assert.equal(location.pathname, "/auth/email-change-pending");
+  assert.equal(
+    result.headers.getSetCookie().some((value) => value.startsWith("sb-refresh-token=")),
+    false,
+  );
+});
+
+test("callback honors safe next fallback for completed email_change when cookie is absent", async () => {
+  globalThis.fetch = async () => response(session());
+  const okRes = await callback(
+    new Request(
+      "https://silverchat.test/api/auth/callback?token_hash=second-hash&type=email_change&next=%2Fsettings%2Faccount",
+    ),
+  );
+  assert.equal(okRes.status, 303);
+  assert.equal(
+    new URL(okRes.headers.get("location") ?? "").searchParams.get("redirect"),
+    "/settings/account",
+  );
+
+  const unsafeRes = await callback(
+    new Request(
+      "https://silverchat.test/api/auth/callback?token_hash=second-hash&type=email_change&next=%2F%2Fevil.test",
+    ),
+  );
+  assert.equal(unsafeRes.status, 303);
+  assert.equal(
+    new URL(unsafeRes.headers.get("location") ?? "").searchParams.get("redirect"),
+    "/chats",
+  );
+});

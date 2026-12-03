@@ -106,6 +106,12 @@ settings for production. Never expose server secrets through a `VITE_` prefix.
 | `TURNSTILE_SECRET_KEY` | Functions only | Cloudflare Turnstile secret |
 | `SITE_URL` | Functions | Canonical HTTPS application origin |
 | `ALLOWED_ORIGINS` | Functions | Comma-separated exact HTTPS origins, without trailing slashes |
+| `EMAIL_PROVIDER` | Functions | `console`, `file`, or `resend` (default `console`) |
+| `EMAIL_FROM` | Functions | Sender address (`SilverChat <no-reply@silverchat.online>`) |
+| `EMAIL_REPLY_TO` | Functions | Optional reply-to address |
+| `RESEND_API_KEY` | Functions only | Resend API key when `EMAIL_PROVIDER=resend` |
+| `SEND_EMAIL_HOOK_SECRET` | Functions only | Standard Webhooks secret from Supabase Send Email Hook (`v1,whsec_...`) |
+| `EMAIL_OUTBOX_DIR` | Functions | Output folder when `EMAIL_PROVIDER=file` (default `.tmp/email-outbox`) |
 
 Set the server values in Netlify's Functions scope and Vite values in Builds.
 Restrict Turnstile widget hostnames to the site hostname; the server checks
@@ -116,8 +122,9 @@ included in the frontend or Functions configuration.
 
 In Supabase Auth settings:
 
-1. Enable email OTP/magic links and TOTP MFA; keep default email templates.
-2. Allow the exact callback URL (for example
+1. Enable email OTP/magic links, email confirmations, double-confirm email changes, and TOTP MFA.
+2. Configure the **Send Email Hook** (HTTPS) pointing to `${SITE_URL}/api/auth/send-email` with `SEND_EMAIL_HOOK_SECRET`. Templates live in `server/email/` and dispatch through `EmailProvider` (`EMAIL_PROVIDER=resend` in Staging/Production).
+3. Allow the exact callback URL (for example
    `https://your-site.netlify.app/api/auth/callback`). The BFF sends this URL
    without query parameters; the requested destination travels in the ten-minute
    HttpOnly `sb-redirect` cookie instead. Existing exact callback allowlist entries

@@ -27,6 +27,10 @@ const CheckEmailPage = lazyRouteComponent(
   "CheckEmailPage",
 );
 const AuthErrorPage = lazyRouteComponent(() => import("@/routes/auth.error"), "AuthErrorPage");
+const EmailChangePendingPage = lazyRouteComponent(
+  () => import("@/routes/auth.email-change-pending"),
+  "EmailChangePendingPage",
+);
 const LoginPage = lazyRouteComponent(() => import("@/routes/auth.login"), "LoginPage");
 const PostLoginPage = lazyRouteComponent(() => import("@/routes/auth.post-login"), "PostLoginPage");
 const SignupPage = lazyRouteComponent(() => import("@/routes/auth.signup"), "SignupPage");
@@ -101,6 +105,11 @@ const publicRoutes = [
   createRoute({ getParentRoute: () => root, path: "/auth/check-email", component: CheckEmailPage }),
   createRoute({ getParentRoute: () => root, path: "/auth/post-login", component: PostLoginPage }),
   createRoute({ getParentRoute: () => root, path: "/auth/error", component: AuthErrorPage }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/auth/email-change-pending",
+    component: EmailChangePendingPage,
+  }),
   createRoute({ getParentRoute: () => root, path: "/auth/2fa-verify", component: MfaVerifyPage }),
 ];
 const authenticated = createRoute({

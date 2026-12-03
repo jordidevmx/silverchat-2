@@ -32,3 +32,6 @@ Thumbs.db
 # Isolated agent git worktrees
 .worktrees/
 worktrees/
+
+# Scratch / preview outputs
+.tmp/
