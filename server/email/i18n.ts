@@ -9,7 +9,8 @@ export interface TemplateCopy {
   intro: string;
   detail?: string;
   ctaLabel?: string;
-  fallbackLabel?: string;
+  fallbackText?: string;
+  fallbackLinkText?: string;
   otpLabel?: string;
   expiryNote?: string;
   safetyNote: string;
@@ -40,7 +41,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       heading: "Sign in to SilverChat",
       intro: "Tap the button below to access your conversations without a password.",
       ctaLabel: "Sign in to SilverChat",
-      fallbackLabel: "Or paste this link into your browser:",
+      fallbackText: "You can also open {link} in your browser.",
+      fallbackLinkText: "this sign-in link",
       expiryNote: "This link expires in 10 minutes and can only be used once.",
       safetyNote: "If you didn't request this link, you can safely ignore this email.",
     },
@@ -52,7 +54,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       heading: "Welcome to SilverChat",
       intro: "Confirm your email address to activate your account and pick your username.",
       ctaLabel: "Confirm email & continue",
-      fallbackLabel: "Or paste this confirmation link into your browser:",
+      fallbackText: "You can also open {link} in your browser.",
+      fallbackLinkText: "this confirmation link",
       expiryNote: "This link expires in 10 minutes.",
       safetyNote: "If you didn't start creating an account, you can ignore this message.",
     },
@@ -65,7 +68,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "We received a request to change the email address on your SilverChat account. Because double confirmation is enabled, both your current and new addresses must confirm.",
       ctaLabel: "Approve email change",
-      fallbackLabel: "Or paste this approval link into your browser:",
+      fallbackText: "You can also open {link} in your browser.",
+      fallbackLinkText: "this approval link",
       expiryNote: "This confirmation link expires in 10 minutes.",
       safetyNote:
         "If you did not request this change, do not click the link—review your account security settings immediately.",
@@ -79,7 +83,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "Confirm that you want to use this address for your SilverChat account. If you haven't confirmed from your previous address yet, remember to approve that email too.",
       ctaLabel: "Verify new email",
-      fallbackLabel: "Or paste this verification link into your browser:",
+      fallbackText: "You can also open {link} in your browser.",
+      fallbackLinkText: "this verification link",
       expiryNote: "This verification link expires in 10 minutes.",
       safetyNote: "If you weren't expecting this request, you can safely ignore this email.",
     },
@@ -103,7 +108,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "This is a confirmation that the email address linked to your SilverChat account was updated.",
       ctaLabel: "Review account settings",
-      fallbackLabel: "Account settings link:",
+      fallbackText: "You can also open {link} to review your account settings.",
+      fallbackLinkText: "this link",
       safetyNote:
         "If you didn't make this change, sign in right away and check your active devices and 2FA settings.",
     },
@@ -116,7 +122,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "An authenticator app was added to your SilverChat account. Future sign-ins will require your verification code.",
       ctaLabel: "View security settings",
-      fallbackLabel: "Security settings link:",
+      fallbackText: "You can also open {link} to review your security settings.",
+      fallbackLinkText: "this link",
       safetyNote:
         "If you did not enable two-factor authentication, review your active devices immediately.",
     },
@@ -129,7 +136,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "Two-factor authentication was disabled or reset on your SilverChat account. Make sure you re-enroll an authenticator app if you used a recovery code.",
       ctaLabel: "Open security settings",
-      fallbackLabel: "Security settings link:",
+      fallbackText: "You can also open {link} to review your security settings.",
+      fallbackLinkText: "this link",
       safetyNote:
         "If you did not authorize this change, sign out of other devices and re-enable 2FA immediately.",
     },
@@ -141,7 +149,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       heading: "Account security update",
       intro: "We detected a security-related update on your SilverChat account.",
       ctaLabel: "Review security settings",
-      fallbackLabel: "Security settings link:",
+      fallbackText: "You can also open {link} to review your security settings.",
+      fallbackLinkText: "this link",
       safetyNote:
         "If you don't recognize this activity, review your active devices and security settings.",
     },
@@ -161,7 +170,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       heading: "Inicia sesión en SilverChat",
       intro: "Pulsa el botón para entrar a tus conversaciones sin necesidad de contraseña.",
       ctaLabel: "Entrar a SilverChat",
-      fallbackLabel: "O pega este enlace en tu navegador:",
+      fallbackText: "También puedes abrir {link} en tu navegador.",
+      fallbackLinkText: "este enlace de acceso",
       expiryNote: "Este enlace expira en 10 minutos y solo puede usarse una vez.",
       safetyNote: "Si no solicitaste este enlace, puedes ignorar este correo con tranquilidad.",
     },
@@ -174,7 +184,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "Confirma tu dirección de correo para activar tu cuenta y elegir tu nombre de usuario.",
       ctaLabel: "Confirmar correo y continuar",
-      fallbackLabel: "O pega este enlace de confirmación en tu navegador:",
+      fallbackText: "También puedes abrir {link} en tu navegador.",
+      fallbackLinkText: "este enlace de confirmación",
       expiryNote: "Este enlace expira en 10 minutos.",
       safetyNote: "Si no empezaste a crear una cuenta, puedes ignorar este mensaje.",
     },
@@ -187,7 +198,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "Recibimos una solicitud para cambiar el correo de tu cuenta en SilverChat. Como la doble confirmación está activa, debes aprobarlo desde tu correo actual y desde el nuevo.",
       ctaLabel: "Aprobar cambio de correo",
-      fallbackLabel: "O pega este enlace de aprobación en tu navegador:",
+      fallbackText: "También puedes abrir {link} en tu navegador.",
+      fallbackLinkText: "este enlace de aprobación",
       expiryNote: "Este enlace de confirmación expira en 10 minutos.",
       safetyNote:
         "Si no solicitaste este cambio, no hagas clic en el enlace y revisa de inmediato la seguridad de tu cuenta.",
@@ -201,7 +213,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "Confirma que deseas usar esta dirección en tu cuenta de SilverChat. Si aún no confirmas desde tu correo anterior, recuerda aprobar ese mensaje también.",
       ctaLabel: "Verificar nuevo correo",
-      fallbackLabel: "O pega este enlace de verificación en tu navegador:",
+      fallbackText: "También puedes abrir {link} en tu navegador.",
+      fallbackLinkText: "este enlace de verificación",
       expiryNote: "Este enlace de verificación expira en 10 minutos.",
       safetyNote: "Si no esperabas esta solicitud, puedes ignorar este correo con tranquilidad.",
     },
@@ -225,7 +238,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "Te confirmamos que la dirección de correo vinculada a tu cuenta de SilverChat fue actualizada.",
       ctaLabel: "Revisar ajustes de cuenta",
-      fallbackLabel: "Enlace a ajustes de cuenta:",
+      fallbackText: "También puedes abrir {link} para revisar los ajustes de tu cuenta.",
+      fallbackLinkText: "este enlace",
       safetyNote:
         "Si no realizaste este cambio, inicia sesión de inmediato y revisa tus dispositivos activos y tu 2FA.",
     },
@@ -238,7 +252,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "Se añadió una app autenticadora a tu cuenta de SilverChat. Los próximos inicios de sesión pedirán tu código de verificación.",
       ctaLabel: "Ver ajustes de seguridad",
-      fallbackLabel: "Enlace a ajustes de seguridad:",
+      fallbackText: "También puedes abrir {link} para revisar los ajustes de seguridad.",
+      fallbackLinkText: "este enlace",
       safetyNote:
         "Si no activaste la autenticación de dos factores, revisa tus dispositivos activos de inmediato.",
     },
@@ -251,7 +266,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       intro:
         "La autenticación de dos factores fue desactivada o restablecida en tu cuenta. Si usaste un código de respaldo, recuerda volver a configurar tu app autenticadora.",
       ctaLabel: "Abrir ajustes de seguridad",
-      fallbackLabel: "Enlace a ajustes de seguridad:",
+      fallbackText: "También puedes abrir {link} para revisar los ajustes de seguridad.",
+      fallbackLinkText: "este enlace",
       safetyNote:
         "Si no autorizaste este cambio, cierra sesión en otros dispositivos y reactiva el 2FA de inmediato.",
     },
@@ -263,7 +279,8 @@ export const EMAIL_COPY: Record<Locale, EmailLocaleDictionary> = {
       heading: "Actualización de seguridad",
       intro: "Detectamos un cambio relacionado con la seguridad de tu cuenta en SilverChat.",
       ctaLabel: "Revisar ajustes de seguridad",
-      fallbackLabel: "Enlace a ajustes de seguridad:",
+      fallbackText: "También puedes abrir {link} para revisar los ajustes de seguridad.",
+      fallbackLinkText: "este enlace",
       safetyNote:
         "Si no reconoces esta actividad, revisa tus dispositivos activos y ajustes de seguridad.",
     },

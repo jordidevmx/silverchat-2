@@ -72,7 +72,8 @@ export function renderActionLinkEmail(
     cta: {
       label: copy.ctaLabel ?? copy.heading,
       url: safeUrl,
-      fallbackLabel: copy.fallbackLabel ?? "",
+      fallbackText: copy.fallbackText ?? "",
+      fallbackLinkText: copy.fallbackLinkText ?? "",
     },
     expiryNote: copy.expiryNote,
     safetyNote: copy.safetyNote,

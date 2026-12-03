@@ -45,7 +45,8 @@ export function renderSecurityNoticeEmail(
         ? {
             label: copy.ctaLabel,
             url: safeUrl,
-            fallbackLabel: copy.fallbackLabel ?? "",
+            fallbackText: copy.fallbackText ?? "",
+            fallbackLinkText: copy.fallbackLinkText ?? "",
           }
         : undefined,
     safetyNote: copy.safetyNote,

@@ -47,7 +47,8 @@ test("renderEmailLayout builds responsive, dark-mode and forced-colors compliant
     cta: {
       label: "Continuar a SilverChat",
       url: "https://silverchat.online/api/auth/callback?token_hash=xyz&type=magiclink",
-      fallbackLabel: "O copia y pega este enlace:",
+      fallbackText: "También puedes abrir {link} en tu navegador.",
+      fallbackLinkText: "este enlace de confirmación",
     },
     expiryNote: "Este enlace expira en 10 minutos.",
     safetyNote: "Si no solicitaste esto, puedes ignorar este correo.",
@@ -59,12 +60,52 @@ test("renderEmailLayout builds responsive, dark-mode and forced-colors compliant
   assert.ok(html.includes("@media (prefers-color-scheme: dark)"));
   assert.ok(html.includes("@media (forced-colors: active)"));
   assert.ok(html.includes("@media only screen and (max-width: 480px)"));
-  assert.ok(html.includes("overflow-wrap: anywhere"));
+  assert.ok(html.includes("overflow-wrap:break-word"));
   assert.ok(html.includes("min-height: 44px"));
   assert.ok(html.includes("color:#0369A1;"), "fallback link uses >= 4.5:1 light-mode contrast");
   assert.ok(html.includes("color:#475569;"), "footer uses >= 4.5:1 light-mode contrast");
+  assert.ok(html.includes("sc-fallback"), "fallback panel is rendered");
+  assert.ok(html.includes("También puedes abrir "), "fallback keeps the explanatory sentence");
+  assert.ok(
+    html.includes(">este enlace de confirmación</a>"),
+    "fallback shows a short link label instead of the raw URL",
+  );
+  assert.ok(
+    html.includes(
+      'href="https://silverchat.online/api/auth/callback?token_hash=xyz&amp;type=magiclink"',
+    ),
+    "fallback link keeps the real target",
+  );
+  assert.ok(
+    !html.includes(">https://silverchat.online/api/auth/callback?token_hash=xyz"),
+    "raw URL is not visible",
+  );
   assert.ok(!html.includes("<svg"));
   assert.ok(html.includes("Silver") && html.includes("Chat"));
+});
+
+test("renderEmailLayout rejects CTA fallback copy without a {link} placeholder", () => {
+  assert.throws(
+    () =>
+      renderEmailLayout({
+        locale: "en",
+        title: "Test",
+        preheader: "Test",
+        badge: "Test",
+        tone: "default",
+        heading: "Test",
+        paragraphs: ["Test"],
+        cta: {
+          label: "Continue",
+          url: "https://silverchat.online/test",
+          fallbackText: "Open the link.",
+          fallbackLinkText: "this link",
+        },
+        safetyNote: "Test",
+        footer: "Test",
+      }),
+    /\{link\}/,
+  );
 });
 
 test("EMAIL_COPY covers every template id in both en and es", () => {
@@ -75,6 +116,10 @@ test("EMAIL_COPY covers every template id in both en and es", () => {
       assert.ok(entry.heading.length > 0, `${locale}.${templateId}.heading`);
       assert.ok(entry.badge.length > 0, `${locale}.${templateId}.badge`);
       assert.ok(entry.safetyNote.length > 0, `${locale}.${templateId}.safetyNote`);
+      if (entry.ctaLabel) {
+        assert.ok(entry.fallbackText?.includes("{link}"), `${locale}.${templateId}.fallbackText`);
+        assert.ok(entry.fallbackLinkText, `${locale}.${templateId}.fallbackLinkText`);
+      }
     }
   }
 });
@@ -98,6 +143,18 @@ test("renderAuthEmail renders every template in en and es with HTML, plain text,
       assert.ok(rendered.html.includes(`<html lang="${locale}"`), `${locale}.${template} lang`);
       assert.ok(rendered.text.length > 20, `${locale}.${template} text`);
       assert.ok(!rendered.html.includes("<script>"), `${locale}.${template} escaped script`);
+
+      if (template !== "reauthentication") {
+        assert.ok(rendered.html.includes("sc-fallback"), `${locale}.${template} fallback panel`);
+        assert.ok(
+          rendered.html.includes(locale === "es" ? ">este enlace" : ">this "),
+          `${locale}.${template} fallback link text`,
+        );
+        assert.ok(
+          !rendered.html.includes(`>${sampleUrl}</a>`),
+          `${locale}.${template} raw URL is not visible`,
+        );
+      }
 
       if (
         template === "magic_link" ||

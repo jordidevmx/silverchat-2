@@ -4,7 +4,8 @@ import type { EmailTone, Locale } from "./types.ts";
 export interface LayoutCta {
   label: string;
   url: string;
-  fallbackLabel: string;
+  fallbackText: string;
+  fallbackLinkText: string;
 }
 
 export interface LayoutMetaItem {
@@ -105,6 +106,17 @@ export function renderEmailLayout(options: LayoutOptions): string {
 
   const ctaUrl = options.cta ? sanitizeHttpUrl(options.cta.url) : null;
   const escapedCtaUrl = ctaUrl ? escapeHtml(ctaUrl) : null;
+  const fallbackParts = options.cta?.fallbackText?.split("{link}") ?? [];
+  const hasFallbackCopy =
+    options.cta && (options.cta.fallbackLinkText?.length ?? 0) > 0 && fallbackParts.length === 2;
+  if (options.cta && !hasFallbackCopy) {
+    throw new Error(
+      "CTA fallback copy requires fallbackLinkText and exactly one {link} placeholder",
+    );
+  }
+  const fallbackBefore = escapeHtml(fallbackParts[0] ?? "");
+  const fallbackAfter = escapeHtml(fallbackParts[1] ?? "");
+  const fallbackLinkText = escapeHtml(options.cta?.fallbackLinkText ?? "");
 
   const ctaHtml =
     options.cta && escapedCtaUrl
@@ -123,11 +135,12 @@ export function renderEmailLayout(options: LayoutOptions): string {
         </table>
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 18px 0;border-collapse:separate;">
           <tr>
-            <td class="sc-panel" style="padding:12px 14px;background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;">
-              <div class="sc-muted" style="margin:0 0 6px 0;font-size:12px;font-weight:600;line-height:1.4;color:#64748B;">${escapeHtml(options.cta.fallbackLabel)}</div>
-              <div style="font-size:12px;line-height:1.5;overflow-wrap: anywhere;word-break:break-word;">
-                <a href="${escapedCtaUrl}" target="_blank" rel="noopener noreferrer" class="sc-link" style="color:#0369A1;text-decoration:underline;overflow-wrap: anywhere;">${escapedCtaUrl}</a>
-              </div>
+            <td class="sc-fallback-accent" style="height:2px;line-height:2px;font-size:1px;background-color:#0084FF;background-image:linear-gradient(90deg,#0084FF 0%,#38BDF8 50%,#0084FF 100%);border-radius:14px 14px 0 0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td class="sc-fallback" style="padding:13px 16px;background-color:#F8FAFC;background-image:linear-gradient(135deg,#F8FAFC 0%,#EFF6FF 100%);border:1px solid #DBEAFE;border-top:0;border-radius:0 0 14px 14px;">
+              <span class="sc-fallback-icon" aria-hidden="true" style="display:inline-block;width:22px;height:22px;margin:0 9px 0 0;border-radius:11px;background-color:#E0F2FE;color:#0284C7;font-size:11px;line-height:22px;text-align:center;vertical-align:middle;">&#9670;</span>
+              <span class="sc-muted" style="font-size:13px;line-height:1.7;color:#475569;vertical-align:middle;">${fallbackBefore}<a href="${escapedCtaUrl}" target="_blank" rel="noopener noreferrer" class="sc-link" style="color:#0369A1;font-weight:600;text-decoration:underline;text-underline-offset:2px;display:inline-block;padding:2px 0;">${fallbackLinkText}</a>${fallbackAfter}</span>
             </td>
           </tr>
         </table>`
@@ -214,6 +227,15 @@ export function renderEmailLayout(options: LayoutOptions): string {
         background-color: #162033 !important;
         border-color: #27354D !important;
       }
+      .sc-fallback {
+        background-color: #162033 !important;
+        background-image: none !important;
+        border-color: #27354D !important;
+      }
+      .sc-fallback-icon {
+        background-color: #0C2340 !important;
+        color: #7DD3FC !important;
+      }
       .sc-safety {
         background-color: #131C2D !important;
         border-color: #334155 !important;
@@ -247,6 +269,15 @@ export function renderEmailLayout(options: LayoutOptions): string {
       background-color: #0F1623 !important;
       border-color: #1E293B !important;
     }
+    [data-ogsc] .sc-fallback, [data-ogsb] .sc-fallback {
+      background-color: #162033 !important;
+      background-image: none !important;
+      border-color: #27354D !important;
+    }
+    [data-ogsc] .sc-fallback-icon, [data-ogsb] .sc-fallback-icon {
+      background-color: #0C2340 !important;
+      color: #7DD3FC !important;
+    }
     [data-ogsc] .sc-heading, [data-ogsc] .sc-wordmark, [data-ogsc] .sc-strong, [data-ogsc] .sc-otp {
       color: #F8FAFC !important;
     }
@@ -261,6 +292,16 @@ export function renderEmailLayout(options: LayoutOptions): string {
         background-color: Canvas !important;
         color: CanvasText !important;
         border-color: CanvasText !important;
+      }
+      .sc-fallback, .sc-fallback-icon {
+        background-color: Canvas !important;
+        background-image: none !important;
+        color: CanvasText !important;
+        border-color: CanvasText !important;
+      }
+      .sc-fallback-accent {
+        background-color: Highlight !important;
+        background-image: none !important;
       }
       .sc-cta {
         background-color: ButtonFace !important;
