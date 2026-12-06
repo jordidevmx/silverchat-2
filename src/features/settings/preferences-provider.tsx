@@ -67,15 +67,13 @@ function AccountPreferences({ children, userId }: PropsWithChildren<{ userId?: s
       }),
   });
   const { setTheme, setAccent } = theme;
-  const { applyLanguage, setLanguage } = i18n;
+  const { setLanguage } = i18n;
   useEffect(() => {
     if (query.data) {
       setTheme(optimistic.theme ?? query.data.theme);
       setAccent(optimistic.accent ?? query.data.accent);
-      // The account owns the language while there is a session.
-      applyLanguage(optimistic.language ?? query.data.language);
     }
-  }, [query.data, optimistic, setTheme, setAccent, applyLanguage]);
+  }, [query.data, optimistic, setTheme, setAccent]);
   const flush = () => {
     clearTimeout(timer.current);
     const patch = pending.current;
@@ -126,9 +124,13 @@ function AccountPreferences({ children, userId }: PropsWithChildren<{ userId?: s
     [],
   );
   const save = async (patch: SettingsPatch, debounce = false) => {
-    if (!userId || !query.data) throw new Error("Settings unavailable");
+    if (!userId) throw new Error("Settings unavailable");
     // A language picked in the UI is an explicit choice and stays on this device.
-    if (patch.language) setLanguage(patch.language);
+    if (patch.language) {
+      const language = patch.language;
+      patch = { ...patch, language_explicit: true };
+      setLanguage(language);
+    }
     setOptimistic((old) => ({ ...old, ...patch }));
     cache.setQueryData<Settings>(["preferences", userId], (old) =>
       old ? { ...old, ...patch } : old,

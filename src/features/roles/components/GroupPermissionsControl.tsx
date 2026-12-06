@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { applyGroupPreset, resolveGroupPreset } from "../lib/permissions";
@@ -48,15 +49,16 @@ export function GroupPermissionsControl({
   disabled = false,
 }: GroupPermissionsControlProps) {
   const baseId = useId();
+  const { t } = useI18n();
   const preset = resolveGroupPreset(value);
 
   return (
     <div className="flex flex-col gap-3">
       <fieldset
         className="m-0 flex flex-wrap items-center gap-2 border-0 p-0"
-        aria-label="Permission preset"
+        aria-label={t("Permission preset")}
       >
-        <legend className="sr-only">Permission preset</legend>
+        <legend className="sr-only">{t("Permission preset")}</legend>
         <Button
           type="button"
           size="sm"
@@ -65,7 +67,7 @@ export function GroupPermissionsControl({
           aria-pressed={preset === "open"}
           onClick={() => onChange(applyGroupPreset("open"))}
         >
-          Open
+          {t("Open")}
         </Button>
         <Button
           type="button"
@@ -75,11 +77,11 @@ export function GroupPermissionsControl({
           aria-pressed={preset === "restricted"}
           onClick={() => onChange(applyGroupPreset("restricted"))}
         >
-          Restricted
+          {t("Restricted")}
         </Button>
         {preset === "custom" && (
           <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            Custom
+            {t("Custom")}
           </span>
         )}
       </fieldset>
@@ -93,8 +95,8 @@ export function GroupPermissionsControl({
               className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2"
             >
               <label htmlFor={switchId} className="flex min-w-0 flex-1 cursor-pointer flex-col">
-                <span className="text-sm font-medium">{item.label}</span>
-                <span className="text-xs text-muted-foreground">{item.description}</span>
+                <span className="text-sm font-medium">{t(item.label)}</span>
+                <span className="text-xs text-muted-foreground">{t(item.description)}</span>
               </label>
               <Switch
                 id={switchId}

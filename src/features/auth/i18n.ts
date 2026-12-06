@@ -114,6 +114,7 @@ const es: Record<string, string> = {
     "No pudimos reconectar. Revisa tu conexión e inténtalo de nuevo.",
   "Page not found": "Página no encontrada",
   "This page could not be found.": "No se pudo encontrar esta página.",
+  "We couldn’t load your account. Try again.": "No pudimos cargar tu cuenta. Inténtalo de nuevo.",
   "Something went wrong": "Algo salió mal",
   "This page couldn’t be opened. Please try again.":
     "No se pudo abrir esta página. Inténtalo de nuevo.",

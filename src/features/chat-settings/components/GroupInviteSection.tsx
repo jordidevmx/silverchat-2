@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Link2, RefreshCw, ShieldAlert, UserCheck, UserX } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { CardSurface } from "@/components/ui/settings-row";
 import type { ChatDetails } from "@/features/messages/types";
@@ -31,6 +32,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
   const { user } = useAuth();
   const cache = useQueryClient();
   const notify = useChatUIStore((s) => s.notify);
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const role = resolveGroupRole(
@@ -59,7 +61,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
     },
     onSuccess: (token) => {
       cache.setQueryData(["group-invite", user?.id ?? "", chat.id], token);
-      notify("Invite link rotated. Previous links are now inactive.");
+      notify(t("Invite link rotated. Previous links are now inactive."));
     },
   });
 
@@ -70,7 +72,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
     },
     onSuccess: () => {
       cache.setQueryData(["group-invite", user?.id ?? "", chat.id], null);
-      notify("Invite link revoked.");
+      notify(t("Invite link revoked."));
     },
   });
 
@@ -85,7 +87,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
     if (!inviteUrl) return;
     await navigator.clipboard.writeText(inviteUrl);
     setCopied(true);
-    notify("Invite link copied");
+    notify(t("Invite link copied"));
     setTimeout(() => setCopied(false), 1800);
   };
 
@@ -94,19 +96,19 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-semibold">
           <Link2 size={16} />
-          Group invite link
+          {t("Group invite link")}
         </span>
       </div>
 
       {inviteQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading invite link…</p>
+        <p className="text-sm text-muted-foreground">{t("Loading invite link…")}</p>
       ) : token ? (
         <>
           {qr && (
             <div className="flex justify-center rounded-lg border border-border/60 bg-white p-3">
               <svg
                 role="img"
-                aria-label="Group invite QR code"
+                aria-label={t("Group invite QR code")}
                 width={156}
                 height={156}
                 viewBox={`0 0 ${qr.size + 8} ${qr.size + 8}`}
@@ -123,7 +125,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => void copyLink()}>
               {copied ? <Check size={14} /> : <Copy size={14} />}
-              {copied ? "Copied" : "Copy link"}
+              {copied ? t("Copied") : t("Copy link")}
             </Button>
             {staff && (
               <>
@@ -135,7 +137,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
                   onClick={() => rotateMutation.mutate()}
                 >
                   <RefreshCw size={14} />
-                  Reset link
+                  {t("Reset link")}
                 </Button>
                 <Button
                   type="button"
@@ -145,7 +147,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
                   onClick={() => revokeMutation.mutate()}
                 >
                   <ShieldAlert size={14} />
-                  Revoke link
+                  {t("Revoke link")}
                 </Button>
               </>
             )}
@@ -153,7 +155,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
         </>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">No active invite link.</p>
+          <p className="text-sm text-muted-foreground">{t("No active invite link.")}</p>
           {staff && (
             <Button
               type="button"
@@ -163,7 +165,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
               onClick={() => rotateMutation.mutate()}
             >
               <RefreshCw size={14} />
-              Generate invite link
+              {t("Generate invite link")}
             </Button>
           )}
         </div>
@@ -176,6 +178,7 @@ export function GroupJoinRequestsSection({ chat }: { chat: ChatDetails }) {
   const { user } = useAuth();
   const cache = useQueryClient();
   const notify = useChatUIStore((s) => s.notify);
+  const { t } = useI18n();
 
   const role = resolveGroupRole(
     chat.own?.role === "admin" ? "admin" : "member",
@@ -223,10 +226,10 @@ export function GroupJoinRequestsSection({ chat }: { chat: ChatDetails }) {
     onSuccess: (approve) => {
       void cache.invalidateQueries({ queryKey: ["group-join-requests", user?.id ?? "", chat.id] });
       void refreshChatSettings(cache, user?.id ?? "", chat.id);
-      notify(approve ? "Join request approved" : "Join request declined");
+      notify(approve ? t("Join request approved") : t("Join request declined"));
     },
     onError: (err) => {
-      notify(err instanceof Error ? err.message : "Could not process request");
+      notify(err instanceof Error ? err.message : t("Could not process request"));
     },
   });
 
@@ -234,7 +237,9 @@ export function GroupJoinRequestsSection({ chat }: { chat: ChatDetails }) {
 
   return (
     <CardSurface className="flex flex-col gap-2.5 p-3.5">
-      <h3 className="text-sm font-semibold">Pending join requests ({requestsQuery.data.length})</h3>
+      <h3 className="text-sm font-semibold">
+        {t("Pending join requests")} ({requestsQuery.data.length})
+      </h3>
       <ul className="flex flex-col gap-2">
         {requestsQuery.data.map((req) => (
           <li
@@ -245,7 +250,7 @@ export function GroupJoinRequestsSection({ chat }: { chat: ChatDetails }) {
               <Avatar profile={req.targetProfile ?? { id: req.target_user_id }} size="small" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">
-                  {req.targetProfile?.display_name ?? "User"}
+                  {req.targetProfile?.display_name ?? t("User")}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
                   @{req.targetProfile?.username ?? req.target_user_id.slice(0, 8)}
@@ -261,7 +266,7 @@ export function GroupJoinRequestsSection({ chat }: { chat: ChatDetails }) {
                 onClick={() => reviewMutation.mutate({ requestId: req.id, approve: true })}
               >
                 <UserCheck size={14} />
-                Approve
+                {t("Approve")}
               </Button>
               <Button
                 type="button"
@@ -271,7 +276,7 @@ export function GroupJoinRequestsSection({ chat }: { chat: ChatDetails }) {
                 onClick={() => reviewMutation.mutate({ requestId: req.id, approve: false })}
               >
                 <UserX size={14} />
-                Decline
+                {t("Decline")}
               </Button>
             </div>
           </li>

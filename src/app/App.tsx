@@ -3,7 +3,6 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import { RouterProvider } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
-import { UpdateAvailableBanner } from "@/components/pwa/UpdateAvailableBanner";
 import { InfrastructureNotice } from "@/components/ui/auth-surfaces";
 import { Button } from "@/components/ui/button";
 import { AppSkeleton, AuthFrame } from "@/features/auth/components";
@@ -83,7 +82,6 @@ export default function App() {
                 </ChatBackgroundProvider>
               </PreferencesProvider>
             </AuthProvider>
-            <UpdateAvailableBanner />
           </ClipboardPasteProvider>
         </I18nProvider>
       </ThemeProvider>

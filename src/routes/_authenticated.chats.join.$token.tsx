@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Users } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { CardSurface } from "@/components/ui/settings-row";
 import { useAuth } from "@/lib/auth-provider";
@@ -12,6 +13,7 @@ export function JoinGroupInvitePage() {
   const router = useRouter();
   const { user } = useAuth();
   const cache = useQueryClient();
+  const { t } = useI18n();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -61,21 +63,21 @@ export function JoinGroupInvitePage() {
             <Users size={22} />
           </span>
           <div>
-            <h1 className="text-lg font-semibold">Group invitation</h1>
+            <h1 className="text-lg font-semibold">{t("Group invitation")}</h1>
             <p className="text-sm text-muted-foreground">
-              Join this SilverChat group using the invite link.
+              {t("Join this SilverChat group using the invite link.")}
             </p>
           </div>
         </div>
 
         {statusMessage && (
           <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
-            {statusMessage}
+            {t(statusMessage)}
           </p>
         )}
         {errorMessage && (
           <p role="alert" className="text-sm text-destructive">
-            {errorMessage}
+            {t(errorMessage)}
           </p>
         )}
 
@@ -86,7 +88,7 @@ export function JoinGroupInvitePage() {
             onClick={() => void router.navigate({ href: "/chats" })}
           >
             <ArrowLeft size={16} />
-            Back to chats
+            {t("Back to chats")}
           </Button>
           {!statusMessage && (
             <Button
@@ -97,7 +99,7 @@ export function JoinGroupInvitePage() {
                 joinMutation.mutate();
               }}
             >
-              {joinMutation.isPending ? "Joining…" : "Join group"}
+              {joinMutation.isPending ? t("Joining…") : t("Join group")}
             </Button>
           )}
         </div>

@@ -208,7 +208,7 @@ export function PhotoEditorPanel({
               onClick={() => uploadRef.current?.click()}
             >
               <ImagePlus size={18} />
-              Change photo
+              {t("Change photo")}
             </Button>
             {onRemove && (
               <Button
@@ -236,7 +236,7 @@ export function PhotoEditorPanel({
             disabled={disabled}
             onClick={() => setViewExisting(false)}
           >
-            Back
+            {t("Back")}
           </Button>
         </div>
       ) : (
@@ -285,7 +285,7 @@ export function PhotoEditorPanel({
 
       {localError && (
         <p role="alert" className="text-sm text-destructive">
-          {localError}
+          {t(localError)}
         </p>
       )}
 
@@ -304,7 +304,7 @@ export function PhotoEditorPanel({
                 }}
               >
                 <X size={16} />
-                Discard crop
+                {t("Discard crop")}
               </Button>
               <Button type="button" disabled={!area || disabled} onClick={() => void commitCrop()}>
                 <Check size={16} />

@@ -39,6 +39,7 @@ const settings = {
     theme: "dark",
     accent: "purple",
     language: "en",
+    language_explicit: true,
     read_receipts_enabled: true,
   },
   [idB]: {
@@ -46,6 +47,7 @@ const settings = {
     theme: "light",
     accent: "green",
     language: "en",
+    language_explicit: true,
     read_receipts_enabled: true,
   },
 };

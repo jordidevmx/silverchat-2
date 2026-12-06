@@ -153,7 +153,7 @@ export function SecurityBanners() {
   if (!active || down) return null;
 
   if (newDevice) {
-    const deviceLabel = newDevice.device_name || t("Web Browser");
+    const deviceLabel = t(newDevice.device_name || "Web Browser");
     const message =
       language === "es"
         ? `Nuevo inicio de sesión detectado en ${deviceLabel}.`
