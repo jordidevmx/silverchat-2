@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "netlify/functions/auth-signin.ts": {
-    "mtime": 1796330793.1405754,
-    "seen": 1796330807.8503158,
-    "ast_hash": "5e6f95c3fdb15d9fc71badc83f913714",
+    "mtime": 1796584263.3325088,
+    "seen": 1796584281.0343473,
+    "ast_hash": "6b1c686832ae429d8b85af24aaf10f5c",
     "semantic_hash": ""
   },
   "netlify/functions/auth-turnstile-verify.ts": {
@@ -708,9 +708,9 @@
     "semantic_hash": ""
   },
   "src/features/auth/hooks/useCheckEmail.ts": {
-    "mtime": 1794020893.8743646,
-    "seen": 1796330807.8503904,
-    "ast_hash": "545b3ea4d3f880569acbe11aa8225b92",
+    "mtime": 1796584263.333509,
+    "seen": 1796584281.0344388,
+    "ast_hash": "a13dd0e90285950bfa3ec8cc324bb29d",
     "semantic_hash": ""
   },
   "src/features/auth/hooks/useDestinationActions.ts": {
@@ -720,9 +720,9 @@
     "semantic_hash": ""
   },
   "src/features/auth/hooks/useEmailForm.ts": {
-    "mtime": 1794020893.8753638,
-    "seen": 1796330807.8503919,
-    "ast_hash": "e87cbf87cd414b988e97d28014bf9463",
+    "mtime": 1796584263.333509,
+    "seen": 1796584281.0344408,
+    "ast_hash": "d5afb9d2e312445f363029bb696a0141",
     "semantic_hash": ""
   },
   "src/features/auth/hooks/useMfaVerification.ts": {
@@ -3624,9 +3624,9 @@
     "semantic_hash": ""
   },
   "tests/auth-bff.test.ts": {
-    "mtime": 1796330793.151575,
-    "seen": 1796330807.8507304,
-    "ast_hash": "5b952804bb14a8c53eaf43f87685afc3",
+    "mtime": 1796584263.333509,
+    "seen": 1796584281.0348673,
+    "ast_hash": "5ad203b985dd42c191b864348893d304",
     "semantic_hash": ""
   },
   "tests/auth-browser.mjs": {
@@ -5187,6 +5187,12 @@
     "mtime": 1795152303.83415,
     "seen": 1796330807.8509145,
     "ast_hash": "4ec98dc50a2a6eaa05427a2992bd65bc",
+    "semantic_hash": ""
+  },
+  "nf-badge-probe.mjs": {
+    "mtime": 1796584574.882097,
+    "seen": 1796587983.5456896,
+    "ast_hash": "dfd066eedf1bb99df5321ff88f06e160",
     "semantic_hash": ""
   }
 }
