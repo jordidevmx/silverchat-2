@@ -86,19 +86,19 @@ export function NewGroupPage() {
             />
           </div>
 
-          <section className="flex flex-col gap-2" aria-label="Group photo (optional)">
-            <h2 className="new-chat-section-title">Group photo (optional)</h2>
+          <section className="flex flex-col gap-2" aria-label={t("Group photo (optional)")}>
+            <h2 className="new-chat-section-title">{t("Group photo (optional)")}</h2>
             <PhotoEditorPanel
               stagedFile={avatarFile}
               busy={createGroup.isPending}
-              previewAlt="Selected group photo"
+              previewAlt={t("Selected group photo")}
               onSelectCropped={(file) => setAvatarFile(file)}
               onRemove={() => setAvatarFile(null)}
             />
           </section>
 
-          <section className="flex flex-col gap-2" aria-label="Group permissions">
-            <h2 className="new-chat-section-title">Group permissions</h2>
+          <section className="flex flex-col gap-2" aria-label={t("Group permissions")}>
+            <h2 className="new-chat-section-title">{t("Group permissions")}</h2>
             <GroupPermissionsControl
               value={permissions}
               disabled={createGroup.isPending}

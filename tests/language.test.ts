@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchDeviceLanguage, readStoredLanguage, storeLanguage } from "../src/lib/language.ts";
+import {
+  matchDeviceLanguage,
+  readStoredLanguage,
+  resolveEffectiveLanguage,
+  storeLanguage,
+} from "../src/lib/language.ts";
 
 const store = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
@@ -36,6 +41,71 @@ test("unsupported tags are skipped until a supported language shows up", () => {
 
 test("the fallback applies when no tag is supported", () => {
   assert.equal(matchDeviceLanguage(["fr"], "es"), "es");
+});
+
+test("an explicit account language wins over the device", () => {
+  assert.equal(
+    resolveEffectiveLanguage({
+      accountLanguage: "en",
+      languageExplicit: true,
+      deviceLanguage: "es",
+    }),
+    "en",
+  );
+  assert.equal(
+    resolveEffectiveLanguage({
+      accountLanguage: "es",
+      languageExplicit: true,
+      deviceLanguage: "en",
+    }),
+    "es",
+  );
+});
+
+test("a non-explicit account language yields to the device language", () => {
+  assert.equal(
+    resolveEffectiveLanguage({
+      accountLanguage: "en",
+      languageExplicit: false,
+      deviceLanguage: "es",
+    }),
+    "es",
+  );
+  assert.equal(
+    resolveEffectiveLanguage({
+      accountLanguage: "es",
+      languageExplicit: false,
+      deviceLanguage: "en",
+    }),
+    "en",
+  );
+});
+
+test("legacy rows without the marker keep the account language", () => {
+  assert.equal(
+    resolveEffectiveLanguage({
+      accountLanguage: "en",
+      languageExplicit: undefined,
+      deviceLanguage: "es",
+    }),
+    "en",
+  );
+  assert.equal(
+    resolveEffectiveLanguage({
+      accountLanguage: null,
+      languageExplicit: true,
+      deviceLanguage: "es",
+    }),
+    "es",
+  );
+  assert.equal(
+    resolveEffectiveLanguage({
+      accountLanguage: undefined,
+      languageExplicit: false,
+      deviceLanguage: "es",
+    }),
+    "es",
+  );
 });
 
 test("the single silverchat_language key is validated and needs no marker", () => {

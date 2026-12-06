@@ -89,7 +89,7 @@ export function SettingsLayout() {
         <BackButton href={back} label={t("Back")} className="mb-4 -ml-2" />
         {preferences.error && (
           <div className="settings-error" role="alert">
-            {preferences.error}
+            {t(preferences.error)}
             <button type="button" onClick={preferences.retry}>
               {t("Try again")}
             </button>

@@ -39,3 +39,22 @@ export function readStoredLanguage(): Language | null {
 export function storeLanguage(language: Language) {
   writePreference("language", language);
 }
+
+/**
+ * The account language counts only after the user chose it explicitly. Legacy
+ * rows without the marker (`undefined`) keep the account language, matching the
+ * previous behavior until the migration backfills the column.
+ */
+export function resolveEffectiveLanguage({
+  accountLanguage,
+  languageExplicit,
+  deviceLanguage,
+}: {
+  accountLanguage: Language | null | undefined;
+  languageExplicit: boolean | null | undefined;
+  deviceLanguage: Language;
+}): Language {
+  if (!accountLanguage) return deviceLanguage;
+  if (languageExplicit === false) return deviceLanguage;
+  return accountLanguage;
+}

@@ -38,7 +38,7 @@ export function DevicesPage() {
           <div className="device-row" key={device.id}>
             <Laptop size={24} />
             <div>
-              <strong>{device.device_name}</strong>
+              <strong>{t(device.device_name)}</strong>
               <small>
                 {language === "es" ? "Última actividad" : "Last active"}{" "}
                 {relativeTime(device.last_active_at, language)}

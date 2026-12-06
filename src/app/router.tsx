@@ -6,10 +6,13 @@ import {
   Outlet,
   redirect,
   stripSearchParams,
+  useRouterState,
 } from "@tanstack/react-router";
+import { UpdateAvailableBanner } from "@/components/pwa/UpdateAvailableBanner";
 import { InfrastructureNotice } from "@/components/ui/auth-surfaces";
 import { Button } from "@/components/ui/button";
 import { ToastViewport } from "@/components/ui/toast";
+import { shouldHideFloatingBanner } from "@/lib/banner-visibility";
 import "@/styles/chat-settings.css";
 import { AuthFrame, InlineError, SessionExpiredModal } from "@/features/auth/components";
 import { useDestinationActions } from "@/features/auth/hooks/useDestinationActions";
@@ -43,6 +46,7 @@ const WelcomePage = lazyRouteComponent(() => import("@/routes/onboarding.welcome
 const SecurityPage = lazyRouteComponent(() => import("@/routes/settings.security"), "SecurityPage");
 function Root() {
   const t = useAuthText();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
     <>
       <a className="skip-link" href="#main">
@@ -52,6 +56,7 @@ function Root() {
       <Outlet />
       <SessionExpiredModal />
       <ToastViewport />
+      {!shouldHideFloatingBanner(pathname) && <UpdateAvailableBanner />}
     </>
   );
 }

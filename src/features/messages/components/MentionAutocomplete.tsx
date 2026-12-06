@@ -1,3 +1,4 @@
+import { useI18n } from "@/app/providers/i18n-provider";
 import type { Member } from "../types";
 export function MentionAutocomplete({
   members,
@@ -8,8 +9,9 @@ export function MentionAutocomplete({
   index: number;
   onChoose: (member: Member) => void;
 }) {
+  const { t } = useI18n();
   return (
-    <div id="mention-options" role="listbox" className="mention-menu" aria-label="Mentions">
+    <div id="mention-options" role="listbox" className="mention-menu" aria-label={t("Mentions")}>
       {members.map((m, i) => (
         <button
           type="button"

@@ -282,6 +282,77 @@ const spanish: Record<string, string> = {
   Dismiss: "Cerrar",
   "Backup code used. Please re-enable 2FA in settings.":
     "Usaste un código de respaldo. Reactiva 2FA en ajustes.",
+  "Sign out": "Cerrar sesión",
+  "Web Browser": "Navegador web",
+  "iOS Device": "Dispositivo iOS",
+  "Android Device": "Dispositivo Android",
+  "Windows PC": "PC con Windows",
+  Mentions: "Menciones",
+  "Connection issues — some content may be unavailable. Retrying…":
+    "Problemas de conexión: parte del contenido puede no estar disponible. Reintentando…",
+  "Could not load preferences.": "No se pudieron cargar las preferencias.",
+  "Your preferences could not be saved. Retry to sync them.":
+    "No se pudieron guardar tus preferencias. Reintenta sincronizarlas.",
+  // Group creation and permissions
+  "Group photo (optional)": "Foto del grupo (opcional)",
+  "Selected group photo": "Foto del grupo seleccionada",
+  "Group permissions": "Permisos del grupo",
+  "Permission preset": "Preajuste de permisos",
+  Open: "Abierto",
+  Restricted: "Restringido",
+  Custom: "Personalizado",
+  "Only admins can add members": "Solo los administradores pueden añadir miembros",
+  "Restrict direct member additions to owners and admins.":
+    "Restringe las altas directas de miembros a propietarios y administradores.",
+  "Only admins can share invite link":
+    "Solo los administradores pueden compartir el enlace de invitación",
+  "Only owners and admins can view and share the group link or QR code.":
+    "Solo los propietarios y administradores pueden ver y compartir el enlace del grupo o el código QR.",
+  "Only admins can send messages": "Solo los administradores pueden enviar mensajes",
+  "Mute ordinary members in this group.": "Silencia a los miembros normales en este grupo.",
+  "Only admins can edit group info":
+    "Solo los administradores pueden editar la información del grupo",
+  "Restrict name, description, and group photo edits to admins.":
+    "Restringe la edición del nombre, la descripción y la foto del grupo a los administradores.",
+  "Require admin approval": "Requerir aprobación de administradores",
+  "Members joining via link or member add wait for an admin's approval.":
+    "Los miembros que se unen por enlace o por alta directa esperan la aprobación de un administrador.",
+  "Choose an image smaller than 20 MB.": "Elige una imagen de menos de 20 MB.",
+  "Could not process photo": "No se pudo procesar la foto",
+  "Discard crop": "Descartar recorte",
+  "Apply photo": "Aplicar foto",
+  // Group invites
+  "Group invite link": "Enlace de invitación al grupo",
+  "Loading invite link…": "Cargando enlace de invitación…",
+  "Group invite QR code": "Código QR de invitación al grupo",
+  Copied: "Copiado",
+  "Copy link": "Copiar enlace",
+  "Reset link": "Restablecer enlace",
+  "Revoke link": "Revocar enlace",
+  "No active invite link.": "No hay un enlace de invitación activo.",
+  "Generate invite link": "Generar enlace de invitación",
+  "Invite link rotated. Previous links are now inactive.":
+    "Enlace de invitación restablecido. Los enlaces anteriores ya no están activos.",
+  "Invite link revoked.": "Enlace de invitación revocado.",
+  "Invite link copied": "Enlace de invitación copiado",
+  "Pending join requests": "Solicitudes de unión pendientes",
+  "Join request approved": "Solicitud de unión aprobada",
+  "Join request declined": "Solicitud de unión rechazada",
+  "Could not process request": "No se pudo procesar la solicitud",
+  Approve: "Aprobar",
+  Decline: "Rechazar",
+  User: "Usuario",
+  "Group invitation": "Invitación al grupo",
+  "Join this SilverChat group using the invite link.":
+    "Únete a este grupo de SilverChat con el enlace de invitación.",
+  "Join request sent. An admin will review your request.":
+    "Solicitud de unión enviada. Un administrador revisará tu solicitud.",
+  "Group invite processed.": "Invitación al grupo procesada.",
+  "This invite link is invalid or has been revoked.":
+    "Este enlace de invitación no es válido o ha sido revocado.",
+  "Invite token is missing.": "Falta el token de invitación.",
+  "Joining…": "Uniéndose…",
+  "Join group": "Unirse al grupo",
 };
 const I18nContext = createContext<{
   language: Language;

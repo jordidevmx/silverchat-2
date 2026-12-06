@@ -148,7 +148,11 @@ export function useCreateGroupChat() {
             "group",
           );
         } catch {
-          notify("Group created, but photo upload failed. You can set it in Group info.");
+          notify(
+            language === "es"
+              ? "Grupo creado, pero no se pudo subir la foto. Puedes cambiarla en la información del grupo."
+              : "Group created, but photo upload failed. You can set it in Group info.",
+          );
         }
       }
       return data;

@@ -9,6 +9,7 @@ export type SettingsPatch = Pick<
   | "theme"
   | "accent"
   | "language"
+  | "language_explicit"
   | "chat_background"
   | "chat_background_dim"
   | "chat_background_path"

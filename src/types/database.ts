@@ -1539,6 +1539,7 @@ export type Database = {
           chat_background_dim: number;
           chat_background_path: string | null;
           language: Database["public"]["Enums"]["language_preference"];
+          language_explicit: boolean;
           notification_previews_enabled: boolean;
           notification_sound_enabled: boolean;
           notifications_enabled: boolean;
@@ -1559,6 +1560,7 @@ export type Database = {
           chat_background_dim?: number;
           chat_background_path?: string | null;
           language?: Database["public"]["Enums"]["language_preference"];
+          language_explicit?: boolean;
           notification_previews_enabled?: boolean;
           notification_sound_enabled?: boolean;
           notifications_enabled?: boolean;
@@ -1578,6 +1580,7 @@ export type Database = {
           chat_background_dim?: number;
           chat_background_path?: string | null;
           language?: Database["public"]["Enums"]["language_preference"];
+          language_explicit?: boolean;
           notification_previews_enabled?: boolean;
           notification_sound_enabled?: boolean;
           notifications_enabled?: boolean;

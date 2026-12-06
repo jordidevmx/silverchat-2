@@ -127,6 +127,9 @@ const es: Record<string, string> = {
   "Selected members": "Miembros seleccionados",
   Remove: "Quitar",
   "You can select up to 100 members": "Puedes seleccionar hasta 100 miembros",
+  "Group photo (optional)": "Foto del grupo (opcional)",
+  "Selected group photo": "Foto del grupo seleccionada",
+  "Group permissions": "Permisos del grupo",
 };
 export function useChatText() {
   const { language } = useI18n();
