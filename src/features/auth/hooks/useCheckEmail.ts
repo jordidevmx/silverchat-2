@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { safeRedirect, searchParams } from "@/features/auth/navigation";
+import { AuthError } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
 export function useCheckEmail() {
   const auth = useAuth();
@@ -20,8 +21,12 @@ export function useCheckEmail() {
       await auth.signIn(email, "resend", safeRedirect(params.get("redirect")));
       setRemaining(60);
       setMessage("Email sent again. Check your inbox.");
-    } catch {
-      setError("We couldn’t send a link. Please try again in a moment.");
+    } catch (error) {
+      setError(
+        error instanceof AuthError && error.status === 429
+          ? "Too many attempts. Try again in a few minutes."
+          : "We couldn’t send a link. Please try again in a moment.",
+      );
     } finally {
       setBusy(false);
     }

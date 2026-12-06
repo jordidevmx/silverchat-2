@@ -235,6 +235,32 @@ test("login disables user creation, no captcha; unknown email remains uniform", 
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), { ok: true });
 });
+test("signin surfaces the project email throttle and never logs the address", async () => {
+  const logged: unknown[][] = [];
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => {
+    logged.push(args);
+  };
+  try {
+    globalThis.fetch = async () =>
+      response(
+        { code: 429, error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" },
+        429,
+      );
+    const result = await signin(
+      request("signin", { email: "person@example.test", mode: "login" }),
+      context,
+    );
+    assert.equal(result.status, 429);
+    assert.deepEqual(await result.json(), { error: "rate_limited" });
+  } finally {
+    console.error = originalError;
+  }
+  assert.deepEqual(logged, [
+    ["[auth-signin] otp_failed", { status: 429, code: "over_email_send_rate_limit" }],
+  ]);
+  assert.equal(JSON.stringify(logged).includes("person@example.test"), false);
+});
 test("signup fails without captcha, before sending an email", async () => {
   globalThis.fetch = async () => {
     throw new Error("must not send email");

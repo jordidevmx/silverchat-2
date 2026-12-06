@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { safeRedirect, searchParams } from "@/features/auth/navigation";
 import { emailSchema } from "@/features/auth/schemas";
+import { AuthError } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
 export function useEmailForm({ signup = false }: { signup?: boolean }) {
   const auth = useAuth();
@@ -24,8 +25,13 @@ export function useEmailForm({ signup = false }: { signup?: boolean }) {
       await router.navigate({
         href: `/auth/check-email?${new URLSearchParams({ email, redirect, mode: signup ? "signup" : "login" })}`,
       });
-    } catch {
-      setError("root", { message: "We couldn’t send a link. Please try again in a moment." });
+    } catch (error) {
+      setError("root", {
+        message:
+          error instanceof AuthError && error.status === 429
+            ? "Too many attempts. Try again in a few minutes."
+            : "We couldn’t send a link. Please try again in a moment.",
+      });
     } finally {
       if (signup) {
         setToken(null);

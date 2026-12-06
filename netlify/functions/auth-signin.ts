@@ -35,8 +35,7 @@ export default async function handler(req: Request, context: Context): Promise<R
     headers.append("Set-Cookie", buildSetCookie(REDIRECT_COOKIE, safeRedirect(redirect), 600));
     // Keep emailRedirectTo query-free so it matches the exact callback allowlist entry.
     const callback = new URL("/api/auth/callback", required("SITE_URL"));
-    // Same outward result for unknown email, existing email, delivery failures and limits.
-    await pkceClient(req, headers).auth.signInWithOtp({
+    const { error } = await pkceClient(req, headers).auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: mode === "signup" || isResend,
@@ -44,6 +43,13 @@ export default async function handler(req: Request, context: Context): Promise<R
         ...(language ? { data: { language } } : {}),
       },
     });
+    if (error) {
+      // Status and code only: the address is user data and must never reach logs.
+      console.error("[auth-signin] otp_failed", { status: error.status, code: error.code });
+      // Project-wide throttle: surfacing it reveals nothing about the account.
+      if (error.status === 429) return json({ error: "rate_limited" }, 429, headers);
+    }
+    // Every other outcome stays uniform so this endpoint cannot enumerate accounts.
     return json({ ok: true }, 200, headers);
   } catch {
     return json({ error: "signin_unavailable" }, 503);
