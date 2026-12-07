@@ -117,6 +117,15 @@ assert.equal(await page.getByText(notificationCopy).count(), 0);
 assert.equal(await page.getByText(updateCopy).count(), 0);
 console.log("PASS finishing onboarding saves an explicit language and hides banners on chats");
 
+// --- Skip onboarding: no language choice is persisted ----------------------------
+patches.length = 0;
+await page.goto(`${origin}/onboarding/welcome`);
+await page.getByRole("button", { name: "Saltar por ahora" }).click();
+await page.getByText("Selecciona un chat").waitFor();
+assert.equal(await page.evaluate(() => document.documentElement.lang), "es");
+assert.equal(patches.length, 0, "skipping onboarding must not save a language choice");
+console.log("PASS skipping onboarding keeps the device language without saving it");
+
 // --- A non-explicit account language yields to the device -----------------------
 settings.language = "en";
 settings.language_explicit = false;

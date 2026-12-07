@@ -33,12 +33,12 @@ SELECT pg_temp.assert_true(
 );
 
 SELECT pg_temp.assert_true(
-  (SELECT language_explicit FROM public.user_settings WHERE user_id = 'd1111111-1111-4111-8111-111111111111'),
-  'Signup with language=es metadata must mark the language explicit'
+  (SELECT language_explicit = false FROM public.user_settings WHERE user_id = 'd1111111-1111-4111-8111-111111111111'),
+  'Signup with language=es metadata must leave the language non-explicit'
 );
 SELECT pg_temp.assert_true(
-  (SELECT language_explicit FROM public.user_settings WHERE user_id = 'd2222222-2222-4222-8222-222222222222'),
-  'Signup with language=en metadata must mark the language explicit'
+  (SELECT language_explicit = false FROM public.user_settings WHERE user_id = 'd2222222-2222-4222-8222-222222222222'),
+  'Signup with language=en metadata must leave the language non-explicit'
 );
 SELECT pg_temp.assert_true(
   (SELECT language_explicit = false FROM public.user_settings WHERE user_id = 'd3333333-3333-4333-8333-333333333333'),
