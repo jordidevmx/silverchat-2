@@ -21,6 +21,10 @@ export function EmailForm({ signup = false }: { signup?: boolean }) {
   } = useEmailForm({ signup });
   const t = useAuthText();
   const needsToken = captcha !== "disabled";
+  const markCaptchaUnavailable = () => {
+    setToken(null);
+    setCaptchaUnavailable(true);
+  };
   return (
     <AuthFrame
       title={signup ? t("Create your account") : t("Welcome back")}
@@ -61,11 +65,11 @@ export function EmailForm({ signup = false }: { signup?: boolean }) {
               setCaptchaUnavailable(false);
               setToken(value);
             }}
-            onError={() => {
-              setToken(null);
-              setCaptchaUnavailable(true);
-            }}
+            onError={markCaptchaUnavailable}
+            onTimeout={markCaptchaUnavailable}
+            onUnsupported={markCaptchaUnavailable}
             onExpire={() => setToken(null)}
+            scriptOptions={{ onError: markCaptchaUnavailable }}
           />
         ) : captcha === "unavailable" ? (
           <InlineError>

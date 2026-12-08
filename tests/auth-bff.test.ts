@@ -266,26 +266,54 @@ test("signin surfaces the project email throttle and never logs the address", as
   ]);
   assert.equal(JSON.stringify(logged).includes("person@example.test"), false);
 });
-test("signup fails without captcha, before sending an email", async () => {
-  globalThis.fetch = async () => {
-    throw new Error("must not send email");
+test("a tokenless request is delegated to Supabase so CAPTCHA can reject it", async () => {
+  let called = false;
+  let body: { gotrue_meta_security?: { captcha_token?: string } } | undefined;
+  globalThis.fetch = async (_input, init) => {
+    called = true;
+    body = JSON.parse(String(init?.body));
+    return response(
+      { code: 400, error_code: "captcha_failed", msg: "captcha protection: request disallowed" },
+      400,
+    );
   };
   const result = await signin(
     request("signin", { email: "new@example.test", mode: "signup" }),
     context,
   );
+  assert.equal(called, true);
   assert.equal(result.status, 400);
   assert.deepEqual(await result.json(), { error: "captcha_failed" });
+  assert.equal(body?.gotrue_meta_security?.captcha_token, undefined);
 });
-test("login and resend also require a captcha token before any email is sent", async () => {
+test("tokenless login and resend reach Supabase while CAPTCHA is disabled", async () => {
+  let calls = 0;
   globalThis.fetch = async () => {
-    throw new Error("must not send email");
+    calls++;
+    return response({});
   };
   for (const mode of ["login", "resend"] as const) {
     const result = await signin(request("signin", { email: "person@example.test", mode }), context);
-    assert.equal(result.status, 400);
-    assert.deepEqual(await result.json(), { error: "captcha_failed" });
+    assert.equal(result.status, 200);
   }
+  assert.equal(calls, 2);
+});
+test("signin sends the publishable key, never the service key, to GoTrue", async () => {
+  let apiKey = "";
+  globalThis.fetch = async (_input, init) => {
+    apiKey = new Headers(init?.headers).get("apikey") ?? "";
+    return response({});
+  };
+  const result = await signin(
+    request("signin", {
+      email: "person@example.test",
+      mode: "login",
+      turnstileToken: "verified",
+    }),
+    context,
+  );
+  assert.equal(result.status, 200);
+  assert.equal(apiKey, "test-anon");
 });
 test("signup forwards the captcha token to Supabase and sets a signed resend grant", async () => {
   globalThis.fetch = async (_input, init) => {

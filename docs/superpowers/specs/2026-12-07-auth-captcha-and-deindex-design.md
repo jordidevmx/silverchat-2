@@ -89,22 +89,30 @@ Supabase Auth enforces the token at the identity layer, which closes the public
 - `EmailForm` renders Turnstile for login and signup. It stays invisible until
   Cloudflare needs interaction (`appearance: "interaction-only"`), keeps distinct
   `action` values (`signup`, `login`), and resets the widget after every attempt.
-- `CheckEmailPage` gets an invisible widget for the resend action, executed only
-  when the user presses "Resend email".
+- `CheckEmailPage` gets an invisible widget for the resend action. It obtains a
+  token automatically and resets after each attempt, so the user only interacts
+  with a challenge when Cloudflare asks for one.
 - If `VITE_TURNSTILE_SITE_KEY` is missing:
   - development builds allow submit so the existing browser suites keep working;
   - production builds fail closed with a clear "verification unavailable" message.
 - The client sends `captcha_failed` from the BFF to a dedicated user-facing message
   and resets the widget so the user can retry.
+- If the Turnstile script, iframe, timeout or unsupported-browser callback fires,
+  the form shows the recovery message and keeps submit disabled instead of failing
+  silently with an empty widget.
 
 ### BFF
 
-- `auth-signin` requires `turnstileToken` for `login`, `signup` and `resend`.
-- It forwards the token as `options.captchaToken` to
-  `pkceClient(...).auth.signInWithOtp`.
+- `auth-signin` forwards the token as `options.captchaToken` when present to
+  `pkceClient(...).auth.signInWithOtp`. It deliberately does not pre-check that the
+  token exists: Supabase is the verifier, a tokenless request must still work while
+  CAPTCHA is disabled, and the client-first rollout must not lock out old PWA
+  bundles before CAPTCHA is switched on.
 - It maps Supabase's `captcha_failed` error to `400 { error: "captcha_failed" }`;
   all other email outcomes stay uniform (`{ ok: true }`) and the 429 throttle keeps
   its current response.
+- Once CAPTCHA is enabled, Supabase rejects a missing or invalid token, so the
+  public `/auth/v1/otp` endpoint is still closed to direct tokenless calls.
 - The custom `verifyTurnstile` helper and the unused `auth-turnstile-verify`
   endpoint are removed. `TURNSTILE_SECRET_KEY` leaves the Netlify environment; the
   secret lives in the Supabase project configuration.
@@ -144,7 +152,9 @@ Supabase Auth enforces the token at the identity layer, which closes the public
 ### Rollout
 
 1. Deploy the client and BFF that already send and forward tokens, with Supabase
-   CAPTCHA still disabled. Verify login/signup/resend locally and on Staging.
+   CAPTCHA still disabled. The BFF forwards the token only when present, so old PWA
+   bundles keep working during this window. Verify login/signup/resend locally and
+   on Staging.
 2. Enable CAPTCHA on Staging, verify login, signup, resend, magic link, refresh and
    MFA, and verify that a direct anon-key call to `/auth/v1/otp` without a token is
    rejected with `captcha_failed`.

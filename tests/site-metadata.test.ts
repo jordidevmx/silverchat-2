@@ -79,6 +79,7 @@ test("robots.txt opts AI crawlers out without blocking search engines", () => {
       `missing Disallow: / for ${crawler}`,
     );
   }
+  assert.ok(robots.includes("User-agent: ia_archiver\nDisallow: /"));
   assert.equal(robots.includes("Sitemap:"), false);
   assert.equal(robots.includes("sitemap.xml"), false);
 });

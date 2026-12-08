@@ -26,7 +26,7 @@ again through the Management API if desired using the temporary-file pattern.
 
 | Endpoint | Behavior |
 | --- | --- |
-| POST `/api/auth/signin` | `{email, mode: 'login'|'signup'|'resend', redirect?, turnstileToken}`. All three modes require Turnstile; the BFF forwards the token as `captchaToken` and Supabase Auth validates it. Login sets `shouldCreateUser: false`. Email-provider outcomes remain `{ok:true}` to avoid enumeration; a rejected token returns `400 {error:'captcha_failed'}`. |
+| POST `/api/auth/signin` | `{email, mode: 'login'|'signup'|'resend', redirect?, turnstileToken?}`. The client sends Turnstile for all three modes; the BFF forwards the token as `captchaToken` when present and Supabase Auth validates it. Login sets `shouldCreateUser: false`. Email-provider outcomes remain `{ok:true}` to avoid enumeration; when CAPTCHA is enabled, a missing or rejected token returns `400 {error:'captcha_failed'}`. A tokenless request still reaches GoTrue while CAPTCHA is disabled, which keeps the client-first rollout and local development working. |
 | GET `/api/auth/callback` | Exchanges default-template PKCE `code`, or validates `token_hash` with an allowed email OTP type. Writes the refresh cookie and redirects to post-login with an access token. |
 | POST `/api/auth/refresh` | Normal cookie refresh, or `{totp_code, factor_id}` to upgrade the existing cookie session to AAL2. Returns `{accessToken, expiresAt, user, aal, mfaRequired, mfaChallengeId, factorId}`. |
 | POST `/api/auth/logout` | Revokes the current session using its access JWT and `local` scope; clears the cookie. `/api/auth/logout-all` maps to the same function and uses `{scope:'global'}`. |

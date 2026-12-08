@@ -23,8 +23,8 @@ export default async function handler(req: Request, _context: Context): Promise<
   if (!body.success) return json({ error: "invalid_request" }, 400);
   try {
     const { email, mode, turnstileToken, redirect, language } = body.data;
-    // Supabase validates the Turnstile token, so direct GoTrue calls cannot skip it.
-    if (!turnstileToken) return json({ error: "captcha_failed" }, 400);
+    // Supabase validates the token. A missing token still reaches GoTrue so the
+    // client-first rollout and the local CAPTCHA-disabled setup keep working.
     const headers = new Headers();
     const isResend =
       mode === "resend" &&
@@ -37,7 +37,7 @@ export default async function handler(req: Request, _context: Context): Promise<
       options: {
         shouldCreateUser: mode === "signup" || isResend,
         emailRedirectTo: callback.href,
-        captchaToken: turnstileToken,
+        ...(turnstileToken ? { captchaToken: turnstileToken } : {}),
         ...(language ? { data: { language } } : {}),
       },
     });

@@ -23,6 +23,10 @@ export function CheckEmailPage() {
   } = useCheckEmail();
   const t = useAuthText();
   const needsToken = captcha !== "disabled";
+  const markCaptchaUnavailable = () => {
+    setToken(null);
+    setCaptchaUnavailable(true);
+  };
   return (
     <AuthFrame title={t("Check your email")}>
       <Mail className="feature-icon" size={40} strokeWidth={1.75} aria-hidden="true" />
@@ -45,11 +49,11 @@ export function CheckEmailPage() {
             setCaptchaUnavailable(false);
             setToken(value);
           }}
-          onError={() => {
-            setToken(null);
-            setCaptchaUnavailable(true);
-          }}
+          onError={markCaptchaUnavailable}
+          onTimeout={markCaptchaUnavailable}
+          onUnsupported={markCaptchaUnavailable}
           onExpire={() => setToken(null)}
+          scriptOptions={{ onError: markCaptchaUnavailable }}
         />
       ) : captcha === "unavailable" ? (
         <InlineError>

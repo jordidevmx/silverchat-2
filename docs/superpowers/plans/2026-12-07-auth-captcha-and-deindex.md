@@ -44,7 +44,7 @@
 
 **Interfaces:**
 - Consumes: `signInWithOtp({ email, options: { shouldCreateUser, emailRedirectTo, captchaToken, data } })` from `@supabase/ssr`.
-- Produces: `auth-signin` returns `400 { error: "captcha_failed" }` when the token is missing or Supabase rejects it; every successful or uniform outcome keeps `{ ok: true }`.
+- Produces: `auth-signin` returns `400 { error: "captcha_failed" }` when Supabase rejects the token; a tokenless request still reaches GoTrue so the CAPTCHA-disabled local and client-first rollout windows work; every successful or uniform outcome keeps `{ ok: true }`.
 
 - [ ] **Step 1: Write the failing BFF tests**
 
@@ -53,8 +53,10 @@ In `tests/auth-bff.test.ts`:
 - Replace the Cloudflare Siteverify mocks with assertions on the Supabase OTP body.
 - Add the token to every `request("signin", …)` call that reaches upstream.
 - Assert `body.gotrue_meta_security.captcha_token` equals the submitted token for login, signup and resend.
-- Add a test where the mock Supabase response is `response({ code: "captcha_failed", msg: "captcha protection: request disallowed" }, 400)` and assert `400 { error: "captcha_failed" }` with no `sb-resend` cookie.
-- Keep the existing "signup fails without captcha" test and assert the JSON body is `{ error: "captcha_failed" }`.
+- Add a test where the mock Supabase response is `response({ code: 400, error_code: "captcha_failed", msg: "captcha protection: request disallowed" }, 400)` and assert `400 { error: "captcha_failed" }` with no `sb-resend` cookie.
+- Add a tokenless delegation test: a signup without `turnstileToken` reaches the mocked GoTrue (assert the call) and its `captcha_failed` response maps to 400.
+- Add a tokenless login/resend test: while CAPTCHA is disabled, both reach GoTrue and return 200.
+- Add a test asserting the upstream `apikey` header is `test-anon`, never `test-service-only`.
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
@@ -64,9 +66,8 @@ Expected: FAIL because `auth-signin` still calls Cloudflare and ignores the toke
 - [ ] **Step 3: Update `netlify/functions/auth-signin.ts`**
 
 - Remove the `verifyTurnstile` import.
-- Keep `turnstileToken` optional in the Zod schema so the handler can return the dedicated error instead of `invalid_request`.
-- After parsing, return `json({ error: "captcha_failed" }, 400)` when `turnstileToken` is empty.
-- Pass `captchaToken: turnstileToken` inside `options` to `signInWithOtp`.
+- Keep `turnstileToken` optional in the Zod schema.
+- Do not pre-check the token: Supabase is the verifier, and a tokenless request must still work while CAPTCHA is disabled. Spread `captchaToken` into `options` only when the token is present.
 - In the error branch, after the 429 handling, return `json({ error: "captcha_failed" }, 400, headers)` when `error.code === "captcha_failed"`.
 - Leave all other behaviour unchanged.
 - Keep the second handler parameter for the Netlify signature but stop reading `context.ip` (for example `_context: Context`).
@@ -153,7 +154,7 @@ Expected: PASS.
 - Import `captchaMode` and compute it with `signup`, `import.meta.env.VITE_TURNSTILE_SITE_KEY` and `import.meta.env.PROD`.
 - Render `<Turnstile>` for `mode === "required"` with `options={{ theme: "auto", size: "flexible", appearance: "interaction-only", action: signup ? "signup" : "login" }}`.
 - For `mode === "unavailable"`, render the existing signup message for signup and a new "Sign-in is temporarily unavailable. Please try again later." message for login.
-- Add a `captchaUnavailable` state set by the widget's `onError`, with the copy "We couldn't verify your browser. Reload the page and try again.".
+- Add a `captchaUnavailable` state set by the widget's `onError`, `onTimeout`, `onUnsupported` and `scriptOptions.onError`, with the copy "We couldn't verify your browser. Reload the page and try again.".
 - Disable submit when `isSubmitting` or (`mode !== "disabled" && !token`).
 - In the hook's `finally`, reset the token and widget for every mode, not only signup.
 - Map `AuthError.code === "captcha_failed"` to "Verification expired. Please try again." before the 429/generic messages.
@@ -162,8 +163,9 @@ Expected: PASS.
 - [ ] **Step 6: Wire the widget into the resend flow**
 
 - `useCheckEmail`: add the same `captchaMode` computation (with `signup: false`), token/widget state, error mapping and reset in `finally`; pass the token as the fourth `auth.signIn` argument.
-- `src/routes/auth.check-email.tsx`: render the widget for `required`, the unavailable message for `unavailable`, and disable resend when the mode is not `disabled` and no token exists.
+- `src/routes/auth.check-email.tsx`: render the widget for `required`, the unavailable message for `unavailable`, and disable resend when the mode is not `disabled` and no token exists. The widget obtains its token automatically and resets after each attempt; the user only interacts when Cloudflare asks.
 - Keep the 60-second cooldown intact.
+- Wire `scriptOptions.onError`, `onTimeout` and `onUnsupported` to the same recovery state in both forms, so a blocked Turnstile script shows the reload message instead of an empty widget.
 
 - [ ] **Step 7: Run the focused tests and typecheck**
 
@@ -171,10 +173,13 @@ Run: `pnpm test -- tests/auth-captcha.test.ts tests/auth-bff.test.ts`
 Run: `pnpm typecheck`  
 Expected: PASS.
 
-- [ ] **Step 8: Verify the existing browser auth suite still passes**
+- [ ] **Step 8: Verify the browser auth paths**
 
 Start an isolated Vite server with disposable values and no `VITE_TURNSTILE_SITE_KEY`, then run `node tests/auth-browser.mjs`.  
-Expected: the signup "temporarily unavailable" assertion and the login flow still pass.
+Expected: the signup "temporarily unavailable" assertion and the login flow still pass (the suite's onboarding tail fails on Spanish-locale hosts because of the i18n base commit; that is pre-existing).
+
+Start a second Vite server with `VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA` and run `node tests/auth-captcha-browser.mjs` with Cloudflare blocked.  
+Expected: the login page shows "We couldn't verify your browser. Reload the page and try again." and keeps submit disabled.
 
 ---
 
@@ -259,7 +264,7 @@ Expected: PASS, including the new auth and metadata tests.
 - [ ] **Step 2: Run typechecking and formatting**
 
 Run: `pnpm typecheck`  
-Run: `pnpm exec biome check netlify/functions/auth-signin.ts src/features/auth scripts/site-metadata.ts scripts/vite-plugin-seo.ts tests/auth-bff.test.ts tests/auth-captcha.test.ts tests/site-metadata.test.ts tests/vite-plugin-seo.test.ts`  
+Run: `pnpm exec biome check netlify/functions/auth-signin.ts src/features/auth scripts/site-metadata.ts scripts/vite-plugin-seo.ts tests/auth-bff.test.ts tests/auth-captcha.test.ts tests/auth-captcha-browser.mjs tests/site-metadata.test.ts tests/vite-plugin-seo.test.ts`  
 Expected: PASS.
 
 - [ ] **Step 3: Build**
@@ -267,16 +272,21 @@ Expected: PASS.
 Run: `pnpm build`  
 Expected: PASS.
 
-- [ ] **Step 4: Inspect the served contract**
+- [ ] **Step 4: Verify the Turnstile failure path in a browser**
+
+Start Vite with `VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA`, run `node tests/auth-captcha-browser.mjs`, and confirm the recovery message.  
+Expected: PASS.
+
+- [ ] **Step 5: Inspect the served contract**
 
 Run: `Get-Content dist/robots.txt` and `Select-String -Path dist/index.html -Pattern 'robots|canonical|ld\\+json'`.  
 Expected: AI disallows, noindex present, canonical and JSON-LD absent.
 
-- [ ] **Step 5: Review the branch**
+- [ ] **Step 6: Review the branch**
 
 Run: `git status --short` and `git diff --stat`. Confirm every changed file belongs to this task and no `.roadmap/`, `graphify-out/` or `.env` file is staged.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 Stage only the task files, inspect the staged diff, and commit in English:
 
