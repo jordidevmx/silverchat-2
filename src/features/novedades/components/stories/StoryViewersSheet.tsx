@@ -8,7 +8,7 @@ export function StoryViewersSheet({ storyId, onClose }: { storyId: string; onClo
   const { say, language } = useMessageText();
   return (
     <StoryOverlay
-      title={say(`Viewed by ${q.data?.length ?? 0}`, `Visto por ${q.data?.length ?? 0}`)}
+      title={say("Viewed by {count}", "Visto por {count}", { count: q.data?.length ?? 0 })}
       className="story-viewers-sheet"
       onClose={onClose}
     >

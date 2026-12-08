@@ -10,6 +10,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useId, useState } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/features/auth/components";
 import { useMessageText } from "@/features/messages/i18n";
@@ -27,6 +28,7 @@ import {
 } from "@/features/roles/lib/permissions";
 import type { CommunityRole } from "@/features/roles/types";
 import { Avatar, QueryState } from "@/features/settings/components/shared";
+import { localize } from "@/i18n";
 import { useAuth } from "@/lib/auth-provider";
 import { supabase } from "@/lib/supabase";
 import { useCommunityMembers } from "../hooks/useCommunityMembers";
@@ -35,12 +37,48 @@ import { communityApi } from "../lib/communityApi";
 import type { Community } from "../types";
 
 const SILENCE_PRESETS = [
-  { id: "10m", label: "10 minutes", ms: 10 * 60_000 },
-  { id: "1h", label: "1 hour", ms: 60 * 60_000 },
-  { id: "24h", label: "24 hours", ms: 24 * 60 * 60_000 },
-  { id: "7d", label: "7 days", ms: 7 * 24 * 60 * 60_000 },
-  { id: "custom", label: "Custom duration", ms: 0 },
+  { id: "10m", label: "10 minutes", es: "10 minutos", ms: 10 * 60_000 },
+  { id: "1h", label: "1 hour", es: "1 hora", ms: 60 * 60_000 },
+  { id: "24h", label: "24 hours", es: "24 horas", ms: 24 * 60 * 60_000 },
+  { id: "7d", label: "7 days", es: "7 días", ms: 7 * 24 * 60 * 60_000 },
+  { id: "custom", label: "Custom duration", es: "Duración personalizada", ms: 0 },
 ] as const;
+
+const AUDIT_ACTION_LABELS: Record<string, { en: string; es: string }> = {
+  ownership_succession: { en: "Ownership succession", es: "Sucesión de propiedad" },
+  ownership_transferred: { en: "Ownership transferred", es: "Propiedad transferida" },
+  chat_write_policy_updated: {
+    en: "Chat write policy updated",
+    es: "Política de escritura del chat actualizada",
+  },
+  announcement_writer_granted: {
+    en: "Announcement writer granted",
+    es: "Permiso de avisos concedido",
+  },
+  announcement_writer_revoked: {
+    en: "Announcement writer revoked",
+    es: "Permiso de avisos revocado",
+  },
+  admin_appointed: { en: "Admin appointed", es: "Administrador nombrado" },
+  admin_removed: { en: "Admin removed", es: "Administrador eliminado" },
+  moderator_appointed: { en: "Moderator appointed", es: "Moderador nombrado" },
+  moderator_removed: { en: "Moderator removed", es: "Moderador eliminado" },
+  member_silenced: { en: "Member silenced", es: "Miembro silenciado" },
+  member_unsilenced: { en: "Member unsilenced", es: "Silencio levantado" },
+  member_expelled: { en: "Member expelled", es: "Miembro expulsado" },
+  member_unbanned: { en: "Member unbanned", es: "Bloqueo retirado" },
+  message_deleted_by_staff: {
+    en: "Message deleted by staff",
+    es: "Mensaje eliminado por el equipo",
+  },
+};
+
+function auditActionLabel(action: string, say: (en: string, es: string) => string): string {
+  const copy = AUDIT_ACTION_LABELS[action];
+  if (copy) return say(copy.en, copy.es);
+  const humanized = action.replaceAll("_", " ");
+  return humanized.charAt(0).toUpperCase() + humanized.slice(1);
+}
 
 export function CommunityMembersModerationModal({
   community,
@@ -50,7 +88,8 @@ export function CommunityMembersModerationModal({
   onClose: () => void;
 }) {
   const { user } = useAuth();
-  const { say } = useMessageText();
+  const { say, language } = useMessageText();
+  const { t } = useI18n();
   const cache = useQueryClient();
   const membersQuery = useCommunityMembers(community.id);
   const api = communityApi(supabase);
@@ -113,7 +152,8 @@ export function CommunityMembersModerationModal({
       setDeleteMessages(false);
       await invalidateAll();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Action failed"),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : say("Action failed", "La acción falló")),
   });
 
   const members = membersQuery.data ?? [];
@@ -165,7 +205,7 @@ export function CommunityMembersModerationModal({
                           runAction.mutate(() => api.member(community.id, m.user_id, "promote"))
                         }
                       >
-                        Promote admin
+                        {say("Promote admin", "Promover a administrador")}
                       </Button>
                     )}
                     {manageAdmins && actorRole === "owner" && targetRole === "admin" && (
@@ -178,7 +218,7 @@ export function CommunityMembersModerationModal({
                           runAction.mutate(() => api.member(community.id, m.user_id, "demote"))
                         }
                       >
-                        Demote admin
+                        {say("Demote admin", "Quitar administrador")}
                       </Button>
                     )}
                     {manageMods && targetRole === "member" && (
@@ -192,7 +232,7 @@ export function CommunityMembersModerationModal({
                         }
                       >
                         <Shield size={14} />
-                        Make moderator
+                        {say("Make moderator", "Hacer moderador")}
                       </Button>
                     )}
                     {manageMods && targetRole === "moderator" && (
@@ -213,7 +253,9 @@ export function CommunityMembersModerationModal({
                           }
                         >
                           <Megaphone size={14} />
-                          {writers.has(m.user_id) ? "Revoke announcements" : "Allow announcements"}
+                          {writers.has(m.user_id)
+                            ? say("Revoke announcements", "Revocar avisos")
+                            : say("Allow announcements", "Permitir avisos")}
                         </Button>
                         <Button
                           type="button"
@@ -224,7 +266,7 @@ export function CommunityMembersModerationModal({
                             runAction.mutate(() => api.removeModerator(community.id, m.user_id))
                           }
                         >
-                          Remove moderator
+                          {say("Remove moderator", "Quitar moderador")}
                         </Button>
                       </>
                     )}
@@ -240,7 +282,7 @@ export function CommunityMembersModerationModal({
                           }
                         >
                           <Volume2 size={14} />
-                          Lift silence
+                          {say("Lift silence", "Levantar silencio")}
                         </Button>
                       ) : (
                         <Button
@@ -251,7 +293,7 @@ export function CommunityMembersModerationModal({
                           onClick={() => setSilenceTarget({ id: m.user_id, name })}
                         >
                           <VolumeX size={14} />
-                          Silence
+                          {say("Silence", "Silenciar")}
                         </Button>
                       ))}
                     {canExpelTarget(actorRole, targetRole) && (
@@ -267,7 +309,7 @@ export function CommunityMembersModerationModal({
                         }}
                       >
                         <UserMinus size={14} />
-                        Expel
+                        {say("Expel", "Expulsar")}
                       </Button>
                     )}
                   </div>
@@ -279,9 +321,13 @@ export function CommunityMembersModerationModal({
 
         {silenceTarget && (
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
-            <h3 className="text-sm font-semibold">Silence {silenceTarget.name}</h3>
+            <h3 className="text-sm font-semibold">
+              {localize(language, "Silence {name}", "Silenciar a {name}", {
+                name: silenceTarget.name,
+              })}
+            </h3>
             <label htmlFor={durationId} className="text-xs font-medium">
-              Duration
+              {say("Duration", "Duración")}
             </label>
             <select
               id={durationId}
@@ -291,14 +337,14 @@ export function CommunityMembersModerationModal({
             >
               {SILENCE_PRESETS.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.label}
+                  {say(d.label, d.es)}
                 </option>
               ))}
             </select>
             {durationPreset === "custom" && (
               <>
                 <label htmlFor={customDurationId} className="text-xs font-medium">
-                  Custom duration (minutes)
+                  {say("Custom duration (minutes)", "Duración personalizada (minutos)")}
                 </label>
                 <input
                   id={customDurationId}
@@ -313,7 +359,7 @@ export function CommunityMembersModerationModal({
               </>
             )}
             <label className="text-xs font-medium">
-              Reason (optional)
+              {say("Reason (optional)", "Motivo (opcional)")}
               <input
                 className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
                 maxLength={500}
@@ -338,7 +384,7 @@ export function CommunityMembersModerationModal({
                   );
                 }}
               >
-                Confirm silence
+                {say("Confirm silence", "Confirmar silencio")}
               </Button>
               <Button
                 type="button"
@@ -347,7 +393,7 @@ export function CommunityMembersModerationModal({
                 disabled={runAction.isPending}
                 onClick={() => setSilenceTarget(null)}
               >
-                Cancel
+                {say("Cancel", "Cancelar")}
               </Button>
             </div>
           </div>
@@ -355,13 +401,19 @@ export function CommunityMembersModerationModal({
 
         {expelTarget && (
           <div className="flex flex-col gap-2 rounded-lg border border-destructive/50 bg-destructive/5 p-3">
-            <h3 className="text-sm font-semibold">Expel & block {expelTarget.name}?</h3>
+            <h3 className="text-sm font-semibold">
+              {localize(language, "Expel & block {name}?", "¿Expulsar y bloquear a {name}?", {
+                name: expelTarget.name,
+              })}
+            </h3>
             <p className="text-xs text-muted-foreground">
-              The member is removed from all community chats and blocked from rejoining until
-              unbanned.
+              {say(
+                "The member is removed from all community chats and blocked from rejoining until unbanned.",
+                "El miembro se elimina de todos los chats de la comunidad y no puede volver a unirse hasta que se le quite el bloqueo.",
+              )}
             </p>
             <label className="text-xs font-medium">
-              Reason (optional)
+              {say("Reason (optional)", "Motivo (opcional)")}
               <input
                 className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
                 maxLength={500}
@@ -375,7 +427,10 @@ export function CommunityMembersModerationModal({
                 checked={deleteMessages}
                 onChange={(e) => setDeleteMessages(e.target.checked)}
               />
-              Also delete member's recent messages across community chats
+              {say(
+                "Also delete member's recent messages across community chats",
+                "Eliminar también los mensajes recientes del miembro en los chats de la comunidad",
+              )}
             </label>
             <div className="flex gap-2">
               <Button
@@ -394,7 +449,7 @@ export function CommunityMembersModerationModal({
                   )
                 }
               >
-                Confirm expulsion
+                {say("Confirm expulsion", "Confirmar expulsión")}
               </Button>
               <Button
                 type="button"
@@ -403,7 +458,7 @@ export function CommunityMembersModerationModal({
                 disabled={runAction.isPending}
                 onClick={() => setExpelTarget(null)}
               >
-                Cancel
+                {say("Cancel", "Cancelar")}
               </Button>
             </div>
           </div>
@@ -411,7 +466,7 @@ export function CommunityMembersModerationModal({
 
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         <div className="modal-actions">
@@ -432,6 +487,7 @@ export function CommunityBansModal({
   onClose: () => void;
 }) {
   const { user } = useAuth();
+  const { say } = useMessageText();
   const cache = useQueryClient();
   const api = communityApi(supabase);
   const actorRole = resolveCommunityRole(community.role, user?.id, community.owner_id);
@@ -472,7 +528,10 @@ export function CommunityBansModal({
   });
 
   return (
-    <Modal title="Blocked community users" onClose={onClose}>
+    <Modal
+      title={say("Blocked community users", "Usuarios bloqueados de la comunidad")}
+      onClose={onClose}
+    >
       <div className="flex max-h-[70dvh] flex-col gap-3 overflow-y-auto">
         <QueryState
           loading={bansQuery.isPending}
@@ -481,11 +540,16 @@ export function CommunityBansModal({
         />
         {!canUnban && (
           <p className="text-xs text-muted-foreground">
-            Moderators have read-only access. Only owners or admins can permit re-entry.
+            {say(
+              "Moderators have read-only access. Only owners or admins can permit re-entry.",
+              "Los moderadores solo pueden consultar. Solo los propietarios o administradores pueden permitir la reincorporación.",
+            )}
           </p>
         )}
         {bansQuery.isSuccess && bansQuery.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No blocked users.</p>
+          <p className="text-sm text-muted-foreground">
+            {say("No blocked users.", "No hay usuarios bloqueados.")}
+          </p>
         ) : (
           <ul className="flex flex-col gap-2">
             {(bansQuery.data ?? []).map((ban) => (
@@ -498,7 +562,9 @@ export function CommunityBansModal({
                     {ban.profile?.display_name ?? ban.user_id.slice(0, 8)}
                   </p>
                   {ban.reason && (
-                    <p className="truncate text-xs text-muted-foreground">Reason: {ban.reason}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {say("Reason", "Motivo")}: {ban.reason}
+                    </p>
                   )}
                 </div>
                 {canUnban && (
@@ -510,7 +576,7 @@ export function CommunityBansModal({
                     onClick={() => unbanMutation.mutate(ban.user_id)}
                   >
                     <Ban size={14} />
-                    Permit re-entry
+                    {say("Permit re-entry", "Permitir reincorporación")}
                   </Button>
                 )}
               </li>
@@ -519,7 +585,7 @@ export function CommunityBansModal({
         )}
         <div className="modal-actions">
           <Button type="button" variant="outline" onClick={onClose}>
-            Close
+            {say("Close", "Cerrar")}
           </Button>
         </div>
       </div>
@@ -535,6 +601,7 @@ export function CommunityAuditLogModal({
   onClose: () => void;
 }) {
   const { user } = useAuth();
+  const { say, language } = useMessageText();
 
   const logsQuery = useQuery({
     queryKey: ["community-audit-logs", user?.id, community.id],
@@ -552,7 +619,7 @@ export function CommunityAuditLogModal({
   });
 
   return (
-    <Modal title="Moderation audit log" onClose={onClose}>
+    <Modal title={say("Moderation audit log", "Registro de moderación")} onClose={onClose}>
       <div className="flex max-h-[70dvh] flex-col gap-3 overflow-y-auto">
         <QueryState
           loading={logsQuery.isPending}
@@ -560,7 +627,9 @@ export function CommunityAuditLogModal({
           retry={() => void logsQuery.refetch()}
         />
         {logsQuery.isSuccess && logsQuery.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No moderation events recorded yet.</p>
+          <p className="text-sm text-muted-foreground">
+            {say("No moderation events recorded yet.", "Todavía no hay eventos de moderación.")}
+          </p>
         ) : (
           <ul className="flex flex-col gap-2">
             {(logsQuery.data ?? []).map((entry) => (
@@ -571,20 +640,24 @@ export function CommunityAuditLogModal({
                 <div className="flex items-center justify-between gap-2 font-medium">
                   <span className="flex items-center gap-1.5">
                     <History size={13} />
-                    {entry.action_type}
+                    {auditActionLabel(entry.action_type, say)}
                   </span>
                   <span className="text-muted-foreground">
-                    {new Date(entry.created_at).toLocaleString()}
+                    {new Date(entry.created_at).toLocaleString(language)}
                   </span>
                 </div>
-                {entry.reason && <p className="text-muted-foreground">Reason: {entry.reason}</p>}
+                {entry.reason && (
+                  <p className="text-muted-foreground">
+                    {say("Reason", "Motivo")}: {entry.reason}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
         )}
         <div className="modal-actions">
           <Button type="button" variant="outline" onClick={onClose}>
-            Close
+            {say("Close", "Cerrar")}
           </Button>
         </div>
       </div>
@@ -600,6 +673,8 @@ export function TransferCommunityOwnershipModal({
   onClose: () => void;
 }) {
   const { user } = useAuth();
+  const { say } = useMessageText();
+  const { t } = useI18n();
   const cache = useQueryClient();
   const membersQuery = useCommunityMembers(community.id);
   const api = communityApi(supabase);
@@ -621,14 +696,23 @@ export function TransferCommunityOwnershipModal({
       ]);
       onClose();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Transfer failed"),
+    onError: (err) =>
+      setError(
+        err instanceof Error ? err.message : say("Transfer failed", "La transferencia falló"),
+      ),
   });
 
   return (
-    <Modal title="Transfer community ownership" onClose={onClose}>
+    <Modal
+      title={say("Transfer community ownership", "Transferir propiedad de la comunidad")}
+      onClose={onClose}
+    >
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          Select any current member to become the new owner. Your role will become Admin.
+          {say(
+            "Select any current member to become the new owner. Your role will become Admin.",
+            "Selecciona a cualquier miembro actual para que sea el nuevo propietario. Tu rol pasará a ser Administrador.",
+          )}
         </p>
         <QueryState
           loading={membersQuery.isPending}
@@ -640,21 +724,22 @@ export function TransferCommunityOwnershipModal({
           value={selectedId}
           onChange={(e) => setSelectedId(e.target.value)}
         >
-          <option value="">Choose a member…</option>
+          <option value="">{say("Choose a member…", "Elige un miembro…")}</option>
           {candidates.map((m) => (
             <option key={m.user_id} value={m.user_id}>
-              {m.profile?.display_name ?? m.user_id} (@{m.profile?.username ?? "—"}) · {m.role}
+              {m.profile?.display_name ?? m.user_id} (@{m.profile?.username ?? "—"}) ·{" "}
+              {getRoleLabel(resolveCommunityRole(m.role, m.user_id, community.owner_id), say)}
             </option>
           ))}
         </select>
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         <div className="modal-actions">
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel", "Cancelar")}
           </Button>
           <Button
             type="button"
@@ -663,7 +748,7 @@ export function TransferCommunityOwnershipModal({
             onClick={() => transferMutation.mutate()}
           >
             <ArrowRightLeft size={14} />
-            Confirm transfer
+            {say("Confirm transfer", "Confirmar transferencia")}
           </Button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { localize, type TranslationParams } from "@/i18n";
 import { registerBeforeSignOut } from "@/lib/auth";
 import {
   detectDeviceLanguage,
@@ -360,7 +361,7 @@ const I18nContext = createContext<{
   setLanguage: (value: Language) => void;
   /** A resolved value from the account: applied now, never remembered as a choice. */
   applyLanguage: (value: Language) => void;
-  t: (value: string) => string;
+  t: (value: string, params?: TranslationParams) => string;
 } | null>(null);
 
 /** Stored preference first, then the device language, then the default. */
@@ -397,7 +398,7 @@ export function I18nProvider({ children }: PropsWithChildren) {
         language,
         setLanguage,
         applyLanguage,
-        t: (value) => (language === "es" ? (spanish[value] ?? value) : value),
+        t: (value, params) => localize(language, value, spanish[value] ?? value, params),
       }}
     >
       {children}

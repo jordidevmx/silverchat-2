@@ -143,7 +143,9 @@ export function useMessageActionsController({
   const forward = async (chats: string[], ids: string[]) => {
     if (!message) return;
     await actions.forward(message, chats, ids);
-    setNotice(say(`Forwarded to ${chats.length} chats`, `Reenviado a ${chats.length} chats`));
+    setNotice(
+      say("Forwarded to {count} chats", "Reenviado a {count} chats", { count: chats.length }),
+    );
   };
   return {
     user,

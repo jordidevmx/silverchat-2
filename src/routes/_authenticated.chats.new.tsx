@@ -129,7 +129,11 @@ export function NewChatPage() {
             ) : (
               <div className="chats-empty new-chat-empty">
                 <MessageSquarePlus size={44} aria-hidden="true" />
-                <p>{`${t("No users found for")} '${trimmedQuery}'`}</p>
+                <p>
+                  {t("No users found for '{query}'", "No se encontraron usuarios para '{query}'", {
+                    query: trimmedQuery,
+                  })}
+                </p>
               </div>
             )}
           </section>

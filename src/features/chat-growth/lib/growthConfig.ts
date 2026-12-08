@@ -1,3 +1,4 @@
+import { localize } from "../../../i18n/index.ts";
 import type { Language } from "../../../lib/language.ts";
 import type { Community } from "../../communities/types.ts";
 import type { ChatDetails } from "../../messages/types.ts";
@@ -89,10 +90,12 @@ export function shouldShowGrowthCard({
 }
 
 function formatTitle(name: string, isCreator: boolean, language: Language): string {
-  if (language === "es") {
-    return isCreator ? `Creaste '${name}'` : `Administras '${name}'`;
-  }
-  return isCreator ? `You created '${name}'` : `You manage '${name}'`;
+  return localize(
+    language,
+    isCreator ? "You created '{name}'" : "You manage '{name}'",
+    isCreator ? "Creaste '{name}'" : "Administras '{name}'",
+    { name },
+  );
 }
 
 function formatSubtitle(type: SupportedGrowthChatType, count: number, language: Language): string {
@@ -111,8 +114,9 @@ export function buildStoryShareText(
   language: Language,
 ): string {
   const verb = GROWTH_CHAT_CONFIG[type].storyVerb[language];
-  const suffix =
-    language === "es" ? ` en SilverChat!\n${inviteUrl}` : ` on SilverChat!\n${inviteUrl}`;
+  const suffix = localize(language, " on SilverChat!\n{url}", " en SilverChat!\n{url}", {
+    url: inviteUrl,
+  });
   const prefix = `${verb} '`;
   const closingQuote = "'";
   const reserved = prefix.length + closingQuote.length + suffix.length;
@@ -162,7 +166,7 @@ function createGrowthModel(params: {
     title: formatTitle(name, isCreator, language),
     subtitle: formatSubtitle(type, audienceCount, language),
     description: description?.trim() ? description.trim() : null,
-    emptyDescriptionLabel: language === "es" ? "agregar una descripción" : "add a description",
+    emptyDescriptionLabel: localize(language, "add a description", "agregar una descripción"),
     editDescriptionHref: isOwnerOrAdmin ? cfg.buildEditHref(id, communityId) : null,
     isCreator,
     isOwnerOrAdmin,
@@ -170,7 +174,7 @@ function createGrowthModel(params: {
     storyPrefillText: buildStoryShareText(type, name, inviteUrl, language),
     primaryAction: {
       id: "share_status",
-      label: language === "es" ? "Compartir en mi estado" : "Share to my status",
+      label: localize(language, "Share to my status", "Compartir en mi estado"),
       icon: "share_status",
     },
     secondaryAction: {

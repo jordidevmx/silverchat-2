@@ -19,6 +19,7 @@ import {
   PRESET_BACKGROUNDS,
   type PresetBackground,
 } from "@/lib/chat-background-validation";
+import { LANGUAGE_OPTIONS, type Language } from "@/lib/language";
 
 const ERROR_KEYS: Record<BackgroundImageErrorCode, string> = {
   "unsupported-format": "Unsupported image format. Use PNG, JPG, WebP, GIF, BMP, or AVIF.",
@@ -130,12 +131,15 @@ export function AppearancePage() {
             value={language}
             onChange={(e) =>
               void action.run(() =>
-                preferences.save({ language: e.target.value as "en" | "es" }, true),
+                preferences.save({ language: e.target.value as Language }, true),
               )
             }
           >
-            <option value="en">English</option>
-            <option value="es">Español</option>
+            {LANGUAGE_OPTIONS.map((option) => (
+              <option key={option.code} value={option.code}>
+                {option.nativeLabel}
+              </option>
+            ))}
           </select>
         </div>
         <div className="settings-card settings-card-body">

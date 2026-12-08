@@ -1,4 +1,5 @@
 import { useI18n } from "@/app/providers/i18n-provider";
+import { localize, type TranslationParams } from "@/i18n";
 
 /** Copy of the public surfaces: landing, login, signup, check-email, 2FA, errors, onboarding. */
 const es: Record<string, string> = {
@@ -131,9 +132,8 @@ const es: Record<string, string> = {
 /** Translates the public surfaces, falling back to the shared dictionary. */
 export function useAuthText() {
   const { language, t } = useI18n();
-  return (text: string | undefined | null, spanish?: string) => {
+  return (text: string | undefined | null, spanish?: string, params?: TranslationParams) => {
     if (!text) return "";
-    if (language !== "es") return text;
-    return spanish ?? es[text] ?? t(text);
+    return localize(language, text, spanish ?? es[text] ?? t(text), params);
   };
 }

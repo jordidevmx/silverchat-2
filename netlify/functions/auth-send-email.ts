@@ -1,6 +1,7 @@
 import { createEmailProvider } from "../../server/email/providers/index.ts";
 import { handleSupabaseSendEmailHook } from "../../server/email/supabase-hook.ts";
 import type { Locale } from "../../server/email/types.ts";
+import { isSupportedLanguage } from "../../src/lib/language-registry.ts";
 import { adminClient, required } from "./_lib/supabase-admin.ts";
 
 export default async function handler(req: Request): Promise<Response> {
@@ -15,7 +16,7 @@ export default async function handler(req: Request): Promise<Response> {
         .eq("user_id", userId)
         .maybeSingle();
       if (error || !data) return null;
-      return data.language === "es" || data.language === "en" ? data.language : null;
+      return isSupportedLanguage(data.language) ? data.language : null;
     },
   });
 }

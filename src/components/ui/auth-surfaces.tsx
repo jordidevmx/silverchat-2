@@ -1,5 +1,6 @@
 import { ArrowRight, Fingerprint, MessageCircle, ShieldCheck } from "lucide-react";
 import { Fragment, type PropsWithChildren, type ReactNode } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { BrandMark } from "./brand-lockup";
 import { Button } from "./button";
 import { Card } from "./card";
@@ -36,15 +37,11 @@ function lines(items: string[]) {
   ));
 }
 
-export function PublicBrand({
-  href = "/",
-  label = "SilverChat home",
-}: {
-  href?: string;
-  label?: string;
-}) {
+export function PublicBrand({ href = "/", label }: { href?: string; label?: string }) {
+  const { t } = useI18n();
+  const resolvedLabel = label ?? t("SilverChat home");
   return (
-    <a href={href} className="public-brand" aria-label={label}>
+    <a href={href} className="public-brand" aria-label={resolvedLabel}>
       <BrandMark />
       <span>
         Silver<span className="text-neon">Chat</span>

@@ -40,8 +40,7 @@ export function DevicesPage() {
             <div>
               <strong>{t(device.device_name)}</strong>
               <small>
-                {language === "es" ? "Última actividad" : "Last active"}{" "}
-                {relativeTime(device.last_active_at, language)}
+                {t("Last active")} {relativeTime(device.last_active_at, language)}
               </small>
             </div>
             {fingerprint && device.device_fingerprint === fingerprint && (

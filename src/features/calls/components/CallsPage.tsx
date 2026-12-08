@@ -42,12 +42,7 @@ export function CallsPage() {
   }, [calls.data, filter, search]);
 
   const groups = useMemo(
-    () =>
-      groupCallsByDay(
-        visible,
-        { today: say("Today"), yesterday: say("Yesterday") },
-        language === "es" ? "es" : "en",
-      ),
+    () => groupCallsByDay(visible, { today: say("Today"), yesterday: say("Yesterday") }, language),
     [visible, say, language],
   );
 
@@ -117,7 +112,7 @@ export function CallsPage() {
                   <CallLogItem
                     key={entry.id}
                     entry={entry}
-                    locale={language === "es" ? "es" : "en"}
+                    locale={language}
                     onCall={onCall}
                     callPending={callPending}
                   />

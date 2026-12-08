@@ -38,7 +38,7 @@ export function AvatarPickerModal({
   onClose: () => void;
   onSaved: (warning: boolean) => void;
 }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const titleId = useId();
   const zoomId = useId();
   const action = useAction();
@@ -253,10 +253,7 @@ export function AvatarPickerModal({
   const clampZoom = (next: number) =>
     Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(next.toFixed(2))));
 
-  const hintText =
-    language === "es"
-      ? "Arrastra una imagen aquí o pega con Ctrl+V · Máx. 20 MB"
-      : "Drop an image here or paste with Ctrl+V · Max 20 MB";
+  const hintText = t("Drop an image here or paste with Ctrl+V · Max 20 MB");
 
   const dialogProps = {
     closedby: busy ? "none" : "any",
@@ -296,7 +293,7 @@ export function AvatarPickerModal({
         <button
           type="button"
           className="avatar-studio-close"
-          aria-label={language === "es" ? "Cerrar" : "Close"}
+          aria-label={t("Close")}
           disabled={busy}
           onClick={requestClose}
         >
@@ -359,7 +356,7 @@ export function AvatarPickerModal({
                 <button
                   type="button"
                   className="avatar-studio-zoom-step"
-                  aria-label={language === "es" ? "Reducir ampliación" : "Decrease magnification"}
+                  aria-label={t("Decrease magnification")}
                   disabled={busy || zoom <= MIN_ZOOM}
                   onClick={() => setZoom((z) => clampZoom(z - ZOOM_STEP))}
                 >
@@ -388,7 +385,7 @@ export function AvatarPickerModal({
                 <button
                   type="button"
                   className="avatar-studio-zoom-step"
-                  aria-label={language === "es" ? "Aumentar ampliación" : "Increase magnification"}
+                  aria-label={t("Increase magnification")}
                   disabled={busy || zoom >= MAX_ZOOM}
                   onClick={() => setZoom((z) => clampZoom(z + ZOOM_STEP))}
                 >
@@ -476,7 +473,7 @@ export function AvatarPickerModal({
 
         {localError && (
           <p role="alert" className="avatar-studio-alert">
-            {localError}
+            {t(localError)}
           </p>
         )}
         {action.feedback}
@@ -501,7 +498,7 @@ export function AvatarPickerModal({
               }}
             >
               <RotateCcw size={15} aria-hidden="true" />
-              Discard crop
+              {t("Discard crop")}
             </Button>
             <div className="avatar-studio-footer-group">
               <Button

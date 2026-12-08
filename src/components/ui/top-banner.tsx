@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { cn } from "@/lib/utils";
 import { InfrastructureNotice } from "./auth-surfaces";
 
@@ -26,10 +27,12 @@ export function TopBanner({
   icon,
   action,
   onDismiss,
-  dismissLabel = "Dismiss",
+  dismissLabel,
   className,
 }: TopBannerProps) {
+  const { t } = useI18n();
   const resolvedRole = role ?? (tone === "danger" ? "alert" : "status");
+  const resolvedDismissLabel = dismissLabel ?? t("Dismiss");
   return (
     <div className={cn("top-banner", `top-banner-${tone}`, className)} data-tone={tone}>
       <div className="top-banner-inner">
@@ -43,7 +46,7 @@ export function TopBanner({
           <button
             type="button"
             className="top-banner-dismiss"
-            aria-label={dismissLabel}
+            aria-label={resolvedDismissLabel}
             onClick={onDismiss}
           >
             <X size={16} aria-hidden="true" />

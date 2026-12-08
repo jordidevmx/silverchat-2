@@ -19,7 +19,7 @@ export function CheckEmailPage() {
         {busy
           ? t("Sending…")
           : remaining > 0
-            ? t(`Resend in ${remaining}s`, `Reenviar en ${remaining}s`)
+            ? t("Resend in {seconds}s", "Reenviar en {seconds}s", { seconds: remaining })
             : t("Resend email")}
       </Button>
       <p role="status">{t(message)}</p>

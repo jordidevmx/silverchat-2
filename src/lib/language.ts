@@ -1,10 +1,20 @@
+import {
+  DEFAULT_LANGUAGE,
+  isSupportedLanguage,
+  type Language,
+  matchLanguageTag,
+} from "./language-registry.ts";
 import { readRawPreference, writePreference } from "./preferences.ts";
 
-export const SUPPORTED_LANGUAGES = ["en", "es"] as const;
-
-export type Language = (typeof SUPPORTED_LANGUAGES)[number];
-
-export const DEFAULT_LANGUAGE: Language = "en";
+export {
+  DEFAULT_LANGUAGE,
+  getLanguageOption,
+  isSupportedLanguage,
+  LANGUAGE_OPTIONS,
+  type Language,
+  matchLanguageTag,
+  SUPPORTED_LANGUAGES,
+} from "./language-registry.ts";
 
 /**
  * Resolves the first language tag the app supports, ignoring region and script
@@ -15,8 +25,7 @@ export function matchDeviceLanguage(
   fallback: Language = DEFAULT_LANGUAGE,
 ): Language {
   for (const tag of tags) {
-    const primary = tag.split("-")[0]?.trim().toLowerCase();
-    const match = SUPPORTED_LANGUAGES.find((language) => language === primary);
+    const match = matchLanguageTag(tag);
     if (match) return match;
   }
   return fallback;
@@ -29,10 +38,10 @@ export function detectDeviceLanguage(): Language {
   return matchDeviceLanguage(tags.filter(Boolean));
 }
 
-/** The single stored language key, validated against the supported allow-list. */
+/** The single stored language key, validated against the registry allow-list. */
 export function readStoredLanguage(): Language | null {
   const value = readRawPreference("language");
-  return SUPPORTED_LANGUAGES.find((language) => language === value) ?? null;
+  return isSupportedLanguage(value) ? value : null;
 }
 
 /** Persists the resolved language under the single, stable key. */

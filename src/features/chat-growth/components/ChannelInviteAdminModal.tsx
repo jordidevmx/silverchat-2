@@ -95,10 +95,9 @@ export function ChannelInviteAdminModal({
       if (outcome.failed.length > 0) {
         setFailedIds((prev) => new Set([...prev, target.id]));
         throw new Error(
-          say(
-            `Could not invite ${target.display_name}.`,
-            `No se pudo invitar a ${target.display_name}.`,
-          ),
+          say("Could not invite {name}.", "No se pudo invitar a {name}.", {
+            name: target.display_name,
+          }),
         );
       }
 

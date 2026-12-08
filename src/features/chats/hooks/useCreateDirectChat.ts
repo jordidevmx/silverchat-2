@@ -3,7 +3,9 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useI18n } from "@/app/providers/i18n-provider";
 import { useChatUIStore } from "@/features/chat-settings/stores/uiStore";
+import { localize } from "@/i18n";
 import { useAuth } from "@/lib/auth-provider";
+import type { Language } from "@/lib/language";
 import { supabase } from "@/lib/supabase";
 
 export type CreateDirectChatInput =
@@ -15,7 +17,7 @@ export type CreateDirectChatInput =
 
 export function formatDirectChatError(
   error: unknown,
-  language = "en",
+  language: Language = "en",
   nowMs: number = Date.now(),
 ): string {
   const raw =
@@ -25,47 +27,61 @@ export function formatDirectChatError(
         ? String((error as { message: unknown }).message)
         : String(error ?? "");
 
-  const isEs = language === "es";
-
   const untilMatch = raw.match(/cooldown active until\s+([^\s,;]+)/i);
   if (untilMatch?.[1]) {
     const parsed = Date.parse(untilMatch[1]);
     const retryDate = Number.isFinite(parsed) ? new Date(parsed) : new Date(nowMs + 7 * 86_400_000);
-    const formattedDate = new Intl.DateTimeFormat(isEs ? "es" : "en", {
+    const formattedDate = new Intl.DateTimeFormat(language, {
       month: "short",
       day: "numeric",
       year: "numeric",
     }).format(retryDate);
-    return isEs
-      ? `Aún no puedes enviar mensajes a este usuario. Inténtalo de nuevo el ${formattedDate}`
-      : `You can't message this user yet. Try again on ${formattedDate}`;
+    return localize(
+      language,
+      "You can't message this user yet. Try again on {date}",
+      "Aún no puedes enviar mensajes a este usuario. Inténtalo de nuevo el {date}",
+      { date: formattedDate },
+    );
   }
 
   const cooldownMatch = raw.match(/cooldown active(?:\s*:\s*try again in\s*(\d+)\s*days?)?/i);
   if (cooldownMatch) {
     const days = Math.max(1, Number.parseInt(cooldownMatch[1] ?? "7", 10) || 7);
     const retryDate = new Date(nowMs + days * 86_400_000);
-    const formattedDate = new Intl.DateTimeFormat(isEs ? "es" : "en", {
+    const formattedDate = new Intl.DateTimeFormat(language, {
       month: "short",
       day: "numeric",
       year: "numeric",
     }).format(retryDate);
-    return isEs
-      ? `Aún no puedes enviar mensajes a este usuario. Inténtalo de nuevo el ${formattedDate}`
-      : `You can't message this user yet. Try again on ${formattedDate}`;
+    return localize(
+      language,
+      "You can't message this user yet. Try again on {date}",
+      "Aún no puedes enviar mensajes a este usuario. Inténtalo de nuevo el {date}",
+      { date: formattedDate },
+    );
   }
 
   if (/blocked/i.test(raw)) {
-    return isEs ? "No puedes enviar mensajes a este usuario" : "You can't message this user";
+    return localize(
+      language,
+      "You can't message this user",
+      "No puedes enviar mensajes a este usuario",
+    );
   }
 
   if (/choose another user|create_self_chat|yourself/i.test(raw)) {
-    return isEs ? "No puedes enviarte un mensaje desde aquí" : "You can't message this user";
+    return localize(
+      language,
+      "You can't message this user",
+      "No puedes enviarte un mensaje desde aquí",
+    );
   }
 
-  return isEs
-    ? "No se pudo iniciar la conversación. Inténtalo de nuevo."
-    : "Could not start conversation. Please try again.";
+  return localize(
+    language,
+    "Could not start conversation. Please try again.",
+    "No se pudo iniciar la conversación. Inténtalo de nuevo.",
+  );
 }
 
 export function useCreateDirectChat() {

@@ -1,4 +1,5 @@
 import { Link2, Trash2 } from "lucide-react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { SettingsPage } from "@/features/settings/components/presentation";
 import { QueryState } from "@/features/settings/components/shared";
@@ -7,8 +8,9 @@ import { useSocialLinksForm } from "@/features/settings/hooks/useSocialLinksForm
 import { FIXED_PLATFORMS, MAX_CUSTOM_LINKS, MAX_FIELD_LENGTH } from "@/lib/social-links";
 export function SocialLinksPage() {
   const profile = useProfile();
+  const { t } = useI18n();
   return (
-    <SettingsPage title="Social links">
+    <SettingsPage title={t("Social links")}>
       <QueryState
         loading={profile.isLoading}
         error={profile.error}
@@ -32,7 +34,7 @@ function SocialForm({ profile }: { profile: Profile }) {
               id={platform.key}
               type="text"
               maxLength={MAX_FIELD_LENGTH}
-              placeholder={platform.placeholder}
+              placeholder={t(platform.placeholder)}
               value={links[platform.key] ?? ""}
               onChange={(e) => setLinks({ ...links, [platform.key]: e.target.value })}
             />
@@ -79,7 +81,7 @@ function SocialForm({ profile }: { profile: Profile }) {
               variant="ghost"
               size="icon"
               type="button"
-              aria-label={`${t("Remove link")} ${index + 1}`}
+              aria-label={t("Remove link {number}", { number: index + 1 })}
               onClick={() => {
                 setLinks({ ...links, custom: custom.filter((_, i) => i !== index) });
                 setKeys(keys.filter((_, i) => i !== index));
