@@ -98,6 +98,7 @@ export async function prepareUploadFile(
     onStage?: (stage: "sanitizing" | "uploading") => void;
   },
 ): Promise<PreparedUpload> {
+  options?.onStage?.("sanitizing");
   const format = await detectUploadFormat(file);
   assertSupportedForUpload(format);
   const kind = kindForFormat(format);
@@ -190,12 +191,13 @@ export async function prepareAndUpload(
     bucket?: "chat-media" | "channel-media" | "story-media";
     maxVideoSeconds?: number;
     onStage?: (stage: "sanitizing" | "uploading") => void;
+    prepared?: PreparedUpload;
   },
 ) {
   const tracked: Upload[] = [];
   const bucket = options?.bucket ?? "chat-media";
   try {
-    const prepared = await prepareUploadFile(file, signal, options);
+    const prepared = options?.prepared ?? (await prepareUploadFile(file, signal, options));
     const { main, thumb, type, width, height, duration } = prepared;
     signal.throwIfAborted();
     const uploadOne = async (blob: File, thumbnail: boolean) => {

@@ -12,7 +12,14 @@ import {
   stripImageBlob,
   stripImageMetadata,
 } from "../src/lib/metadata-sanitizer/index.ts";
-import { stripWebmMetadata, zeroMp4Times } from "../src/lib/metadata-sanitizer/media-bytes.ts";
+import {
+  hasSubtitleTracks,
+  sanitizeMediaFile,
+  scrubMp4MuxerStrings,
+  stripWebmMetadata,
+  zeroMp4Times,
+} from "../src/lib/metadata-sanitizer/media-bytes.ts";
+import { describeMetadataError } from "../src/lib/metadata-sanitizer/messages.ts";
 import { sanitizeOfficeFile } from "../src/lib/metadata-sanitizer/office-bytes.ts";
 import { sanitizePdfFile } from "../src/lib/metadata-sanitizer/pdf-bytes.ts";
 
@@ -698,8 +705,41 @@ test("stripWebmMetadata zeroes DateUTC and leaves other elements untouched", () 
   assert.ok(dateIndex >= 0);
   assert.equal(output[dateIndex + 2], 0x88);
   assert.deepEqual([...output.subarray(dateIndex + 3, dateIndex + 11)], [0, 0, 0, 0, 0, 0, 0, 0]);
-  assert.ok(containsAscii(output, "Mediabunny"));
+  assert.ok(!containsAscii(output, "Mediabunny"));
+  assert.ok(containsAscii(output, "SilverChat"));
   assert.equal(output.length, input.length);
+});
+
+test("scrubMp4MuxerStrings clears Mediabunny handler and encoder names in moov", () => {
+  const handler = box(
+    "hdlr",
+    concat(new Uint8Array(8), ascii("MediabunnyVideoHandler"), new Uint8Array([0])),
+  );
+  const encoder = box("udta", box("data", concat(new Uint8Array(8), ascii("Mediabunny v1.66.5"))));
+  const input = concat(box("ftyp", ascii("isom")), box("moov", concat(handler, encoder)));
+  const output = scrubMp4MuxerStrings(new Uint8Array(input));
+  assert.ok(!containsAscii(output, "Mediabunny"));
+  assert.ok(containsAscii(output, "SilverChat"));
+  assert.equal(output.length, input.length);
+});
+
+test("hasSubtitleTracks detects MP4 handler types and WebM TrackType subtitles", () => {
+  const mp4Handler = concat(ascii("hdlr"), new Uint8Array(8), ascii("sbtl"));
+  assert.equal(hasSubtitleTracks(mp4Handler, "mp4"), true);
+  const timecodeHandler = concat(ascii("hdlr"), new Uint8Array(8), ascii("tmcd"));
+  assert.equal(hasSubtitleTracks(timecodeHandler, "mp4"), false);
+  assert.equal(hasSubtitleTracks(new Uint8Array([0x83, 0x81, 0x11]), "webm"), true);
+  assert.equal(hasSubtitleTracks(new Uint8Array([0x83, 0x81, 0x01]), "webm"), false);
+});
+
+test("sanitizeMediaFile rejects files over the 50 MiB media cap before loading Mediabunny", async () => {
+  const oversized = new File([new Uint8Array(50 * 1024 * 1024 + 1)], "big.mp4", {
+    type: "video/mp4",
+  });
+  await assert.rejects(
+    () => sanitizeMediaFile(oversized),
+    (error: unknown) => error instanceof MetadataUnsupportedError && error.code === "too-large",
+  );
 });
 
 test("PDF guardrails reject signed and oversized files before starting qpdf", async () => {
@@ -823,6 +863,42 @@ test("ODF sanitizer replaces meta.xml, removes thumbnails, and keeps mimetype fi
   assert.equal((bytes[8] ?? 0) | ((bytes[9] ?? 0) << 8), 0);
 });
 
+test("ODF sanitizer blocks encrypted and signed packages", async () => {
+  const encrypted = zipSync({
+    mimetype: [strToU8("application/vnd.oasis.opendocument.text"), { level: 0 }],
+    "content.xml": strToU8("<office:document-content/>"),
+    "META-INF/manifest.xml": strToU8(
+      '<manifest:manifest><manifest:file-entry manifest:full-path="meta.xml" manifest:encryption-data="x"/></manifest:manifest>',
+    ),
+  });
+  await assert.rejects(
+    () =>
+      sanitizeOfficeFile(
+        new File([new Uint8Array(encrypted)], "encrypted.odt", {
+          type: "application/vnd.oasis.opendocument.text",
+        }),
+        "odt",
+      ),
+    (error: unknown) => error instanceof MetadataUnsupportedError && error.code === "encrypted",
+  );
+
+  const signed = zipSync({
+    mimetype: [strToU8("application/vnd.oasis.opendocument.text"), { level: 0 }],
+    "content.xml": strToU8("<office:document-content/>"),
+    "META-INF/documentsignatures.xml": strToU8("<signatures/>"),
+  });
+  await assert.rejects(
+    () =>
+      sanitizeOfficeFile(
+        new File([new Uint8Array(signed)], "signed.odt", {
+          type: "application/vnd.oasis.opendocument.text",
+        }),
+        "odt",
+      ),
+    (error: unknown) => error instanceof MetadataUnsupportedError && error.code === "signed",
+  );
+});
+
 test("stripImageBlob detects and strips JPEG, WebP, and GIF payloads", async () => {
   const jpeg = await stripImageBlob(new Blob([new Uint8Array(makeJpeg())], { type: "image/jpeg" }));
   const jpegBytes = new Uint8Array(await jpeg.arrayBuffer());
@@ -866,4 +942,21 @@ test("preflightUploadBatch blocks a whole batch when any file is unsupported", a
   assert.equal(blocked.unsupported.length, 1);
   assert.equal(blocked.unsupported[0]?.file, archive);
   assert.equal(blocked.unsupported[0]?.reason, "unsupported-format");
+});
+
+test("describeMetadataError maps stable codes to localized actionable messages", () => {
+  const say = (_en: string, es: string) => es;
+  assert.equal(
+    describeMetadataError(new MetadataUnsupportedError("subtitles"), say),
+    "Este video tiene pistas de subtítulos. Quita los subtítulos primero.",
+  );
+  assert.equal(
+    describeMetadataError(new MetadataUnsupportedError("signed"), say),
+    "Este archivo está firmado digitalmente y no se puede limpiar sin invalidar la firma. Quita la firma primero.",
+  );
+  assert.equal(
+    describeMetadataError(new MetadataUnsupportedError("too-large"), say),
+    "Este archivo es demasiado grande para limpiarlo de forma segura. Usa uno más pequeño.",
+  );
+  assert.equal(describeMetadataError(new Error("other"), say), null);
 });

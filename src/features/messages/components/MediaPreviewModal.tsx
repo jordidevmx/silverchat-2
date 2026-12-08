@@ -12,9 +12,19 @@ import {
 import { useClipboardImageTarget } from "@/lib/clipboard-paste";
 import { resolveFileType } from "@/lib/file-type";
 import { classifyUploadMediaType } from "@/lib/gif-core";
-import { preflightUploadBatch } from "@/lib/metadata-sanitizer";
+import {
+  describeMetadataError,
+  isAbortError,
+  preflightUploadBatch,
+} from "@/lib/metadata-sanitizer";
 import { useMessageText } from "../i18n";
-import { cleanupUploads, formatGifError, prepareAndUpload } from "../lib/upload";
+import {
+  cleanupUploads,
+  formatGifError,
+  type PreparedUpload,
+  prepareAndUpload,
+  prepareUploadFile,
+} from "../lib/upload";
 import type { SendInput } from "../types";
 import { formatBytes } from "../utils/formatMessageTime";
 
@@ -176,6 +186,33 @@ export function MediaPreviewModal({
     setError("");
     setStage("idle");
     const snapshotIds = itemsRef.current.map((item) => item.id);
+    const preparedById = new Map<string, PreparedUpload>();
+    const prepareController = new AbortController();
+    controllerRef.current = prepareController;
+    try {
+      for (const id of snapshotIds) {
+        const current = itemsRef.current.find((item) => item.id === id);
+        if (!current) continue;
+        setStage("sanitizing");
+        preparedById.set(
+          id,
+          await prepareUploadFile(current.file, prepareController.signal, {
+            onStage: setStage,
+          }),
+        );
+      }
+    } catch (err) {
+      setUploading(false);
+      setSending(false);
+      setStage("idle");
+      if (!isAbortError(err)) {
+        setError(
+          describeMetadataError(err, say) ??
+            say("Upload failed. Please try again.", "La carga falló. Inténtalo de nuevo."),
+        );
+      }
+      return;
+    }
     let captionPending = caption.trim();
 
     try {
@@ -200,6 +237,7 @@ export function MediaPreviewModal({
             {
               bucket: channelMode ? "channel-media" : "chat-media",
               onStage: setStage,
+              prepared: preparedById.get(id),
             },
           );
           if (controller.signal.aborted) {
@@ -225,7 +263,7 @@ export function MediaPreviewModal({
           syncItems((prev) => prev.filter((item) => item.id !== id));
         } catch (err) {
           setUploading(false);
-          if (err instanceof DOMException && err.name === "AbortError") {
+          if (isAbortError(err)) {
             syncItems((prev) =>
               prev.map((item) => (item.id === id ? { ...item, status: "queued" } : item)),
             );
@@ -235,7 +273,8 @@ export function MediaPreviewModal({
             prev.map((item) => (item.id === id ? { ...item, status: "failed" } : item)),
           );
           setError(
-            formatGifError(err, say) ??
+            describeMetadataError(err, say) ??
+              formatGifError(err, say) ??
               say("Upload failed. Please try again.", "La carga falló. Inténtalo de nuevo."),
           );
           return;

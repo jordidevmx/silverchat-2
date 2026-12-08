@@ -152,6 +152,16 @@ function sanitizeOdf(
   if (!files.mimetype || !files["content.xml"]) {
     throw new MetadataSanitizationError("corrupt", format);
   }
+  if (Object.keys(files).some((name) => name.startsWith("META-INF/documentsignatures"))) {
+    throw new MetadataUnsupportedError("signed", format);
+  }
+  const manifestBytes = files["META-INF/manifest.xml"];
+  if (
+    manifestBytes &&
+    /manifest:encryption-data/i.test(new TextDecoder("utf-8").decode(manifestBytes))
+  ) {
+    throw new MetadataUnsupportedError("encrypted", format);
+  }
   delete files["meta.xml"];
   files["meta.xml"] = new TextEncoder().encode(ODF_MINIMAL_META);
 

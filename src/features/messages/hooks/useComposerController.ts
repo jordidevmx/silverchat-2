@@ -8,11 +8,21 @@ import {
   formatClipboardFeedback,
   MAX_CLIPBOARD_IMAGES_DEFAULT,
 } from "@/lib/clipboard-images";
-import { preflightUploadBatch } from "@/lib/metadata-sanitizer";
+import {
+  describeMetadataError,
+  isAbortError,
+  preflightUploadBatch,
+} from "@/lib/metadata-sanitizer";
 import { clampText } from "@/lib/text-length";
 import type { ComposerAttachmentItem } from "../components/ComposerAttachmentTray";
 import { useMessageText } from "../i18n";
-import { cleanupUploads, formatGifError, prepareAndUpload } from "../lib/upload";
+import {
+  cleanupUploads,
+  formatGifError,
+  type PreparedUpload,
+  prepareAndUpload,
+  prepareUploadFile,
+} from "../lib/upload";
 import type { ChatDetails, Member, SendInput } from "../types";
 import { mentionIds, useMentions } from "./useMentions";
 import { useVoiceRecorder } from "./useVoiceRecorder";
@@ -333,6 +343,38 @@ export function useComposerController({
         return;
       }
 
+      const preparedById = new Map<string, PreparedUpload>();
+      try {
+        for (const item of batch) {
+          updateAttachment(item.id, {
+            status: "uploading",
+            progress: 0,
+            stage: "sanitizing",
+            error: undefined,
+          });
+          preparedById.set(
+            item.id,
+            await prepareUploadFile(item.file, new AbortController().signal, {
+              onStage: (stage) => updateAttachment(item.id, { stage }),
+            }),
+          );
+        }
+      } catch (error) {
+        const message =
+          describeMetadataError(error, say) ??
+          say("Upload failed. Please try again.", "La carga falló. Inténtalo de nuevo.");
+        for (const item of batch) {
+          updateAttachment(item.id, {
+            status: "failed",
+            progress: 0,
+            stage: undefined,
+            error: message,
+          });
+        }
+        setError(message);
+        return;
+      }
+
       uploadingAttachmentsRef.current = true;
       setSendingAttachments(true);
       setError("");
@@ -359,6 +401,7 @@ export function useComposerController({
               {
                 bucket: chat.channelMode ? "channel-media" : "chat-media",
                 onStage: (stage) => updateAttachment(id, { stage }),
+                prepared: preparedById.get(id),
               },
             );
 
@@ -416,7 +459,7 @@ export function useComposerController({
 
             setAttachmentsSynced((prev) => prev.filter((item) => item.id !== id));
           } catch (uploadError) {
-            if (uploadError instanceof DOMException && uploadError.name === "AbortError") {
+            if (isAbortError(uploadError)) {
               if (attachmentsRef.current.some((item) => item.id === id)) {
                 updateAttachment(id, {
                   status: "queued",
@@ -432,7 +475,8 @@ export function useComposerController({
                     "Connection lost. Retry when online.",
                     "Se perdió la conexión. Reintenta al conectar.",
                   )
-                : (formatGifError(uploadError, say) ??
+                : (describeMetadataError(uploadError, say) ??
+                  formatGifError(uploadError, say) ??
                   (uploadError instanceof Error && uploadError.message
                     ? uploadError.message
                     : say(

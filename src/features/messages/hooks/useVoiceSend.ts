@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { describeMetadataError, isAbortError } from "@/lib/metadata-sanitizer";
 import { useMessageText } from "../i18n";
 import type { SendInput } from "../types";
 import { useUploadProgress } from "./useUploadProgress";
@@ -44,11 +45,16 @@ export function useVoiceSend({
       });
       recorder.cancel();
       onClose();
-    } catch {
+    } catch (error) {
       if (enqueued) {
         recorder.cancel();
         onClose();
-      } else setError(say("Upload failed. Try again.", "No se pudo subir. Inténtalo de nuevo."));
+      } else if (!isAbortError(error)) {
+        setError(
+          describeMetadataError(error, say) ??
+            say("Upload failed. Try again.", "No se pudo subir. Inténtalo de nuevo."),
+        );
+      }
     } finally {
       setSending(false);
     }

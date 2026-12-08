@@ -44,12 +44,104 @@ function writeU32(bytes: Uint8Array, offset: number, value: number): void {
   view.setUint32(offset, value, false);
 }
 
+const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+const SUBTITLE_HANDLERS = new Set(["sbtl", "subt", "text", "clcp"]);
+
+function asciiBytes(value: string): Uint8Array {
+  return new TextEncoder().encode(value);
+}
+
+function asciiAtBytes(bytes: Uint8Array, offset: number, value: string): boolean {
+  if (offset + value.length > bytes.byteLength) return false;
+  for (let index = 0; index < value.length; index += 1) {
+    if (bytes[offset + index] !== value.charCodeAt(index)) return false;
+  }
+  return true;
+}
+
+function findMp4BoxRange(bytes: Uint8Array, target: string): { start: number; end: number } | null {
+  let offset = 0;
+  while (offset + 8 <= bytes.byteLength) {
+    let headerSize = 8;
+    let size = readU32(bytes, offset);
+    if (size === 0) size = bytes.byteLength - offset;
+    if (size === 1) {
+      if (offset + 16 > bytes.byteLength) return null;
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const large = Number(view.getBigUint64(offset + 8, false));
+      if (!Number.isSafeInteger(large) || large < 16) return null;
+      headerSize = 16;
+      size = large;
+    }
+    if (size < headerSize || offset + size > bytes.byteLength) return null;
+    const type = String.fromCharCode(
+      bytes[offset + 4] ?? 0,
+      bytes[offset + 5] ?? 0,
+      bytes[offset + 6] ?? 0,
+      bytes[offset + 7] ?? 0,
+    );
+    if (type === target) return { start: offset + headerSize, end: offset + size };
+    offset += size;
+  }
+  return null;
+}
+
+/** Clears Mediabunny's muxer identity from the moov metadata without changing box sizes. */
+export function scrubMp4MuxerStrings(bytes: Uint8Array): Uint8Array {
+  const moov = findMp4BoxRange(bytes, "moov");
+  if (!moov) return bytes;
+  const needle = asciiBytes("Mediabunny");
+  for (let index = moov.start; index + needle.byteLength <= moov.end; index += 1) {
+    if (!asciiAtBytes(bytes, index, "Mediabunny")) continue;
+    bytes.set(asciiBytes("SilverChat"), index);
+    let cursor = index + needle.byteLength;
+    while (cursor < moov.end && (bytes[cursor] ?? 0) !== 0 && (bytes[cursor] ?? 0) >= 0x20) {
+      bytes[cursor] = 0x20;
+      cursor += 1;
+    }
+    index = cursor;
+  }
+  return bytes;
+}
+
+export function hasSubtitleTracks(bytes: Uint8Array, format: MediaFormat): boolean {
+  if (format === "mp4" || format === "mov" || format === "mpeg-ts") {
+    for (let index = 0; index + 16 <= bytes.byteLength; index += 1) {
+      if (!asciiAtBytes(bytes, index, "hdlr")) continue;
+      const handler = String.fromCharCode(
+        bytes[index + 12] ?? 0,
+        bytes[index + 13] ?? 0,
+        bytes[index + 14] ?? 0,
+        bytes[index + 15] ?? 0,
+      );
+      if (SUBTITLE_HANDLERS.has(handler)) return true;
+    }
+  }
+  if (format === "webm" || format === "mkv") {
+    for (let index = 0; index + 3 <= bytes.byteLength; index += 1) {
+      if (bytes[index] === 0x83 && bytes[index + 1] === 0x81 && bytes[index + 2] === 0x11) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+async function readScanWindows(file: Blob): Promise<Uint8Array[]> {
+  const windowSize = 2 * 1024 * 1024;
+  const first = new Uint8Array(await file.slice(0, Math.min(windowSize, file.size)).arrayBuffer());
+  if (file.size <= windowSize) return [first];
+  const last = new Uint8Array(await file.slice(file.size - windowSize).arrayBuffer());
+  return [first, last];
+}
+
 const MP4_CONTAINERS = new Set(["moov", "trak", "mdia"]);
 const MP4_TIME_BOXES = new Set(["mvhd", "tkhd", "mdhd"]);
 
 function patchMp4Times(bytes: Uint8Array, start: number, end: number): void {
   let offset = start;
   while (offset + 8 <= end) {
+    let headerSize = 8;
     let size = readU32(bytes, offset);
     if (size === 0) size = end - offset;
     if (size < 8) return;
@@ -58,6 +150,7 @@ function patchMp4Times(bytes: Uint8Array, start: number, end: number): void {
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       const large = Number(view.getBigUint64(offset + 8, false));
       if (!Number.isSafeInteger(large) || large < 16) return;
+      headerSize = 16;
       size = large;
     }
     if (offset + size > end) return;
@@ -67,7 +160,7 @@ function patchMp4Times(bytes: Uint8Array, start: number, end: number): void {
       bytes[offset + 6] ?? 0,
       bytes[offset + 7] ?? 0,
     );
-    const payload = offset + (size === 1 ? 16 : 8);
+    const payload = offset + headerSize;
     if (MP4_TIME_BOXES.has(type)) {
       const version = bytes[payload] ?? 0;
       if (version === 1) {
@@ -158,6 +251,13 @@ function zeroElement(bytes: Uint8Array, element: EbmlElement): void {
   }
 }
 
+function overwriteElementValue(bytes: Uint8Array, element: EbmlElement, value: string): void {
+  const data = asciiBytes(value);
+  for (let index = element.dataStart; index < element.dataEnd; index += 1) {
+    bytes[index] = data[index - element.dataStart] ?? 0x20;
+  }
+}
+
 export function stripWebmMetadata(bytes: Uint8Array): Uint8Array {
   const output = new Uint8Array(bytes);
   const segment = findElement(output, 0, output.byteLength, [0x18, 0x53, 0x80, 0x67]);
@@ -166,6 +266,10 @@ export function stripWebmMetadata(bytes: Uint8Array): Uint8Array {
   if (!info) return output;
   const date = findElement(output, info.dataStart, info.dataEnd, [0x44, 0x61]);
   if (date) zeroElement(output, date);
+  const muxingApp = findElement(output, info.dataStart, info.dataEnd, [0x4d, 0x80]);
+  if (muxingApp) overwriteElementValue(output, muxingApp, "SilverChat");
+  const writingApp = findElement(output, info.dataStart, info.dataEnd, [0x57, 0x41]);
+  if (writingApp) overwriteElementValue(output, writingApp, "SilverChat");
   return output;
 }
 
@@ -237,7 +341,7 @@ async function collectTracks(
 }
 
 function outputFile(
-  buffer: ArrayBuffer,
+  bytes: Uint8Array,
   source: File,
   kind: "video" | "audio",
   format: OutputFormat,
@@ -254,7 +358,7 @@ function outputFile(
     }
   }
   const base = source.name.replace(/\.[^.]+$/, "").trim() || "media";
-  const file = new File([new Uint8Array(buffer)], `${base}${extension}`, { type: mime });
+  const file = new File([bytes.buffer as ArrayBuffer], `${base}${extension}`, { type: mime });
   return { file, mime };
 }
 
@@ -263,11 +367,19 @@ export async function sanitizeMediaFile(
   options: SanitizeOptions = {},
 ): Promise<SanitizedFile> {
   checkAbort(options.signal);
-  const mediabunny = await import("mediabunny");
+  if (file.size > MAX_MEDIA_BYTES) {
+    throw new MetadataUnsupportedError("too-large");
+  }
   const format = await detectUploadFormat(file);
   if (!isMediaFormat(format)) {
     throw new MetadataUnsupportedError("unsupported-format", format);
   }
+  for (const chunk of await readScanWindows(file)) {
+    if (hasSubtitleTracks(chunk, format)) {
+      throw new MetadataUnsupportedError("subtitles", format);
+    }
+  }
+  const mediabunny = await import("mediabunny");
 
   const input = new mediabunny.Input({
     source: new mediabunny.BlobSource(file),
@@ -337,20 +449,14 @@ export async function sanitizeMediaFile(
       const cleaned =
         candidate instanceof mediabunny.Mp4OutputFormat ||
         candidate instanceof mediabunny.MovOutputFormat
-          ? zeroMp4Times(bytes)
+          ? scrubMp4MuxerStrings(zeroMp4Times(bytes))
           : candidate instanceof mediabunny.WebMOutputFormat ||
               candidate instanceof mediabunny.MkvOutputFormat
             ? stripWebmMetadata(bytes)
             : bytes;
       const durationSeconds = await input.computeDuration().catch(() => undefined);
       checkAbort(options.signal);
-      const { file: sanitized } = outputFile(
-        cleaned.buffer as ArrayBuffer,
-        file,
-        kind,
-        candidate,
-        mediabunny,
-      );
+      const { file: sanitized } = outputFile(cleaned, file, kind, candidate, mediabunny);
       return {
         file: sanitized,
         format,

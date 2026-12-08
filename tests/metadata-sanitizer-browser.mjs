@@ -2,7 +2,7 @@
 // Requires ffmpeg on PATH (already required by tests/novedades-browser.mjs).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { launchBrowser } from "./lib/browser.mjs";
@@ -119,6 +119,62 @@ try {
     "artist=SecretArtist",
   ]);
 
+  const srtPath = join(directory, "subs.srt");
+  writeFileSync(srtPath, "1\n00:00:00,000 --> 00:00:00,900\nHello\n");
+  fixtures.mp4Subs = encodeFixture("fixture-subs.mp4", [
+    "-f",
+    "lavfi",
+    "-i",
+    "color=c=red:s=320x240:d=1",
+    "-f",
+    "lavfi",
+    "-i",
+    "sine=frequency=440:duration=1",
+    "-i",
+    srtPath,
+    "-map",
+    "0:v",
+    "-map",
+    "1:a",
+    "-map",
+    "2:s",
+    "-c:v",
+    "libx264",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-c:s",
+    "mov_text",
+    "-movflags",
+    "+faststart",
+  ]);
+  fixtures.webmSubs = encodeFixture("fixture-subs.webm", [
+    "-f",
+    "lavfi",
+    "-i",
+    "color=c=blue:s=320x240:d=1",
+    "-f",
+    "lavfi",
+    "-i",
+    "sine=frequency=440:duration=1",
+    "-i",
+    srtPath,
+    "-map",
+    "0:v",
+    "-map",
+    "1:a",
+    "-map",
+    "2:s",
+    "-c:v",
+    "libvpx",
+    "-deadline",
+    "realtime",
+    "-c:a",
+    "libopus",
+    "-c:s",
+    "webvtt",
+  ]);
   fixtures.png = encodeFixture("fixture.png", [
     "-f",
     "lavfi",
@@ -192,6 +248,7 @@ try {
             make: text.includes("SecretCam"),
             model: text.includes("TestPhone"),
             location: text.includes("+37.7749"),
+            mediabunny: text.includes("Mediabunny"),
           },
           header: [...bytes.subarray(0, 12)],
           meta: result.kind === "video" ? await describeVideo(result.file) : null,
@@ -223,6 +280,22 @@ try {
         signed = `${error?.name}:${error?.code}`;
       }
       output.pdfSigned = signed;
+
+      let mp4Subs = "";
+      try {
+        await module.sanitizeMediaFile(toFile(payload.mp4Subs));
+      } catch (error) {
+        mp4Subs = `${error?.name}:${error?.code}`;
+      }
+      output.mp4Subs = mp4Subs;
+
+      let webmSubs = "";
+      try {
+        await module.sanitizeMediaFile(toFile(payload.webmSubs));
+      } catch (error) {
+        webmSubs = `${error?.name}:${error?.code}`;
+      }
+      output.webmSubs = webmSubs;
 
       const uploadModule = await import("/src/features/messages/lib/upload.ts");
       const preparedMp4 = await uploadModule.prepareUploadFile(
@@ -301,7 +374,14 @@ try {
     assert.ok(results.mp4.name.endsWith(".mp4"));
     assert.deepEqual(
       results.mp4.flags,
-      { title: false, artist: false, make: false, model: false, location: false },
+      {
+        title: false,
+        artist: false,
+        make: false,
+        model: false,
+        location: false,
+        mediabunny: false,
+      },
       "MP4 descriptive/GPS tags must be removed",
     );
     assert.equal(results.mp4.meta?.width, 320);
@@ -319,8 +399,12 @@ try {
     assert.ok(results.webm.name.endsWith(".webm"));
     assert.equal(results.webm.flags.title, false);
     assert.equal(results.webm.flags.artist, false);
+    assert.equal(results.webm.flags.mediabunny, false);
     assert.equal(results.webm.meta?.width, 320);
     assert.equal(results.webm.meta?.height, 240);
+
+    assert.equal(results.mp4Subs, "MetadataUnsupportedError:subtitles");
+    assert.equal(results.webmSubs, "MetadataUnsupportedError:subtitles");
 
     assert.equal(results.pdf.kind, "document");
     assert.equal(results.pdf.mime, "application/pdf");
