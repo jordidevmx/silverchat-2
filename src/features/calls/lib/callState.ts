@@ -27,83 +27,12 @@ export function decideIncomingCall(
   return { kind: "ring", expiresInMs: verdict.expires_in_ms };
 }
 
-/** Busy auto-reject (L12): immediately missed, never shown. */
-export function busyRejectPatch(now: Date = new Date()): CallPatch {
-  return { status: "missed", decline_reason: "busy", ended_at: now.toISOString() };
-}
-
-/** Conditional-write precondition (AUD-003). Every lifecycle write is a
- * conditional UPDATE filtered on the row status the action expects, so
- * concurrent clients (peer, other device, cron) cannot overwrite each
- * other: a zero-row update means the row already moved on and the loser
- * must unwind locally instead of forcing its own transition. Any
- * pre-connected termination only applies to a still-ringing row; "ended"
- * only applies to an answered row. */
-export function preconditionFor(patch: CallPatch): CallStatus {
-  return patch.status === "ended" ? "answered" : "ringing";
-}
-
-/** Lost-race reconciliation (Guardian round 2, AUD-003). A user whose
- * "end this call" intent lost a conditional race against a concurrent
- * terminal write must honor the actual winning state: if the winner
- * answered, the hangup-intent client closes the call with an honest
- * ended/hangup patch (duration measured from the winner's answered_at);
- * any other winning status is already terminal and needs no write. */
-export function reconcileRacingPatch(
-  winnerStatus: CallStatus,
-  answeredAt: string | null,
-  now: Date = new Date(),
-): CallPatch | null {
-  if (winnerStatus !== "answered") return null;
-  const duration = answeredAt
-    ? Math.max(0, Math.floor((now.getTime() - new Date(answeredAt).getTime()) / 1000))
-    : 0;
-  return {
-    status: "ended",
-    ended_reason: "hangup",
-    ended_at: now.toISOString(),
-    duration_seconds: duration,
-  };
-}
-
 /** The phases in which this client still owns a mutable call row. When the
  * phase is idle or ending, a concurrent hangup/decline (including the
  * simultaneous-cancel race) already resolved the call and no patch must be
  * written — the second writer stays a no-op. */
 export function canFinishLocally(phase: CallPhase): boolean {
   return phase === "incoming-ringing" || phase === "outgoing-ringing" || phase === "answered";
-}
-
-/** DB patch for the local user leaving the call (9.4). Returns null when
- * there is nothing left to write. Room disconnect happens before this patch
- * is applied so no orphaned media stream outlives the row update. */
-export function hangupPatch(
-  phase: CallPhase,
-  answeredAt: string | null,
-  reason: "hangup" | "peer_hangup" | "network_lost" | "timeout" = "hangup",
-  now: Date = new Date(),
-): CallPatch | null {
-  switch (phase) {
-    case "outgoing-ringing":
-      // I hung up before the peer answered.
-      return { status: "canceled", decline_reason: "canceled", ended_at: now.toISOString() };
-    case "incoming-ringing":
-      // Declining before answering.
-      return { status: "declined", decline_reason: "declined", ended_at: now.toISOString() };
-    case "answered": {
-      const duration = answeredAt
-        ? Math.max(0, Math.floor((now.getTime() - new Date(answeredAt).getTime()) / 1000))
-        : 0;
-      return {
-        status: "ended",
-        ended_reason: reason,
-        ended_at: now.toISOString(),
-        duration_seconds: duration,
-      };
-    }
-    default:
-      return null;
-  }
 }
 
 export type RingTimeoutOutcome =
@@ -201,7 +130,13 @@ export interface CallLogEntry {
   endedReason: string | null;
   isOutgoing: boolean;
   canCallBack?: boolean;
-  other: CallParticipant;
+  other?: CallParticipant;
+  /** Group entries render the chat instead of a single peer. */
+  chatType?: "direct" | "group" | "self";
+  chatName?: string | null;
+  chatAvatar?: string | null;
+  /** Distinct people who ever joined. */
+  participantCount?: number;
 }
 
 /** Log entry direction/state (6.3): which arrow to draw and how to label it. */

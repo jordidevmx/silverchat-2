@@ -10,6 +10,7 @@ import {
 } from "@/lib/message-cache";
 import { supabase } from "@/lib/supabase";
 import { isChatCallable } from "../lib/callEligibility";
+import { fetchEverJoinedCounts } from "../lib/callParticipantsQuery";
 import type { CallLogEntry } from "../lib/callState";
 import type { CallParticipant, CallStatus, CallType } from "../types";
 
@@ -27,7 +28,14 @@ interface CallsQueryRow {
   decline_reason: string | null;
   ended_reason: string | null;
   initiator_id: string | null;
-  chat: { id: string; type: string; status?: string | null; direct_pair_key: string | null };
+  chat: {
+    id: string;
+    type: string;
+    status?: string | null;
+    direct_pair_key: string | null;
+    name: string | null;
+    avatar_url: string | null;
+  };
 }
 
 interface MembershipRow {
@@ -56,7 +64,7 @@ async function fetchCalls(userId: string): Promise<CallLogEntry[]> {
     .select(
       `id, chat_id, type, status, started_at, answered_at, ended_at,
        duration_seconds, decline_reason, ended_reason, initiator_id,
-       chat:chats!calls_chat_id_fkey(id, type, status, direct_pair_key)`,
+       chat:chats!calls_chat_id_fkey(id, type, status, direct_pair_key, name, avatar_url)`,
     )
     .in("chat_id", chatIds)
     .order("started_at", { ascending: false })
@@ -65,7 +73,10 @@ async function fetchCalls(userId: string): Promise<CallLogEntry[]> {
   const rows = callsRes.data;
 
   const calls = (rows ?? []) as unknown as CallsQueryRow[];
-  const directCalls = calls.filter((call) => call.chat.type === "direct");
+  const callsWithPeer = calls.filter(
+    (call) => call.chat.type === "direct" || call.chat.type === "group",
+  );
+  const directCalls = callsWithPeer.filter((call) => call.chat.type === "direct");
   const otherIds = [
     ...new Set(
       directCalls.map(
@@ -106,11 +117,18 @@ async function fetchCalls(userId: string): Promise<CallLogEntry[]> {
     };
   };
 
-  return directCalls.map((call) => {
+  // Distinct ever-joined counts for group calls (joined + left rows).
+  const groupCallIds = callsWithPeer
+    .filter((call) => call.chat.type === "group")
+    .map((call) => call.id);
+  const joinedByCall = await fetchEverJoinedCounts(groupCallIds);
+
+  return callsWithPeer.map((call) => {
     const otherId =
       call.chat.direct_pair_key?.split("::").find((id) => id !== userId) ?? call.initiator_id;
     const other = (profiles ?? []).find((profile) => profile.id === otherId);
     const isBlocked = Boolean(otherId && blockedIds.has(otherId));
+    const isGroup = call.chat.type === "group";
     return {
       id: call.id,
       chatId: call.chat_id,
@@ -129,6 +147,10 @@ async function fetchCalls(userId: string): Promise<CallLogEntry[]> {
         isBlocked,
       }),
       other: toParticipant(other, otherId),
+      chatType: call.chat.type as "direct" | "group",
+      chatName: call.chat.name,
+      chatAvatar: call.chat.avatar_url,
+      participantCount: isGroup ? (joinedByCall.get(call.id) ?? 1) : undefined,
     };
   });
 }

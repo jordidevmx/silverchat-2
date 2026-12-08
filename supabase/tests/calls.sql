@@ -97,9 +97,11 @@ SELECT pg_temp.assert_true(
 SELECT pg_temp.assert_true(
   EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_calls_active_chat'),
   'per-chat active-call unique index present');
+-- Superseded by the participant rule (20261208000000): a member who started a
+-- call and left it must be free to start or join another while it continues.
 SELECT pg_temp.assert_true(
-  EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_calls_active_initiator'),
-  'per-initiator active-call unique index present');
+  NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_calls_active_initiator'),
+  'per-initiator active-call index dropped in favour of call_participants');
 
 -- ─── AUD-004: effective privileges (G3 probe on a migrated database) ───────
 -- Migration section 2c revokes INSERT from authenticated. PostgreSQL revokes
@@ -245,9 +247,15 @@ SELECT id AS active_a111_call FROM public.calls
 SELECT set_config('request.jwt.claims','{"sub":"e3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal1"}',true);
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.rejects($q$SELECT public.start_call('a1111111-1111-4111-8111-111111111111','voice')$q$,'Not a member');
-SELECT pg_temp.rejects($q$SELECT public.start_call('a2222222-2222-4222-8222-222222222222','voice')$q$,'only supported in direct chats');
+-- Groups are supported since the participant model. Carol's group only has
+-- Alice as the other member and Alice is in the active a111 call, so the
+-- group has nobody to ring (the unsupported-chat boundary lives in
+-- group_calls.sql with a community_chat fixture).
+SELECT pg_temp.rejects($q$SELECT public.start_call('a2222222-2222-4222-8222-222222222222','voice')$q$,'No one in this group is available to call');
 -- Non-member cannot promote an active call to video using the real call id.
-SELECT pg_temp.rejects(format('SELECT public.mark_call_video(%L)', :'active_a111_call'), 'Not a member');
+-- mark_call_video resolves the participant row first, so an outsider is
+-- rejected as "not in this call" rather than leaking chat membership.
+SELECT pg_temp.rejects(format('SELECT public.mark_call_video(%L)', :'active_a111_call'), 'Not in this call');
 RESET ROLE;
 SELECT pg_temp.assert_true(
   has_function_privilege('authenticated','public.mark_call_video(uuid)','EXECUTE'),
@@ -492,8 +500,12 @@ SELECT pg_temp.assert_true(
   'A non-member gets no verdict row (RLS still applies)');
 RESET ROLE;
 
--- Backdate past the 15s window as the owner (clients cannot move started_at).
+-- Backdate past the 15s window as the owner (clients cannot move either
+-- timestamp). The verdict now reads the participant's invited_at, so the
+-- ringing row must age with the call row.
 UPDATE public.calls SET started_at = now() - interval '16 seconds' WHERE id=:'verdict_call';
+UPDATE public.call_participants SET invited_at = now() - interval '16 seconds'
+ WHERE call_id=:'verdict_call' AND state='ringing';
 SELECT set_config('request.jwt.claims','{"sub":"e2222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal1"}',true);
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.assert_true(

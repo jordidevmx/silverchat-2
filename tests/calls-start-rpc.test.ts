@@ -37,6 +37,33 @@ const client = createClient("http://localhost:54321", "test-anon-key", {
   global: { fetch: stubFetch as unknown as typeof fetch },
 });
 
+test("start_call forwards p_user_ids for a group selection", async () => {
+  const mod = await import("../src/features/calls/lib/callRpc.ts");
+  await mod.invokeStartCall(client, {
+    p_chat_id: "11111111-1111-4111-8111-111111111111",
+    p_type: "voice",
+    p_user_ids: ["22222222-2222-4222-8222-222222222222"],
+  });
+  const request = captured.at(-1);
+  assert.match(request?.body ?? "", /"p_user_ids":\["22222222-2222-4222-8222-222222222222"\]/);
+});
+
+test("join_call is a receiver-bound RPC request", async () => {
+  const mod = await import("../src/features/calls/lib/callRpc.ts");
+  await mod.invokeJoinCall(client, "33333333-3333-4333-8333-333333333333");
+  const request = captured.at(-1);
+  assert.match(request?.url ?? "", /\/rest\/v1\/rpc\/join_call/);
+  assert.match(request?.body ?? "", /"p_call_id":"33333333-3333-4333-8333-333333333333"/);
+});
+
+test("decline_call carries the reason", async () => {
+  const mod = await import("../src/features/calls/lib/callRpc.ts");
+  await mod.invokeDeclineCall(client, "33333333-3333-4333-8333-333333333333", "busy");
+  const request = captured.at(-1);
+  assert.match(request?.url ?? "", /\/rest\/v1\/rpc\/decline_call/);
+  assert.match(request?.body ?? "", /"p_reason":"busy"/);
+});
+
 test("start_call is invoked with the client receiver and issues the RPC request", async () => {
   const mod = await import("../src/features/calls/lib/startCallRpc.ts");
   // Before the fix under audit this line detached the receiver and threw:

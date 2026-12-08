@@ -3,8 +3,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-provider";
 import { supabase } from "@/lib/supabase";
+import { fetchActiveCallInChat, joinActiveGroupCall } from "../lib/activeGroupCall";
 import { requestCallPermissions } from "../lib/callActions";
 import { canStartCallInPhase } from "../lib/callPresentation";
+import { GROUP_RING_ALL_LIMIT } from "../lib/groupCall";
 import { invokeStartCall } from "../lib/startCallRpc";
 import { enterOutgoingCall, useCallStore } from "../stores/callStore";
 import type { CallParticipant, CallType } from "../types";
@@ -12,8 +14,11 @@ import type { CallParticipant, CallType } from "../types";
 /** Typed start failure so the UI can pick the right toast. Parameter
  * properties are avoided (erasableSyntaxOnly tsconfig). */
 export class CallStartError extends Error {
-  kind: "permission" | "busy" | "error";
-  constructor(kind: "permission" | "busy" | "error", cause?: unknown) {
+  kind: "permission" | "busy" | "error" | "selection-required" | "unavailable";
+  constructor(
+    kind: "permission" | "busy" | "error" | "selection-required" | "unavailable",
+    cause?: unknown,
+  ) {
     super(kind);
     this.kind = kind;
     this.cause = cause;
@@ -35,6 +40,8 @@ function isBusyError(message: string): boolean {
 interface StartCallInput {
   chatId: string;
   type: CallType;
+  /** Group calls above 20 members pass the selected invitees. */
+  memberIds?: string[];
 }
 
 async function resolveParticipant(chatId: string, userId: string): Promise<CallParticipant> {
@@ -67,15 +74,68 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
   if (!canStartCallInPhase(useCallStore.getState().phase)) {
     throw new CallStartError("busy");
   }
+  // Resolve the chat first: a large group cannot ring everyone, and the
+  // server would reject the call without an explicit selection.
+  const { data: chatRow } = await supabase
+    .from("chats")
+    .select("type, name, avatar_url, direct_pair_key")
+    .eq("id", input.chatId)
+    .single();
+
+  if (chatRow?.type === "group") {
+    // A group can only have one active call. Pressing the call button while it
+    // runs means "join", not "start another": the old flow created a doomed
+    // second call instead of letting a member who left come back.
+    const active = await fetchActiveCallInChat(input.chatId);
+    if (active) {
+      const granted = await requestCallPermissions(false);
+      if (granted !== "ok") throw new CallStartError(granted);
+      const joined = await joinActiveGroupCall(active.id);
+      if (!joined.ok) throw new CallStartError(joined.full ? "busy" : "error");
+      useCallStore.setState({
+        phase: "answered",
+        selfId: userId,
+        answeredAt: new Date().toISOString(),
+        isCameraEnabled: false,
+        isMicEnabled: true,
+        call: {
+          id: active.id,
+          chatId: input.chatId,
+          type: active.type,
+          scope: "group",
+          title: chatRow.name ?? "",
+          avatarUrl: chatRow.avatar_url ?? null,
+          roomName: "",
+          initiatorId: null,
+        },
+      });
+      return;
+    }
+
+    if (!input.memberIds?.length) {
+      const { count } = await supabase
+        .from("chat_members")
+        .select("user_id", { count: "exact", head: true })
+        .eq("chat_id", input.chatId);
+      if ((count ?? 0) > GROUP_RING_ALL_LIMIT) throw new CallStartError("selection-required");
+    }
+  }
+
   const granted = await requestCallPermissions(input.type === "video");
   if (granted !== "ok") throw new CallStartError(granted);
 
   const { data: callId, error } = await invokeStartCall(supabase, {
     p_chat_id: input.chatId,
     p_type: input.type,
+    p_user_ids: input.memberIds ?? null,
   });
   if (error) {
-    throw new CallStartError(isBusyError(error.message) ? "busy" : "error", error);
+    const kind = /available to call/i.test(error.message)
+      ? "unavailable"
+      : isBusyError(error.message)
+        ? "busy"
+        : "error";
+    throw new CallStartError(kind, error);
   }
 
   const { data: call, error: callError } = await supabase
@@ -86,6 +146,8 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
   if (callError || !call) throw new CallStartError("error", callError);
 
   const other = await resolveParticipant(call.chat_id, userId);
+  const scope = (chatRow?.type ?? "direct") as "direct" | "group" | "self";
+  const title = scope === "group" ? (chatRow?.name ?? "") : (other.display_name ?? "");
   if (call.decline_reason === "busy") {
     if (useCallStore.getState().phase === "idle") useCallStore.setState({ busyPeer: other });
     return;
@@ -95,10 +157,14 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
       id: call.id,
       chatId: call.chat_id,
       type: call.type,
+      scope,
+      title,
+      avatarUrl: chatRow?.avatar_url ?? null,
       roomName: call.livekit_room_name,
       initiatorId: call.initiator_id,
     },
     other,
+    userId,
   );
 }
 

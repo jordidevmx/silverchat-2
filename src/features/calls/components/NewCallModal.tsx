@@ -78,7 +78,7 @@ export function NewCallModal({ onClose }: { onClose: () => void }) {
                   type="button"
                   aria-label={`${say("Start voice call")} ${chat.displayName}`}
                   disabled={isPending}
-                  onClick={() => startCall(chat.id, onClose)}
+                  onClick={() => startCall(chat.id, { onSuccess: onClose })}
                   className="grid size-9 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
                 >
                   <Phone size={16} />

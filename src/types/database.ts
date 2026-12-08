@@ -25,6 +25,55 @@ export type Database = {
         };
         Relationships: [];
       };
+      call_participants: {
+        Row: {
+          call_id: string;
+          decline_reason: string | null;
+          invited_at: string;
+          joined_at: string | null;
+          last_seen_at: string;
+          left_at: string | null;
+          state: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          call_id: string;
+          decline_reason?: string | null;
+          invited_at?: string;
+          joined_at?: string | null;
+          last_seen_at?: string;
+          left_at?: string | null;
+          state: string;
+          user_id: string;
+        };
+        Update: {
+          call_id?: string;
+          decline_reason?: string | null;
+          invited_at?: string;
+          joined_at?: string | null;
+          last_seen_at?: string;
+          left_at?: string | null;
+          state?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "call_participants_call_id_fkey";
+            columns: ["call_id"];
+            isOneToOne: false;
+            referencedRelation: "calls";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "call_participants_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       calls: {
         Row: {
           answered_at: string | null;
@@ -1694,12 +1743,23 @@ export type Database = {
     };
     Functions: {
       accept_chat_request: { Args: { p_request_id: string }; Returns: undefined };
+      active_call_in_chat: {
+        Args: { p_chat_id: string };
+        Returns: {
+          id: string;
+          joined_count: number;
+          status: Database["public"]["Enums"]["call_status"];
+          type: Database["public"]["Enums"]["call_type"];
+        }[];
+      };
       add_chat_member: { Args: { p_chat_id: string; p_user_id: string }; Returns: undefined };
       add_chat_members: { Args: { p_chat_id: string; p_user_ids: string[] }; Returns: number };
       answerable_incoming_calls: {
         Args: { p_call_id?: string };
         Returns: {
           chat_id: string;
+          chat_name: string;
+          chat_type: Database["public"]["Enums"]["chat_type"];
           expires_in_ms: number;
           id: string;
           initiator_id: string;
@@ -1752,6 +1812,7 @@ export type Database = {
         Returns: boolean;
       };
       cancel_account_deletion: { Args: Record<PropertyKey, never>; Returns: undefined };
+      cleanup_ghost_call_participants: { Args: Record<PropertyKey, never>; Returns: undefined };
       clear_chat_for_me: { Args: { p_chat_id: string }; Returns: number };
       community_role_rank: { Args: { p_community_id: string; p_user_id: string }; Returns: number };
       compute_message_preview: {
@@ -1811,6 +1872,7 @@ export type Database = {
         };
         Returns: string;
       };
+      decline_call: { Args: { p_call_id: string; p_reason?: string }; Returns: undefined };
       delete_channel: { Args: { p_channel_id: string }; Returns: undefined };
       delete_channel_post: { Args: { p_message_id: string }; Returns: undefined };
       delete_chat_message_for_me: { Args: { p_message_id: string }; Returns: undefined };
@@ -1835,6 +1897,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      expire_stale_ringing_calls: { Args: Record<PropertyKey, never>; Returns: undefined };
       extract_call_event_id: { Args: { p_content: string }; Returns: string };
       follow_channel: {
         Args: { p_channel_id: string; p_invitation_id?: string };
@@ -1931,6 +1994,7 @@ export type Database = {
         }[];
       };
       has_read_receipts_enabled: { Args: { p_user_id: string }; Returns: boolean };
+      heartbeat_call: { Args: { p_call_id: string }; Returns: undefined };
       is_blocked: { Args: { p_blocked: string; p_blocker: string }; Returns: boolean };
       is_blocked_either_way: { Args: { p_user_a: string; p_user_b: string }; Returns: boolean };
       is_channel_follower: { Args: { p_channel_id: string; p_user_id: string }; Returns: boolean };
@@ -1955,10 +2019,12 @@ export type Database = {
         Args: { p_message_id: string; p_user_id: string };
         Returns: boolean;
       };
+      join_call: { Args: { p_call_id: string }; Returns: undefined };
       join_community:
         | { Args: { p_community_id: string }; Returns: undefined }
         | { Args: { p_community_id: string; p_user_id: string }; Returns: undefined };
       join_group_via_invite: { Args: { p_token: string }; Returns: string };
+      leave_call: { Args: { p_call_id: string; p_reason?: string }; Returns: undefined };
       leave_community: { Args: { p_community_id: string }; Returns: undefined };
       mark_call_video: { Args: { p_call_id: string }; Returns: undefined };
       mark_chat_as_read: { Args: { p_chat_id: string }; Returns: undefined };
@@ -2068,6 +2134,7 @@ export type Database = {
         };
       };
       reject_chat_request: { Args: { p_request_id: string }; Returns: undefined };
+      release_terminal_call_rows: { Args: { p_user_ids: string[] }; Returns: undefined };
       remove_channel_admin: {
         Args: { p_channel_id: string; p_user_id: string };
         Returns: undefined;
@@ -2115,10 +2182,19 @@ export type Database = {
         };
         Returns: undefined;
       };
-      start_call: {
-        Args: { p_chat_id: string; p_type: Database["public"]["Enums"]["call_type"] };
-        Returns: string;
-      };
+      start_call:
+        | {
+            Args: { p_chat_id: string; p_type: Database["public"]["Enums"]["call_type"] };
+            Returns: string;
+          }
+        | {
+            Args: {
+              p_chat_id: string;
+              p_type: Database["public"]["Enums"]["call_type"];
+              p_user_ids: string[];
+            };
+            Returns: string;
+          };
       transfer_channel_ownership: {
         Args: { p_channel_id: string; p_new_owner_id: string };
         Returns: undefined;

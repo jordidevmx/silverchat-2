@@ -2,6 +2,7 @@ import { Maximize2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCallText } from "../i18n";
+import { primaryRemoteVideo } from "../lib/callSelectors";
 import {
   clampFloatingPosition,
   type FloatingMoveDirection,
@@ -13,6 +14,7 @@ import {
   parseSafeAreaInsets,
   type SafeAreaInsets,
 } from "../lib/floatingWindowGeometry";
+import { orderedMembers } from "../lib/groupCall";
 import { closeFloatingCallWindow, maximizeActiveCall, useCallStore } from "../stores/callStore";
 import { CallAvatar } from "./CallAvatar";
 import { CallVideo } from "./CallVideo";
@@ -74,10 +76,14 @@ export function FloatingCallWindow() {
   const say = useCallText();
   const call = useCallStore((state) => state.call);
   const other = useCallStore((state) => state.other);
-  const remoteVideoTrack = useCallStore((state) => state.remoteVideoTrack);
+  const participants = useCallStore((state) => state.participants);
+  const selfId = useCallStore((state) => state.selfId);
+  const remoteVideoTrack = useCallStore((state) => primaryRemoteVideo(state));
   const localVideoTrack = useCallStore((state) => state.localVideoTrack);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
-  const remoteAudioLevel = useCallStore((state) => state.remoteAudioLevel);
+  const remoteAudioLevel = orderedMembers(participants)
+    .filter((member) => member.id !== selfId)
+    .reduce((max, member) => Math.max(max, member.audioLevel), 0);
 
   const [viewport, setViewport] = useState(readViewport);
   const [insets, setInsets] = useState<SafeAreaInsets>(ZERO_INSETS);
@@ -185,8 +191,12 @@ export function FloatingCallWindow() {
     };
   }, [clearCollapseTimer, expanded]);
 
-  if (!call || !other) return null;
-  const name = other.display_name?.trim() || say("Unavailable contact");
+  if (!call) return null;
+  const peer = other ?? { id: call.initiatorId ?? "peer" };
+  const name =
+    call.scope === "group"
+      ? call.title || say("Group call")
+      : other?.display_name?.trim() || say("Unavailable contact");
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -333,7 +343,7 @@ export function FloatingCallWindow() {
         ) : (
           <div className="call-floating-avatar-fallback">
             <CallAvatar
-              participant={other}
+              participant={peer}
               size={56}
               mode="waveform"
               audioLevel={remoteAudioLevel}

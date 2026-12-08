@@ -34,8 +34,9 @@ export function CallsPage() {
     if (query) {
       entries = entries.filter(
         (entry) =>
-          (entry.other.display_name ?? "").toLowerCase().includes(query) ||
-          (entry.other.username ?? "").toLowerCase().includes(query),
+          (entry.other?.display_name ?? "").toLowerCase().includes(query) ||
+          (entry.other?.username ?? "").toLowerCase().includes(query) ||
+          (entry.chatName ?? "").toLowerCase().includes(query),
       );
     }
     return entries;

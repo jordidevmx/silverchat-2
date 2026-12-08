@@ -1,14 +1,20 @@
 import { Minimize2 } from "lucide-react";
 import { useRef, useState } from "react";
-
+import { useI18n } from "@/app/providers/i18n-provider";
+import { useAuth } from "@/lib/auth-provider";
 import { useActiveCallControls } from "../hooks/useActiveCallControls";
 import { useCallTimer } from "../hooks/useCallTimer";
 import { useCallText } from "../i18n";
 import { formatDuration } from "../lib/callFormatter";
+import { buildGroupTiles, type CallTile } from "../lib/callTiles";
+import { formatParticipantCount } from "../lib/participantCount";
 import { minimizeActiveCall, useCallStore } from "../stores/callStore";
 import { CallAvatar } from "./CallAvatar";
 import { CallControls } from "./CallControls";
+import { CallFocusView } from "./CallFocusView";
+import { CallMediaGrid } from "./CallMediaGrid";
 import { CallModalShell } from "./CallModalShell";
+import { CallRemoteAudio } from "./CallRemoteAudio";
 import { CallVideo } from "./CallVideo";
 
 /** Desktop-draggable self-view PiP (12.2): pointer-drag inside the call modal. */
@@ -53,26 +59,55 @@ function DraggablePiP({ children }: { children: React.ReactNode }) {
 
 export function ActiveCallModal() {
   const say = useCallText();
+  const { language } = useI18n();
+  const { profile } = useAuth();
   const call = useCallStore((state) => state.call);
   const other = useCallStore((state) => state.other);
+  const participants = useCallStore((state) => state.participants);
+  const selfId = useCallStore((state) => state.selfId);
   const answeredAt = useCallStore((state) => state.answeredAt);
-  const remoteVideoTrack = useCallStore((state) => state.remoteVideoTrack);
   const localVideoTrack = useCallStore((state) => state.localVideoTrack);
   const isMicEnabled = useCallStore((state) => state.isMicEnabled);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
   const isSpeakerOn = useCallStore((state) => state.isSpeakerOn);
-  const remoteAudioLevel = useCallStore((state) => state.remoteAudioLevel);
   const [fit, setFit] = useState<"cover" | "contain">("cover");
+  const [focusedId, setFocusedId] = useState<string | null>(null);
 
   const { toggleMic, toggleCamera, toggleSpeaker, hangup } = useActiveCallControls();
   const elapsed = useCallTimer(answeredAt);
 
-  if (!call || !other) return null;
-  const name = other.display_name?.trim() || say("Unavailable contact");
+  if (!call) return null;
+  // Direct calls always carry a peer; a group late-join may have no `other`.
+  const peer = other ?? { id: call.initiatorId ?? "peer" };
+
+  const isGroup = call.scope === "group";
+  const title = isGroup
+    ? call.title || say("Group call")
+    : other?.display_name?.trim() || say("Unavailable contact");
+  const tiles: CallTile[] = isGroup
+    ? buildGroupTiles({
+        participants,
+        selfId,
+        selfProfile: profile
+          ? {
+              id: profile.id,
+              username: profile.username,
+              display_name: profile.display_name,
+              avatar_url: profile.avatar_url,
+            }
+          : null,
+        localVideoTrack,
+        isMicEnabled,
+      })
+    : [];
+  const focused = tiles.find((tile) => tile.id === focusedId) ?? null;
+  const members = Object.values(participants);
+  const remoteVideo = members.find((member) => member.videoTrack)?.videoTrack ?? null;
+  const remoteLevel = members.reduce((max, member) => Math.max(max, member.audioLevel), 0);
 
   return (
     <CallModalShell
-      title={`${say(call.type === "video" || isCameraEnabled ? "Video call" : "Voice call")} — ${name}`}
+      title={`${say(call.type === "video" || isCameraEnabled ? "Video call" : "Voice call")} — ${title}`}
       onClose={() => {}}
       className="call-modal-video"
     >
@@ -86,7 +121,9 @@ export function ActiveCallModal() {
         >
           <Minimize2 size={20} aria-hidden="true" />
         </button>
-        {remoteVideoTrack ? (
+        {isGroup ? (
+          <CallMediaGrid tiles={tiles} onFocus={(tile) => setFocusedId(tile.id)} />
+        ) : remoteVideo ? (
           <button
             type="button"
             aria-label={say("Toggle video size")}
@@ -94,21 +131,24 @@ export function ActiveCallModal() {
             className="block size-full cursor-pointer"
           >
             <CallVideo
-              track={remoteVideoTrack}
+              track={remoteVideo}
               className={`size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
             />
           </button>
         ) : (
           <div className="grid size-full place-items-center">
             <CallAvatar
-              participant={other}
+              participant={peer}
               mode="waveform"
-              audioLevel={remoteAudioLevel}
-              remoteMuted={remoteAudioLevel < 5}
+              audioLevel={remoteLevel}
+              remoteMuted={remoteLevel < 5}
             />
           </div>
         )}
-        {isCameraEnabled && localVideoTrack && (
+        {members.map((member) => (
+          <CallRemoteAudio key={member.id} track={member.audioTrack} />
+        ))}
+        {!isGroup && isCameraEnabled && localVideoTrack && (
           <DraggablePiP>
             <CallVideo
               track={localVideoTrack}
@@ -117,9 +157,15 @@ export function ActiveCallModal() {
             />
           </DraggablePiP>
         )}
+        {focused && <CallFocusView tile={focused} onClose={() => setFocusedId(null)} />}
         <div className="call-video-footer">
           <div className="call-glass-info max-w-full text-white">
-            <span className="truncate text-sm font-semibold">{name}</span>
+            <span className="truncate text-sm font-semibold">{title}</span>
+            {isGroup && (
+              <span className="text-sm text-white/70">
+                {formatParticipantCount(tiles.length, language)}
+              </span>
+            )}
             <span className="shrink-0 text-sm text-white/70 tabular-nums" role="timer">
               {formatDuration(elapsed)}
             </span>

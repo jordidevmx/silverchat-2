@@ -18,7 +18,11 @@ export type CallEligibilityResult =
 export function getCallEligibility(
   input: CallEligibilityInput | null | undefined,
 ): CallEligibilityResult {
-  if (!input || input.channelMode || input.type !== "direct") {
+  if (
+    !input ||
+    input.channelMode ||
+    (input.type !== "direct" && input.type !== "group" && input.type !== "self")
+  ) {
     return { eligible: false, reason: "unsupported" };
   }
   if (input.isBlocked) {

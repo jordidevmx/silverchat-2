@@ -2,7 +2,28 @@
 // ended_reason / "ended" status are added by migration
 // 20261116120000_calls_enhancements.sql; the generated database.ts lags
 // behind until `pnpm db:types` runs against a migrated environment.
+import type { RemoteAudioTrack, RemoteVideoTrack } from "livekit-client";
+
 export type CallType = "voice" | "video";
+
+/** Chat shape of a call: direct/self calls keep the two-person flow, group
+ * calls use the participant model. */
+export type CallScope = "direct" | "group" | "self";
+
+/** Server-side state of one participant row (`call_participants.state`). */
+export type ParticipantState = "ringing" | "joined" | "left" | "declined" | "missed";
+
+/** One remote participant as the call surfaces render it. */
+export interface CallMember {
+  id: string;
+  profile: CallParticipant | null;
+  videoTrack: RemoteVideoTrack | null;
+  audioTrack: RemoteAudioTrack | null;
+  cameraOn: boolean;
+  micMuted: boolean;
+  audioLevel: number;
+  joinedAt: number | null;
+}
 
 export type CallPhase = "idle" | "incoming-ringing" | "outgoing-ringing" | "answered" | "ending";
 
@@ -37,6 +58,11 @@ export interface IncomingCallVerdict {
   livekit_room_name: string;
   /** Remaining ring window measured on the server's now(). */
   expires_in_ms: number;
+  /** Chat shape and title, so a group ring renders without another round trip.
+   * The RPC mirrors the full chat_type enum; community chats never start calls,
+   * but a legacy row must still map to the direct surface. */
+  chat_type?: CallScope | "community_chat";
+  chat_name?: string | null;
 }
 
 /** Peer profile subset shared by the store, hooks and log. */

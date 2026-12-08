@@ -6,6 +6,7 @@ import type { Language } from "../../../lib/language.ts";
 import type { CallStatus, CallType } from "../types.ts";
 import { formatDuration } from "./callFormatter.ts";
 import type { CallLogEntry } from "./callState.ts";
+import { formatParticipantCount } from "./participantCount.ts";
 
 export const CALL_EVENT_PREFIX = "call:v1:";
 
@@ -36,6 +37,10 @@ export interface CallEventPayload {
   durationSeconds: number | null;
   initiatorId: string | null;
   initiatorName: string | null;
+  /** Chat shape of the call (group calls hide the direction arrow). */
+  chatType?: string | null;
+  /** Distinct people who ever joined, for "Group call ? N participants". */
+  joinedCount?: number | null;
 }
 
 export type CallOutcome = "completed" | "missed" | "declined" | "canceled" | "failed" | "busy";
@@ -122,6 +127,11 @@ export function parseCallEvent(
         : null,
     initiatorId: initiatorId as string | null,
     initiatorName: typeof parsed.initiatorName === "string" ? parsed.initiatorName : null,
+    chatType: typeof parsed.chatType === "string" ? parsed.chatType : null,
+    joinedCount:
+      typeof parsed.joinedCount === "number" && Number.isFinite(parsed.joinedCount)
+        ? Math.max(0, Math.floor(parsed.joinedCount))
+        : null,
     outcome,
     direction: initiatorId === viewerId ? "outgoing" : "incoming",
   };
@@ -140,8 +150,10 @@ export function callEventFromLog(entry: CallLogEntry, viewerId: string): CallEve
       startedAt: entry.startedAt,
       endedAt: entry.endedAt,
       durationSeconds: entry.durationSeconds,
-      initiatorId: entry.isOutgoing ? viewerId : entry.other.id || null,
-      initiatorName: entry.isOutgoing ? null : (entry.other.display_name ?? null),
+      initiatorId: entry.isOutgoing ? viewerId : (entry.other?.id ?? null),
+      initiatorName: entry.isOutgoing ? null : (entry.other?.display_name ?? null),
+      chatType: entry.chatType ?? null,
+      joinedCount: entry.participantCount ?? null,
     }),
     viewerId,
   );
@@ -264,10 +276,16 @@ export function formatCallEventPreviewText(
   const event = parseCallEvent(content, viewerId);
   if (!event) return labels.fallback;
   const outcomeLabel = getCallEventOutcomeLabel(event.outcome, event.type, language);
+  const count =
+    event.chatType === "group" && event.joinedCount != null
+      ? formatParticipantCount(event.joinedCount, language)
+      : null;
   if (event.outcome === "completed" && event.durationSeconds != null) {
-    return `${outcomeLabel} · ${formatCallEventDuration(event.durationSeconds, language)}`;
+    return [outcomeLabel, count, formatCallEventDuration(event.durationSeconds, language)]
+      .filter(Boolean)
+      .join(" · ");
   }
-  return outcomeLabel;
+  return [outcomeLabel, count].filter(Boolean).join(" · ");
 }
 
 /** Searchable text for a `call:v1:` payload. Includes only visible localized

@@ -1,41 +1,6 @@
-// start_call RPC entry point (Guardian round 2, AUD-006).
-//
-// Supabase-js methods are plain functions on the client, so assigning
-// `supabase.rpc` to a standalone const and calling it detaches the
-// receiver; the builder construction then throws
-// `TypeError: Cannot read properties of undefined (reading 'rest')`
-// before any request is made. The only correct invocation keeps the
-// client bound: `rpc.call(client, ...)`. This module owns that one
-// invocation and the regression test
-// (tests/calls-start-rpc.test.ts) proves the real outgoing request
-// reaches /rest/v1/rpc/start_call.
-import type { SupabaseClient } from "@supabase/supabase-js";
+// start_call entry point (AUD-006). Kept as a thin re-export so existing
+// imports and the regression test keep their path; the receiver-bound
+// invocation lives in callRpc.ts next to the other call RPCs.
 
-export interface StartCallArgs {
-  p_chat_id: string;
-  p_type: "voice" | "video";
-}
-
-export interface StartCallRpcResult {
-  data: unknown;
-  error: { message: string } | null;
-}
-
-/** The generated types now include start_call; this wrapper still owns the
- * receiver-bound invocation and gives the call site a precise result shape
- * independent of the generated RPC union. */
-type RpcEntry = (
-  this: SupabaseClient,
-  fn: string,
-  args?: Record<string, unknown>,
-) => PromiseLike<StartCallRpcResult>;
-
-export function invokeStartCall(
-  client: SupabaseClient,
-  args: StartCallArgs,
-): PromiseLike<StartCallRpcResult> {
-  const rpc = client.rpc as unknown as RpcEntry;
-  // Receiver preserved: the client must stay bound as `this`, otherwise
-  // PostgREST builder construction fails before the request is issued.
-  return rpc.call(client, "start_call", { ...args });
-}
+export type { CallRpcResult as StartCallRpcResult, StartCallArgs } from "./callRpc.ts";
+export { invokeStartCall } from "./callRpc.ts";

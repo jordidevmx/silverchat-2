@@ -49,11 +49,22 @@ export function useIncomingCall(userId: string | undefined) {
           id: verdict.id,
           chatId: verdict.chat_id,
           type: verdict.type,
+          scope:
+            verdict.chat_type === "group"
+              ? "group"
+              : verdict.chat_type === "self"
+                ? "self"
+                : "direct",
+          title:
+            verdict.chat_type === "group"
+              ? (verdict.chat_name ?? "")
+              : (participant.display_name ?? ""),
           roomName: verdict.livekit_room_name,
           initiatorId: verdict.initiator_id,
         },
         participant,
         verdict.expires_in_ms,
+        userId,
       );
     };
 

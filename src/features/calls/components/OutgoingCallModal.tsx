@@ -14,7 +14,13 @@ export function OutgoingCallModal() {
   const other = useCallStore((state) => state.other);
 
   if (!call || !other) return null;
-  const name = other.display_name?.trim() || say("Unavailable contact");
+  const isGroup = call.scope === "group";
+  const name = isGroup
+    ? call.title || say("Group call")
+    : other.display_name?.trim() || say("Unavailable contact");
+  const avatarParticipant = isGroup
+    ? { id: call.chatId, display_name: name, avatar_url: call.avatarUrl ?? null }
+    : other;
 
   // Guardian round 4 (AUD-003): a failed cancel write is never silently
   // discarded — the modal closes via the guarded local reset, and the same
@@ -27,7 +33,7 @@ export function OutgoingCallModal() {
 
   return (
     <CallModalShell title={`${say("Calling…")} — ${name}`} onClose={cancel}>
-      <CallAvatar participant={other} size={120} mode="pulse" audioLevel={0} />
+      <CallAvatar participant={avatarParticipant} size={120} mode="pulse" audioLevel={0} />
       <h2 className="text-2xl font-semibold text-white">{name}</h2>
       <p className="text-sm text-white/70" aria-live="polite">
         {say("Calling…")}

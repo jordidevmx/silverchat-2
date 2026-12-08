@@ -4,18 +4,15 @@
 // handling (self/stale/busy), and simultaneous-cancel idempotency.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { parseCallEvent } from "../src/features/calls/lib/callEvent.ts";
 import { formatDuration, groupCallsByDay } from "../src/features/calls/lib/callFormatter.ts";
 import {
-  busyRejectPatch,
   type CallLogEntry,
   callDirection,
   canFinishLocally,
   decideIncomingCall,
-  hangupPatch,
   mapRemoteEnd,
   noteText,
-  preconditionFor,
-  reconcileRacingPatch,
   ringDeadlineFrom,
   ringRemainingMs,
   ringTimeoutOutcome,
@@ -92,85 +89,12 @@ test("the ring countdown uses the monotonic clock, not the wall clock", () => {
   }
 });
 
-test("busy auto-reject writes missed/busy with an ended_at", () => {
-  const patch = busyRejectPatch(new Date(NOW));
-  assert.equal(patch.status, "missed");
-  assert.equal(patch.decline_reason, "busy");
-  assert.equal(patch.ended_at, new Date(NOW).toISOString());
-});
-
-// ─── Simultaneous cancellation / double hangup idempotency ─────────────────
-
-test("hangup patches per phase: cancel, decline, ended+duration", () => {
-  const now = new Date(NOW);
-  const canceled = hangupPatch("outgoing-ringing", null, "hangup", now);
-  assert.equal(canceled?.status, "canceled");
-  assert.equal(canceled.decline_reason, "canceled");
-
-  const declined = hangupPatch("incoming-ringing", null, "hangup", now);
-  assert.equal(declined?.status, "declined");
-  assert.equal(declined.decline_reason, "declined");
-
-  const ended = hangupPatch("answered", new Date(NOW - 62_000).toISOString(), "hangup", now);
-  assert.equal(ended?.status, "ended");
-  assert.equal(ended.ended_reason, "hangup");
-  assert.equal(ended.duration_seconds, 62);
-});
-
-test("the second writer of a simultaneous cancel is a no-op (null patch)", () => {
-  // Both peers hang up at once: whoever transitions to `ending` first owns the
-  // row write; the other side observes phase ending/idle and writes nothing.
-  assert.equal(hangupPatch("ending", null, "hangup", new Date(NOW)), null);
-  assert.equal(hangupPatch("idle", null, "hangup", new Date(NOW)), null);
-});
-
 test("canFinishLocally gates every local write to owned phases", () => {
   assert.equal(canFinishLocally("incoming-ringing"), true);
   assert.equal(canFinishLocally("outgoing-ringing"), true);
   assert.equal(canFinishLocally("answered"), true);
   assert.equal(canFinishLocally("ending"), false);
   assert.equal(canFinishLocally("idle"), false);
-});
-
-// ─── Conditional-write preconditions (Guardian AUD-003) ────────────────────
-
-test("every lifecycle patch carries the row-status precondition it may beat", () => {
-  // Accept, decline, cancel, timeout and busy only apply while ringing.
-  assert.equal(preconditionFor({ status: "answered" }), "ringing");
-  assert.equal(preconditionFor({ status: "declined", decline_reason: "declined" }), "ringing");
-  assert.equal(preconditionFor({ status: "canceled", decline_reason: "canceled" }), "ringing");
-  assert.equal(preconditionFor({ status: "missed", decline_reason: "missed" }), "ringing");
-  assert.equal(preconditionFor(busyRejectPatch()), "ringing");
-  // Leaving a connected call only applies to an answered row.
-  assert.equal(preconditionFor({ status: "ended", ended_reason: "hangup" }), "answered");
-});
-
-// ─── Lost-race reconciliation (Guardian round 2, AUD-003) ───────────────────
-
-test("a lost race against a winner that answered becomes an ended/hangup patch", () => {
-  const answeredAt = new Date(NOW - 30_000).toISOString();
-  const patch = reconcileRacingPatch("answered", answeredAt, new Date(NOW));
-  assert.equal(patch?.status, "ended");
-  assert.equal(patch?.ended_reason, "hangup");
-  assert.equal(patch?.ended_at, new Date(NOW).toISOString());
-  assert.equal(patch?.duration_seconds, 30);
-});
-
-test("duration is clamped at zero when the winner answered after now", () => {
-  const future = new Date(NOW + 10_000).toISOString();
-  assert.equal(reconcileRacingPatch("answered", future, new Date(NOW))?.duration_seconds, 0);
-});
-
-test("a missing answered_at still closes the call with zero duration", () => {
-  const patch = reconcileRacingPatch("answered", null, new Date(NOW));
-  assert.equal(patch?.status, "ended");
-  assert.equal(patch?.duration_seconds, 0);
-});
-
-test("a terminal winning status needs no reconciliation write", () => {
-  for (const status of ["canceled", "declined", "missed", "ended", "failed"] as const) {
-    assert.equal(reconcileRacingPatch(status, new Date(NOW).toISOString(), new Date(NOW)), null);
-  }
 });
 
 // ─── Remote end notifications (outgoing side) ──────────────────────────────
@@ -264,4 +188,36 @@ test("calls group by day with Today/Yesterday labels first", () => {
   );
   assert.equal(groups[1]?.label, "Ayer");
   assert.ok(groups[2]?.label && groups[2].label !== "Hoy" && groups[2].label !== "Ayer");
+});
+
+test("a group call event carries the chat type and ever-joined count", () => {
+  const content = `call:v1:${JSON.stringify({
+    callId: "call-1",
+    type: "voice",
+    status: "ended",
+    declineReason: null,
+    endedReason: "hangup",
+    startedAt: new Date(NOW - 62_000).toISOString(),
+    endedAt: new Date(NOW).toISOString(),
+    durationSeconds: 62,
+    initiatorId: "other",
+    initiatorName: "Ana",
+    chatType: "group",
+    joinedCount: 4,
+  })}`;
+  const event = parseCallEvent(content, "viewer");
+  assert.equal(event?.chatType, "group");
+  assert.equal(event?.joinedCount, 4);
+});
+
+test("a direct call event keeps its direction", () => {
+  const content = `call:v1:${JSON.stringify({
+    callId: "call-2",
+    type: "voice",
+    status: "ended",
+    startedAt: new Date(NOW).toISOString(),
+    initiatorId: "viewer",
+    chatType: "direct",
+  })}`;
+  assert.equal(parseCallEvent(content, "viewer")?.direction, "outgoing");
 });

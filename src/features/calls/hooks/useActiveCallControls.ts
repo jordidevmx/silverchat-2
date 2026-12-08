@@ -12,7 +12,6 @@ export function useActiveCallControls() {
   const isMicEnabled = useCallStore((state) => state.isMicEnabled);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
   const isSpeakerOn = useCallStore((state) => state.isSpeakerOn);
-  const remoteAudioTrack = useCallStore((state) => state.remoteAudioTrack);
 
   const toggleMic = useCallback(() => {
     if (!room) return;
@@ -68,12 +67,15 @@ export function useActiveCallControls() {
   const toggleSpeaker = useCallback(() => {
     const next = !isSpeakerOn;
     try {
-      remoteAudioTrack?.setVolume(next ? 1 : 0);
+      // Every remote participant has its own audio element; mute them all.
+      for (const member of Object.values(useCallStore.getState().participants)) {
+        member.audioTrack?.setVolume(next ? 1 : 0);
+      }
       useCallStore.setState({ isSpeakerOn: next });
     } catch {
       notifyCall(say("Call failed. Try again."));
     }
-  }, [isSpeakerOn, remoteAudioTrack, say]);
+  }, [isSpeakerOn, say]);
 
   // Guardian round 4 (AUD-003): a failed hangup write is never silently
   // discarded.
