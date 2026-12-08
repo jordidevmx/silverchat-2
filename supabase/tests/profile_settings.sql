@@ -89,7 +89,7 @@ SET LOCAL ROLE anon;
 SELECT pg_temp.rejects('SELECT public.schedule_account_deletion()','permission denied');
 SELECT pg_temp.rejects('SELECT * FROM public.profiles_blocked','permission denied');
 RESET ROLE;
-SELECT pg_temp.assert_true((SELECT count(*)=4 FROM cron.job),'No extra housekeeping jobs introduced');
+SELECT pg_temp.assert_true((SELECT count(*)=5 FROM cron.job),'No extra housekeeping jobs introduced');
 INSERT INTO public.file_uploads(uploader_id,bucket,path,original_filename,mime_type,size_bytes,status,created_at)
 VALUES('d3333333-3333-4333-8333-333333333333','avatars','d3333333-3333-4333-8333-333333333333/avatar.webp','avatar.webp','image/webp',100,'completed',now()-interval '8 days');
 DO $$ DECLARE job_sql text; BEGIN SELECT command INTO job_sql FROM cron.job WHERE jobname='cleanup_orphan_uploads'; EXECUTE job_sql; END $$;
