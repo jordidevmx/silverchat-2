@@ -1,4 +1,5 @@
 import { isOwnBackgroundPath } from "./chat-background-validation";
+import { stripImageBlob } from "./metadata-sanitizer";
 import { getSignedUrlPolicy } from "./signed-url-policy";
 import { supabase } from "./supabase";
 
@@ -22,7 +23,8 @@ export async function uploadCustomBackgroundFile(
   blob: Blob,
   dimensions?: { width?: number; height?: number },
 ): Promise<{ path: string; uploadId: string }> {
-  const isGif = blob.type === "image/gif";
+  const clean = await stripImageBlob(blob, { keepOrientation: true });
+  const isGif = clean.type === "image/gif";
   const ext = isGif ? "gif" : "webp";
   const contentType = isGif ? "image/gif" : "image/webp";
   const filename = `bg-${crypto.randomUUID()}.${ext}`;
@@ -39,7 +41,7 @@ export async function uploadCustomBackgroundFile(
       path,
       original_filename: filename,
       mime_type: contentType,
-      size_bytes: blob.size,
+      size_bytes: clean.size,
       width: dimensions?.width ?? null,
       height: dimensions?.height ?? null,
     });
@@ -54,7 +56,7 @@ export async function uploadCustomBackgroundFile(
 
     const uploaded = await supabase.storage
       .from(CHAT_BACKGROUNDS_BUCKET)
-      .upload(path, blob, { contentType, upsert: false });
+      .upload(path, clean, { contentType, upsert: false });
     if (uploaded.error) throw uploaded.error;
     objectUploaded = true;
 

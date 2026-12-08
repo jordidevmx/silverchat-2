@@ -38,6 +38,10 @@ export function AboutPage() {
               "https://github.com/Donaldcwl/browser-image-compression/blob/master/LICENSE",
             ],
             ["modern-gif", "https://github.com/qq15725/modern-gif/blob/main/LICENSE"],
+            ["Mediabunny", "https://github.com/Vanilagy/mediabunny/blob/main/LICENSE"],
+            ["qpdf", "https://github.com/qpdf/qpdf/blob/main/LICENSE.txt"],
+            ["qpdf-run", "https://github.com/RabbitHols/qpdf-run/blob/main/LICENSE"],
+            ["fflate", "https://github.com/101arrowz/fflate/blob/master/LICENSE"],
           ].map(([label, href]) => (
             <li key={label}>
               <a href={href} target="_blank" rel="noopener noreferrer">

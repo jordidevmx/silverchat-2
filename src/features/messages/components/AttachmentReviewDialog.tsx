@@ -7,8 +7,19 @@ import { MAX_CLIPBOARD_IMAGES_DEFAULT } from "@/lib/clipboard-images";
 import { useClipboardImageTarget } from "@/lib/clipboard-paste";
 import { resolveFileType } from "@/lib/file-type";
 import { classifyUploadMediaType } from "@/lib/gif-core";
+import {
+  describeMetadataError,
+  isAbortError,
+  preflightUploadBatch,
+} from "@/lib/metadata-sanitizer";
 import { useMessageText } from "../i18n";
-import { cleanupUploads, formatGifError, prepareAndUpload } from "../lib/upload";
+import {
+  cleanupUploads,
+  formatGifError,
+  type PreparedUpload,
+  prepareAndUpload,
+  prepareUploadFile,
+} from "../lib/upload";
 import type { SendInput } from "../types";
 import { formatBytes } from "../utils/formatMessageTime";
 
@@ -18,6 +29,7 @@ interface ReviewItem {
   url?: string;
   status: "queued" | "uploading" | "failed";
   progress: number;
+  stage?: "sanitizing" | "uploading";
 }
 
 type ReviewBaseProps = {
@@ -70,6 +82,7 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
   const pickerRef = useRef<HTMLInputElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const itemsRef = useRef<ReviewItem[]>([]);
+  const filesSignatureRef = useRef("");
 
   const preview = props.mode === "preview";
   const sendProps = props.mode === "preview" ? null : props;
@@ -88,6 +101,7 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [unsupported, setUnsupported] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
 
   const syncItems = useCallback((updater: (prev: ReviewItem[]) => ReviewItem[]) => {
@@ -104,6 +118,32 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
     },
     [],
   );
+
+  useEffect(() => {
+    if (preview) {
+      setUnsupported([]);
+      return;
+    }
+    const signature = items
+      .map((item) => `${item.id}:${item.file.name}:${item.file.size}`)
+      .join("|");
+    if (signature === filesSignatureRef.current) return;
+    filesSignatureRef.current = signature;
+    let cancelled = false;
+    void preflightUploadBatch(items.map((item) => item.file)).then((result) => {
+      if (cancelled) return;
+      setUnsupported(result.unsupported.map((entry) => entry.file));
+      const message = say(
+        "Metadata can't be removed from one or more files. Remove them or convert them to a supported format.",
+        "No se pueden eliminar los metadatos de uno o más archivos. Quítalos o conviértelos a un formato compatible.",
+      );
+      if (!result.ok) setError(message);
+      else setError((current) => (current === message ? "" : current));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [items, preview, say]);
 
   const appendFiles = useCallback(
     (files: File[]) => {
@@ -160,6 +200,53 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
     if (ids.length === 0) return;
     setSending(true);
     setError("");
+    const preflight = await preflightUploadBatch(itemsRef.current.map((item) => item.file));
+    if (!preflight.ok) {
+      setUnsupported(preflight.unsupported.map((entry) => entry.file));
+      setError(
+        say(
+          "Metadata can't be removed from one or more files. Remove them or convert them to a supported format.",
+          "No se pueden eliminar los metadatos de uno o más archivos. Quítalos o conviértelos a un formato compatible.",
+        ),
+      );
+      setSending(false);
+      return;
+    }
+
+    const preparedById = new Map<string, PreparedUpload>();
+    const prepareController = new AbortController();
+    controllerRef.current = prepareController;
+    setUploading(true);
+    try {
+      for (const id of ids) {
+        const current = itemsRef.current.find((item) => item.id === id);
+        if (!current) continue;
+        patchItem(id, { status: "uploading", progress: 0, stage: "sanitizing" });
+        preparedById.set(
+          id,
+          await prepareUploadFile(current.file, prepareController.signal, {
+            onStage: (stage) => patchItem(id, { stage }),
+          }),
+        );
+      }
+    } catch (err) {
+      setUploading(false);
+      controllerRef.current = null;
+      if (isAbortError(err)) {
+        for (const id of ids) patchItem(id, { status: "queued", stage: undefined });
+      } else {
+        setError(
+          describeMetadataError(err, say) ??
+            say("Upload failed. Please try again.", "La carga falló. Inténtalo de nuevo."),
+        );
+        for (const id of ids) patchItem(id, { status: "failed", stage: undefined });
+      }
+      setSending(false);
+      return;
+    }
+    controllerRef.current = null;
+    setUploading(false);
+
     let captionPending = caption.trim();
     try {
       for (const id of ids) {
@@ -167,7 +254,7 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
         if (!current) continue;
         const controller = new AbortController();
         controllerRef.current = controller;
-        patchItem(id, { status: "uploading", progress: 0 });
+        patchItem(id, { status: "uploading", progress: 0, stage: "uploading" });
         setUploading(true);
         try {
           const result = await prepareAndUpload(
@@ -176,7 +263,11 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
             user?.id ?? "",
             controller.signal,
             (percent) => patchItem(id, { progress: percent }),
-            { bucket: sendProps.channelMode ? "channel-media" : "chat-media" },
+            {
+              bucket: sendProps.channelMode ? "channel-media" : "chat-media",
+              onStage: (stage) => patchItem(id, { stage }),
+              prepared: preparedById.get(id),
+            },
           );
           if (controller.signal.aborted) {
             await cleanupUploads([result.upload, ...(result.thumbnail ? [result.thumbnail] : [])]);
@@ -202,14 +293,15 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
           setActiveId((active) => (active === id ? (next[0]?.id ?? "") : active));
         } catch (err) {
           setUploading(false);
-          if (err instanceof DOMException && err.name === "AbortError") {
-            patchItem(id, { status: "queued" });
+          if (isAbortError(err)) {
+            patchItem(id, { status: "queued", stage: undefined });
             return;
           }
           const message =
+            describeMetadataError(err, say) ??
             formatGifError(err, say) ??
             say("Upload failed. Please try again.", "La carga falló. Inténtalo de nuevo.");
-          patchItem(id, { status: "failed" });
+          patchItem(id, { status: "failed", stage: undefined });
           setError(message);
           return;
         } finally {
@@ -383,7 +475,9 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
                         <span className="attachment-review-item-meta">
                           {formatBytes(item.file.size, language)} ·{" "}
                           {item.status === "uploading"
-                            ? `${Math.round(item.progress)}%`
+                            ? item.stage === "sanitizing"
+                              ? say("Removing metadata…", "Eliminando metadatos…")
+                              : `${Math.round(item.progress)}%`
                             : item.status === "failed"
                               ? say("Failed", "Error")
                               : say(fileType.label[0], fileType.label[1])}
@@ -417,6 +511,15 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
               })}
             </ul>
 
+            {!preview && items.length > 0 && unsupported.length === 0 ? (
+              <p className="attachment-review-note" role="note">
+                {say(
+                  "Metadata is removed before sending.",
+                  "Los metadatos se eliminan antes de enviar.",
+                )}
+              </p>
+            ) : null}
+
             {!preview && items.length < maxCount ? (
               <button
                 type="button"
@@ -445,6 +548,7 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
                   disabled={sending}
                   maxLength={maxCaption}
                   rows={3}
+                  aria-label={say("Caption", "Descripción")}
                   placeholder={say("Add a caption…", "Añade una descripción…")}
                   onChange={(event) => setCaption(event.target.value)}
                 />
@@ -459,20 +563,25 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
             ) : null}
 
             {uploadingItem ? (
-              <div className="attachment-review-upload">
-                <span className="attachment-review-upload-head">
-                  <span>{say("Uploading…", "Subiendo…")}</span>
-                  <span>{Math.round(uploadingItem.progress)}%</span>
-                </span>
-                <progress
-                  max={100}
-                  value={uploadingItem.progress}
-                  aria-label={say(
-                    `Uploading ${uploadingItem.file.name}`,
-                    `Subiendo ${uploadingItem.file.name}`,
-                  )}
-                />
-              </div>
+              uploadingItem.stage === "sanitizing" ? (
+                <p className="attachment-review-status" role="status">
+                  {say("Removing metadata…", "Eliminando metadatos…")}
+                </p>
+              ) : (
+                <div className="attachment-review-upload">
+                  <span className="attachment-review-upload-head">
+                    <span>{say("Uploading…", "Subiendo…")}</span>
+                    <span>{Math.round(uploadingItem.progress)}%</span>
+                  </span>
+                  <progress
+                    max={100}
+                    value={uploadingItem.progress}
+                    aria-label={say("Uploading {name}", "Subiendo {name}", {
+                      name: uploadingItem.file.name,
+                    })}
+                  />
+                </div>
+              )
             ) : sending ? (
               <p className="attachment-review-status" role="status">
                 {say("Sending…", "Enviando…")}
@@ -506,7 +615,7 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
                   <button
                     type="button"
                     className="attachment-review-primary"
-                    disabled={sending || items.length === 0}
+                    disabled={sending || items.length === 0 || unsupported.length > 0}
                     onClick={() => void send()}
                   >
                     {items.length > 1

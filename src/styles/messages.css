@@ -2708,6 +2708,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.attachment-review-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
 .attachment-review-error {
   display: flex;
   align-items: flex-start;

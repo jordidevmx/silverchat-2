@@ -9,6 +9,7 @@ export interface ComposerAttachmentItem {
   file: File;
   status: "queued" | "uploading" | "failed";
   progress: number;
+  stage?: "sanitizing" | "uploading";
   error?: string;
 }
 
@@ -169,12 +170,20 @@ export function ComposerAttachmentTray({
 
             {item.status === "uploading" && (
               <div className="composer-attachment-overlay" role="status">
-                <progress
-                  max={100}
-                  value={item.progress}
-                  aria-label={say("Uploading {name}", "Subiendo {name}", { name: item.file.name })}
-                />
-                <span>{Math.round(item.progress)}%</span>
+                {item.stage === "sanitizing" ? (
+                  <span>{say("Removing metadata…", "Eliminando metadatos…")}</span>
+                ) : (
+                  <>
+                    <progress
+                      max={100}
+                      value={item.progress}
+                      aria-label={say("Uploading {name}", "Subiendo {name}", {
+                        name: item.file.name,
+                      })}
+                    />
+                    <span>{Math.round(item.progress)}%</span>
+                  </>
+                )}
               </div>
             )}
 
