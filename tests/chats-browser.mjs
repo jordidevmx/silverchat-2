@@ -426,7 +426,29 @@ try {
   const theme = page.locator(".sidebar-actions button").first();
   await page.emulateMedia({ reducedMotion: "reduce" });
   const fill = () => install.evaluate((el) => getComputedStyle(el).backgroundColor);
-  const verifyInstallColors = async (background, text, border) => {
+  const tokenColor = (value) =>
+    install.evaluate((el, token) => {
+      const resolved = token.startsWith("--")
+        ? getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+        : token;
+      const probe = document.createElement("span");
+      probe.style.position = "absolute";
+      probe.style.visibility = "hidden";
+      probe.style.color = resolved;
+      el.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    }, value);
+  const expectThemeColor = async () => {
+    const expected = await tokenColor("--primary");
+    await page.waitForFunction(
+      (value) =>
+        document.querySelector('meta[name="theme-color"]')?.getAttribute("content") === value,
+      expected,
+    );
+  };
+  const verifyInstallColors = async () => {
     const { gradient, glow } = await install.evaluate((el) => {
       const probe = document.createElement("span");
       probe.style.backgroundImage = "var(--gradient-neon)";
@@ -439,6 +461,12 @@ try {
     });
     assert.match(gradient, /^linear-gradient/);
     assert.notEqual(glow, "none");
+    const expected = {
+      background: await tokenColor("--card"),
+      text: await tokenColor("--foreground"),
+      border: await tokenColor("color-mix(in oklab, var(--primary) 60%, var(--foreground))"),
+      hoverText: await tokenColor("--primary-foreground"),
+    };
     const colors = () =>
       install.evaluate(async (el) => {
         await Promise.all(
@@ -456,12 +484,20 @@ try {
           overlay.opacity,
         ];
       });
-    assert.deepEqual(await colors(), [background, text, border, "1px", glow, gradient, "0"]);
+    assert.deepEqual(await colors(), [
+      expected.background,
+      expected.text,
+      expected.border,
+      "1px",
+      glow,
+      gradient,
+      "0",
+    ]);
     await install.hover();
     assert.deepEqual(await colors(), [
-      background,
-      "rgb(255, 255, 255)",
-      border,
+      expected.background,
+      expected.hoverText,
+      expected.border,
       "1px",
       glow,
       gradient,
@@ -469,19 +505,16 @@ try {
     ]);
     await theme.hover();
   };
-  const lightFill = "rgb(255, 255, 255)";
-  const darkFill = "rgb(16, 18, 22)";
   await theme.locator(".lucide-sun").waitFor();
-  await verifyInstallColors(lightFill, "rgb(0, 0, 0)", "rgb(169, 206, 250)");
+  await verifyInstallColors();
+  await expectThemeColor();
   await theme.click();
   await theme.locator(".lucide-moon").waitFor();
-  await verifyInstallColors(darkFill, "rgb(255, 255, 255)", "rgb(88, 159, 255)");
+  await verifyInstallColors();
+  await expectThemeColor();
   await theme.click();
   await theme.locator(".lucide-monitor").waitFor();
-  for (const [colorScheme, expected] of [
-    ["light", lightFill],
-    ["dark", darkFill],
-  ]) {
+  for (const colorScheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme });
     // G-04 Option 1: :root is light, so the attribute is absent for effective light.
     await page.waitForFunction(
@@ -489,14 +522,29 @@ try {
         document.documentElement.getAttribute("data-theme") === (mode === "dark" ? "dark" : null),
       colorScheme,
     );
-    assert.equal(await fill(), expected);
+    assert.equal(await fill(), await tokenColor("--card"));
+    await expectThemeColor();
   }
   await theme.click();
   await theme.locator(".lucide-sun").waitFor();
+  const blueBorder = await install.evaluate((el) => getComputedStyle(el).borderTopColor);
+  assert.notEqual(blueBorder, "rgb(169, 206, 250)");
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.classList.remove("theme-blue");
+    root.classList.add("theme-red");
+  });
+  const redBorder = await install.evaluate((el) => getComputedStyle(el).borderTopColor);
+  assert.notEqual(redBorder, blueBorder, "the install outline must follow the selected accent");
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.classList.remove("theme-red");
+    root.classList.add("theme-blue");
+  });
   const installDialog = page.getByRole("dialog", { name: "Install SilverChat" });
   assert.deepEqual(
     await install.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).cursor]),
-    ["rgb(0, 0, 0)", "pointer"],
+    [await tokenColor("--foreground"), "pointer"],
   );
   await page.emulateMedia({ reducedMotion: null });
   await install.click();

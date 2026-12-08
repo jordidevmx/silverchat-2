@@ -51,7 +51,7 @@
     # clean, then add upgrade-insecure-requests (ignored while report-only).
     # The sha256 hash covers the inline theme script in index.html; regenerate
     # it if that script changes.
-    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'sha256-LetA8ntWk7LkhHNXPUgKywcTXhQvkBqzQTuslv1kQXk=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.livekit.cloud wss://*.livekit.cloud https://challenges.cloudflare.com https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'sha256-z2zETgCmKrKFFJpaTACODXtjusm0fbfoNJmqruszcaU=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.livekit.cloud wss://*.livekit.cloud https://challenges.cloudflare.com https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 [[headers]]
   for = "/auth/*"
   [headers.values]

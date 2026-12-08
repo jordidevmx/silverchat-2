@@ -95,15 +95,15 @@
   ],
   "screenshots": [
     {
-      "src": "/screenshots/728x410.png",
-      "sizes": "725x408",
+      "src": "/screenshots/pwa-wide.png",
+      "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
       "label": "SilverChat on desktop"
     },
     {
-      "src": "/screenshots/736x1309.png",
-      "sizes": "734x1312",
+      "src": "/screenshots/pwa-narrow.png",
+      "sizes": "720x1280",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "SilverChat on mobile"
