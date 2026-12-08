@@ -6,28 +6,26 @@ import {
   type PublicRoute,
   renderRobotsTxt,
   renderSeoBlock,
-  renderSitemapXml,
 } from "./site-metadata.ts";
 
 /**
- * Vite plugin that owns the SEO surface of the build.
+ * Vite plugin that owns the public metadata surface of the build.
  *
  * It does two things:
  *
  *  1. Injects the head block into index.html. The markup lives in
- *     scripts/site-metadata.ts, so the canonical URL, the Open Graph card and
- *     the Twitter card can never drift apart from the sitemap.
+ *     scripts/site-metadata.ts, so the social card and the noindex directive
+ *     can never drift apart.
  *
  *  2. Prerenders the public routes. SilverChat is a client-rendered SPA, so
  *     without this every URL (/, /auth/login, /auth/signup) would serve the
- *     same <title> and the same canonical URL, which tells a crawler that
- *     they are duplicates of each other. Emitting one HTML file per public
- *     route gives each one its own title, description and canonical URL,
- *     which is what a search result and a link preview actually read.
+ *     same title and social card. Emitting one HTML file per public route
+ *     gives each one its own title and preview while every page stays
+ *     non-indexable.
  *
  * The prerendered files reuse the exact same script tag and asset references
  * as index.html: the client bundle boots once and takes over, so routing
- * behaviour is unchanged.
+ * behaviour is unchanged. No sitemap is generated.
  */
 
 const SEO_START = "<!-- seo:start -->";
@@ -79,7 +77,7 @@ export function seoPlugin(): Plugin {
       }
       const indexHtml = readFileSync(indexPath, "utf8");
 
-      // One HTML file per public route, so each URL has its own metadata.
+      // One HTML file per public route, so each URL has its own title and card.
       for (const route of PUBLIC_ROUTES) {
         if (route.path === "/") continue;
         const routePath = path.join(outPath, route.path.replace(/^\//, ""), "index.html");
@@ -87,9 +85,8 @@ export function seoPlugin(): Plugin {
         writeFileSync(routePath, applyRouteHead(indexHtml, route), "utf8");
       }
 
-      // robots.txt and sitemap.xml are derived from the same source of truth.
+      // robots.txt is derived from the same source of truth.
       writeFileSync(path.join(outPath, "robots.txt"), renderRobotsTxt(), "utf8");
-      writeFileSync(path.join(outPath, "sitemap.xml"), renderSitemapXml(), "utf8");
     },
   };
 }

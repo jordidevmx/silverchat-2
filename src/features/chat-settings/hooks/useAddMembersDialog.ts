@@ -41,7 +41,7 @@ export function useAddMembersDialog(
         );
       } else {
         const count = typeof res === "number" ? res : res.count;
-        ui.notify(say(`Added ${count} members`, `Se añadieron ${count} miembros`), null, {
+        ui.notify(say("Added {count} members", "Se añadieron {count} miembros", { count }), null, {
           tone: "success",
         });
       }

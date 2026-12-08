@@ -1,4 +1,5 @@
 import { useI18n } from "@/app/providers/i18n-provider";
+import { localize, type TranslationParams } from "@/i18n";
 
 const es: Record<string, string> = {
   // Calls page
@@ -109,6 +110,6 @@ const es: Record<string, string> = {
 };
 export function useCallText() {
   const { language } = useI18n();
-  return (text: string, spanish?: string) =>
-    language === "es" ? (spanish ?? es[text] ?? text) : text;
+  return (text: string, spanish?: string, params?: TranslationParams) =>
+    localize(language, text, spanish ?? es[text] ?? text, params);
 }

@@ -86,6 +86,7 @@
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --radius: 0.875rem;
+  color-scheme: light;
 
   /* Silver palette — cool metallic grays (theme-agnostic) */
   --silver-light: oklch(0.97 0.005 250);
@@ -244,6 +245,7 @@
   --silver-light: oklch(0.32 0.012 255);
   --silver: oklch(0.24 0.014 255);
   --silver-dark: oklch(0.18 0.016 255);
+  color-scheme: dark;
   --neon: oklch(0.7 0.22 250);
   --neon-glow: oklch(0.78 0.18 245);
   --neon-end: oklch(0.78 0.2 210);

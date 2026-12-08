@@ -26,7 +26,7 @@ export function CodeInput({
             ref={(input) => {
               refs.current[index] = input;
             }}
-            aria-label={t(`Digit ${index + 1}`)}
+            aria-label={t("Digit {number}", { number: index + 1 })}
             aria-invalid={invalid}
             inputMode="numeric"
             autoComplete={index === 0 ? "one-time-code" : "off"}

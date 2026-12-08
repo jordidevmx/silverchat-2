@@ -11,7 +11,7 @@ export function BlockUserModal({
   onClose: () => void;
   mode?: "block" | "unblock";
 }) {
-  const { user, action, t, language, block } = useBlockUser(target.id, onClose);
+  const { user, action, t, block } = useBlockUser(target.id, onClose);
   const { action: unblockAction, unblock } = useUnblockUser(target.id, onClose);
   const active = mode === "block" ? action : unblockAction;
   const submit = mode === "block" ? block : unblock;
@@ -29,12 +29,8 @@ export function BlockUserModal({
         <>
           <p>
             {mode === "block"
-              ? language === "es"
-                ? "No podrán enviarte mensajes y tampoco podrás enviarles mensajes."
-                : "They won’t be able to message you, and you won’t be able to message them."
-              : language === "es"
-                ? "Ambos podrán volver a enviarse mensajes."
-                : "You’ll both be able to message each other again."}
+              ? t("They won’t be able to message you, and you won’t be able to message them.")
+              : t("You’ll both be able to message each other again.")}
           </p>
           {active.feedback}
           <div className="modal-actions">

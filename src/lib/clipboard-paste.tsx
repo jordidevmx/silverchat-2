@@ -96,7 +96,7 @@ function findMatchingTarget(
 }
 
 export function ClipboardPasteProvider({ children }: PropsWithChildren) {
-  const { language } = useI18n();
+  const { language, t } = useI18n();
   const targetsRef = useRef(new Map<string, ClipboardImageTargetConfig>());
   const [notice, setNotice] = useState<ClipboardNoticeState | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -279,7 +279,7 @@ export function ClipboardPasteProvider({ children }: PropsWithChildren) {
     [registerTarget, showNotice, clearNotice],
   );
 
-  const dismissLabel = language === "es" ? "Cerrar" : "Dismiss";
+  const dismissLabel = t("Dismiss");
 
   const banner = notice ? (
     <div

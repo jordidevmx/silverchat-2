@@ -1,6 +1,7 @@
 import { createContext, type PropsWithChildren, useContext, useEffect, useState } from "react";
 
 import { readPreference, writePreference } from "@/lib/preferences";
+import { syncThemeColor } from "@/lib/theme-color";
 
 type Theme = "light" | "dark" | "system";
 type Accent = "blue" | "purple" | "red" | "orange" | "yellow" | "green";
@@ -26,6 +27,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       const dark = theme === "dark" || (theme === "system" && media.matches);
       if (dark) root.setAttribute("data-theme", "dark");
       else root.removeAttribute("data-theme");
+      syncThemeColor();
     };
     apply();
     // An explicit Light/Dark choice must never follow the OS.
@@ -39,6 +41,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     for (const name of ["blue", "purple", "red", "orange", "yellow", "green"])
       root.classList.remove(`theme-${name}`);
     root.classList.add(`theme-${accent}`);
+    syncThemeColor();
   }, [accent]);
   return (
     <ThemeContext.Provider value={{ theme, accent, setTheme, setAccent }}>

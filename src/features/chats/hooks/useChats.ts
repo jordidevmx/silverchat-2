@@ -11,6 +11,7 @@ import {
 import { detailKey, messageKey } from "@/features/messages/types";
 import { inAppNotification, playNotificationSound } from "@/features/settings/notifications";
 import { usePreferences } from "@/features/settings/preferences-provider";
+import { localize } from "@/i18n";
 import { useAuth } from "@/lib/auth-provider";
 import { getInitials } from "@/lib/avatar";
 import {
@@ -522,7 +523,7 @@ export function useChatsRealtime() {
       const notif = inAppNotification(
         getNotifSettings(),
         summary.text,
-        lang === "es" ? "Nueva reacción" : "New reaction",
+        localize(lang, "New reaction", "Nueva reacción"),
       );
       if (!notif) return;
       reactionNotificationStore.getState().setActiveToast(summary.chatId, summary.messageId);

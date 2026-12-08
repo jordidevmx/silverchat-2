@@ -7,6 +7,13 @@
          script below changes. -->
     <script>
       (function () {
+        // Create the manifest link before the parser reaches the rest of the
+        // head so the browser fetches the localized manifest on first load,
+        // without waiting for the React provider to swap it.
+        var manifest = document.createElement("link");
+        manifest.rel = "manifest";
+        manifest.href = "/manifest.json";
+        document.head.appendChild(manifest);
         try {
           var root = document.documentElement;
           var themes = ["light", "dark", "system"];
@@ -42,6 +49,7 @@
             }
           }
           root.lang = language;
+          manifest.href = language === "es" ? "/manifest.es.json" : "/manifest.json";
         } catch (error) {
           // Storage can be unavailable (Safari private mode); runtime providers still apply preferences.
         }
@@ -53,8 +61,8 @@
 
     <!--
       The head block below is generated at build time from
-      scripts/site-metadata.ts so the canonical URL, the Open Graph card, the
-      Twitter card and the sitemap always agree. Do not edit it by hand.
+      scripts/site-metadata.ts so the noindex directive, the title, the Open
+      Graph card and the Twitter card always agree. Do not edit it by hand.
     -->
     <!-- seo:start -->
     <!-- seo:end -->
@@ -65,7 +73,6 @@
     <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32" />
     <link rel="icon" type="image/png" href="/favicon-16x16.png" sizes="16x16" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-    <link rel="manifest" href="/manifest.json" />
 
     <!-- iOS standalone app -->
     <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -11,6 +11,7 @@ import { useI18n } from "@/app/providers/i18n-provider";
 import { useTheme } from "@/app/providers/theme-provider";
 import { registerBeforeSignOut } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
+import { isSupportedLanguage } from "@/lib/language";
 import {
   attachPostgrestStatus,
   cacheView,
@@ -129,7 +130,7 @@ function AccountPreferences({ children, userId }: PropsWithChildren<{ userId?: s
     if (patch.language) {
       const language = patch.language;
       patch = { ...patch, language_explicit: true };
-      setLanguage(language);
+      if (isSupportedLanguage(language)) setLanguage(language);
     }
     setOptimistic((old) => ({ ...old, ...patch }));
     cache.setQueryData<Settings>(["preferences", userId], (old) =>

@@ -57,7 +57,12 @@ export function ChannelStaffModal({
       setError("");
       void invalidate();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Could not appoint admin"),
+    onError: (err) =>
+      setError(
+        err instanceof Error
+          ? err.message
+          : say("Could not appoint admin", "No se pudo nombrar administrador"),
+      ),
   });
 
   const removeMutation = useMutation({
@@ -72,7 +77,12 @@ export function ChannelStaffModal({
       setError("");
       void invalidate();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Could not remove admin"),
+    onError: (err) =>
+      setError(
+        err instanceof Error
+          ? err.message
+          : say("Could not remove admin", "No se pudo quitar al administrador"),
+      ),
   });
 
   const transferMutation = useMutation({
@@ -88,7 +98,12 @@ export function ChannelStaffModal({
       setConfirmTransferId(null);
       await invalidate();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Could not transfer ownership"),
+    onError: (err) =>
+      setError(
+        err instanceof Error
+          ? err.message
+          : say("Could not transfer ownership", "No se pudo transferir la propiedad"),
+      ),
   });
 
   const isOwner = staffRole === "owner";

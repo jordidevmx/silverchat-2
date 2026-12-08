@@ -125,7 +125,7 @@ function resolveOutboxPreview(input: OutboxEntry["input"]): {
 export function computeChatDisplay(
   chat: Chat,
   draft?: Draft,
-  language: "en" | "es" = "en",
+  language: Language = "en",
   outbox: Pick<OutboxEntry, "status" | "createdAt" | "input">[] = [],
 ) {
   const latestActivity = Math.max(

@@ -154,9 +154,12 @@
     padding: 0 16px;
     height: 36px;
     border-radius: 999px;
-    border: 1px solid var(--install-outline, #a9cefa);
-    background-color: var(--install-background, white);
-    color: var(--install-text, black);
+    /* Keep the outline visible for every accent, including light ones such as
+       yellow: mix the accent with the mode-aware foreground instead of using a
+       fixed blue that ignores the selected theme. */
+    border: 1px solid color-mix(in oklab, var(--primary) 60%, var(--foreground));
+    background-color: var(--card);
+    color: var(--foreground);
     font-family: var(--font-sans);
     font-size: 14px;
     font-weight: 600;
@@ -164,11 +167,6 @@
     position: relative;
     isolation: isolate;
     cursor: pointer;
-  }
-  :root[data-theme="dark"] .install-button {
-    --install-background: #101216;
-    --install-text: white;
-    --install-outline: #589fff;
   }
   .sidebar-actions .install-button::before {
     content: "";
@@ -184,8 +182,8 @@
     opacity: 1;
   }
   .sidebar-actions .install-button:hover {
-    background-color: var(--install-background, white);
-    color: white;
+    background-color: var(--card);
+    color: var(--primary-foreground);
   }
   .sidebar-actions .install-button:focus-visible {
     outline: 2px solid var(--ring);

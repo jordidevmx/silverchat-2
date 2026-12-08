@@ -34,7 +34,7 @@ SilverChat was initially built for speed using **Supabase** (Postgres, PostgREST
 | **Frontend Realtime** | Supabase Realtime `postgres_changes` | **6** `.channel()` subscriptions (e.g., `useRealtimeMessages.ts`, `useChats.ts`, `useActiveCall.ts`, `useIncomingCall.ts`, `useChannelMessages.ts`, `security-banners.tsx`) | **Medium–High** |
 | **Frontend Storage** | Supabase Storage buckets (`avatars`, `chat_media`, `story_media`, `channel_media`) | **6** `.storage.` integration points + SQL RLS on `storage.objects` | **Medium** |
 | **Database & Business Logic** | Managed Supabase Postgres (`38` migrations) | **145** RLS policies, **239** SQL functions, **36** triggers, **648** `auth.*` references, `pg_cron` | **High** |
-| **Auth & BFF** | Netlify Functions + Supabase GoTrue | **7** functions in `netlify/functions/` (`auth-signin`, `auth-callback`, `auth-refresh`, `auth-logout`, `auth-backup-code-verify`, `auth-turnstile-verify`, `cleanup-deleted-accounts`) | **Low–Medium** |
+| **Auth & BFF** | Netlify Functions + Supabase GoTrue | **7** functions in `netlify/functions/` (`auth-signin`, `auth-callback`, `auth-refresh`, `auth-logout`, `auth-backup-code-verify`, `auth-send-email`, `cleanup-deleted-accounts`) | **Low–Medium** |
 | **Serverless Edge** | Supabase Deno Edge Functions | **3** functions in `supabase/functions/` (`livekit-token`, `send-push`, `sign-channel-media`) | **Low** |
 | **External Integrations** | LiveKit, Cloudflare Turnstile, Web Push | Already behind standard HTTP/SDKs or env-based configuration | **Low** |
 

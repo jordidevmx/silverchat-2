@@ -67,7 +67,7 @@ function AuthenticatedDestination() {
   const name = auth.profile?.display_name ?? "friend";
   return (
     <AuthFrame
-      title={t(`You’re signed in, ${name}.`, `Has iniciado sesión, ${name}.`)}
+      title={t("You’re signed in, {name}.", "Has iniciado sesión, {name}.", { name })}
       subtitle={t("Your SilverChat account is ready.")}
     >
       <Button asChild>

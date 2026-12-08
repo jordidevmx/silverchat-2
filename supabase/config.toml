@@ -214,6 +214,10 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
+# Hosted Staging/Production enable Turnstile in the Supabase dashboard under
+# Authentication > Bot and Abuse Protection > CAPTCHA. Local `supabase start`
+# keeps it disabled; the app tolerates both because Supabase validates the
+# token only when the hosted project has CAPTCHA enabled.
 # [auth.captcha]
 # enabled = true
 # provider = "hcaptcha"

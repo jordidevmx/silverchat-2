@@ -8,10 +8,21 @@ import {
   formatClipboardFeedback,
   MAX_CLIPBOARD_IMAGES_DEFAULT,
 } from "@/lib/clipboard-images";
+import {
+  describeMetadataError,
+  isAbortError,
+  preflightUploadBatch,
+} from "@/lib/metadata-sanitizer";
 import { clampText } from "@/lib/text-length";
 import type { ComposerAttachmentItem } from "../components/ComposerAttachmentTray";
 import { useMessageText } from "../i18n";
-import { cleanupUploads, formatGifError, prepareAndUpload } from "../lib/upload";
+import {
+  cleanupUploads,
+  formatGifError,
+  type PreparedUpload,
+  prepareAndUpload,
+  prepareUploadFile,
+} from "../lib/upload";
 import type { ChatDetails, Member, SendInput } from "../types";
 import { mentionIds, useMentions } from "./useMentions";
 import { useVoiceRecorder } from "./useVoiceRecorder";
@@ -232,10 +243,13 @@ export function useComposerController({
       const total = attachmentsRef.current.length;
       setAttachmentAnnouncement(
         accepted.length === 1
-          ? say(`Added 1 image. ${total} total.`, `Se añadió 1 imagen. ${total} en total.`)
+          ? say("Added 1 image. {total} total.", "Se añadió 1 imagen. {total} en total.", {
+              total,
+            })
           : say(
-              `Added ${accepted.length} images. ${total} total.`,
-              `Se añadieron ${accepted.length} imágenes. ${total} en total.`,
+              "Added {added} images. {total} total.",
+              "Se añadieron {added} imágenes. {total} en total.",
+              { added: accepted.length, total },
             ),
       );
     },
@@ -313,6 +327,57 @@ export function useComposerController({
         return;
       }
 
+      const batch = targetIds
+        .map((id) => attachmentsRef.current.find((item) => item.id === id))
+        .filter((item): item is ComposerAttachmentItem => Boolean(item));
+      const preflight = await preflightUploadBatch(batch.map((item) => item.file));
+      if (!preflight.ok) {
+        const unsupported = new Set(preflight.unsupported.map((entry) => entry.file));
+        const message = say(
+          "Metadata can't be removed from one or more files. Remove them or convert them to a supported format.",
+          "No se pueden eliminar los metadatos de uno o más archivos. Quítalos o conviértelos a un formato compatible.",
+        );
+        for (const item of batch) {
+          if (unsupported.has(item.file)) {
+            updateAttachment(item.id, { status: "failed", progress: 0, error: message });
+          }
+        }
+        setError(message);
+        return;
+      }
+
+      const preparedById = new Map<string, PreparedUpload>();
+      try {
+        for (const item of batch) {
+          updateAttachment(item.id, {
+            status: "uploading",
+            progress: 0,
+            stage: "sanitizing",
+            error: undefined,
+          });
+          preparedById.set(
+            item.id,
+            await prepareUploadFile(item.file, new AbortController().signal, {
+              onStage: (stage) => updateAttachment(item.id, { stage }),
+            }),
+          );
+        }
+      } catch (error) {
+        const message =
+          describeMetadataError(error, say) ??
+          say("Upload failed. Please try again.", "La carga falló. Inténtalo de nuevo.");
+        for (const item of batch) {
+          updateAttachment(item.id, {
+            status: "failed",
+            progress: 0,
+            stage: undefined,
+            error: message,
+          });
+        }
+        setError(message);
+        return;
+      }
+
       uploadingAttachmentsRef.current = true;
       setSendingAttachments(true);
       setError("");
@@ -336,7 +401,11 @@ export function useComposerController({
               ownerId,
               controller.signal,
               (progress) => updateAttachment(id, { progress }),
-              { bucket: chat.channelMode ? "channel-media" : "chat-media" },
+              {
+                bucket: chat.channelMode ? "channel-media" : "chat-media",
+                onStage: (stage) => updateAttachment(id, { stage }),
+                prepared: preparedById.get(id),
+              },
             );
 
             if (!attachmentsRef.current.some((item) => item.id === id)) {
@@ -393,9 +462,14 @@ export function useComposerController({
 
             setAttachmentsSynced((prev) => prev.filter((item) => item.id !== id));
           } catch (uploadError) {
-            if (uploadError instanceof DOMException && uploadError.name === "AbortError") {
+            if (isAbortError(uploadError)) {
               if (attachmentsRef.current.some((item) => item.id === id)) {
-                updateAttachment(id, { status: "queued", progress: 0, error: undefined });
+                updateAttachment(id, {
+                  status: "queued",
+                  progress: 0,
+                  stage: undefined,
+                  error: undefined,
+                });
               }
             } else {
               const offline = typeof navigator !== "undefined" && navigator.onLine === false;
@@ -404,14 +478,20 @@ export function useComposerController({
                     "Connection lost. Retry when online.",
                     "Se perdió la conexión. Reintenta al conectar.",
                   )
-                : (formatGifError(uploadError, say) ??
+                : (describeMetadataError(uploadError, say) ??
+                  formatGifError(uploadError, say) ??
                   (uploadError instanceof Error && uploadError.message
                     ? uploadError.message
                     : say(
                         "Upload failed. Please try again.",
                         "La carga falló. Inténtalo de nuevo.",
                       )));
-              updateAttachment(id, { status: "failed", progress: 0, error: message });
+              updateAttachment(id, {
+                status: "failed",
+                progress: 0,
+                stage: undefined,
+                error: message,
+              });
               setError(message);
               break;
             }

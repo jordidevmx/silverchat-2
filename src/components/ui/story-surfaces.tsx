@@ -1,5 +1,6 @@
 import { Camera, Plus, Send } from "lucide-react";
 import type { ComponentPropsWithoutRef, ReactNode, Ref } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "./button";
 
 /** Presentation only: media URLs, privacy, ordering and actions belong to adapters. */
@@ -63,15 +64,17 @@ export function StoryProgressSurface({
   count,
   index,
   progress,
-  label = "Story progress",
+  label,
 }: {
   count: number;
   index: number;
   progress: number;
   label?: string;
 }) {
+  const { t } = useI18n();
+  const resolvedLabel = label ?? t("Story progress");
   return (
-    <div role="img" className="story-progress" aria-label={label}>
+    <div role="img" className="story-progress" aria-label={resolvedLabel}>
       {Array.from({ length: count }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: Progress slots have fixed positional identity.
         <div key={`segment-${i}`}>
