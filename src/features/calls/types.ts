@@ -58,8 +58,10 @@ export interface IncomingCallVerdict {
   livekit_room_name: string;
   /** Remaining ring window measured on the server's now(). */
   expires_in_ms: number;
-  /** Chat shape and title, so a group ring renders without another round trip. */
-  chat_type?: CallScope;
+  /** Chat shape and title, so a group ring renders without another round trip.
+   * The RPC mirrors the full chat_type enum; community chats never start calls,
+   * but a legacy row must still map to the direct surface. */
+  chat_type?: CallScope | "community_chat";
   chat_name?: string | null;
 }
 

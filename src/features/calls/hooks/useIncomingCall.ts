@@ -49,7 +49,12 @@ export function useIncomingCall(userId: string | undefined) {
           id: verdict.id,
           chatId: verdict.chat_id,
           type: verdict.type,
-          scope: verdict.chat_type ?? "direct",
+          scope:
+            verdict.chat_type === "group"
+              ? "group"
+              : verdict.chat_type === "self"
+                ? "self"
+                : "direct",
           title:
             verdict.chat_type === "group"
               ? (verdict.chat_name ?? "")
