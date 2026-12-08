@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, publishableKey, {
-      global: { headers: { Authorization: req.headers.get("Authorization")! } },
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     });
 
     const {
@@ -99,11 +99,14 @@ Deno.serve(async (req) => {
     });
     if (!verdict.ok) return json({ error: verdict.error }, verdict.status);
 
-    const accessToken = new AccessToken(
-      Deno.env.get("LIVEKIT_API_KEY")!,
-      Deno.env.get("LIVEKIT_API_SECRET")!,
-      { identity: user.id, ttl: verdict.ttl },
-    );
+    const livekitKey = Deno.env.get("LIVEKIT_API_KEY");
+    const livekitSecret = Deno.env.get("LIVEKIT_API_SECRET");
+    if (!livekitKey || !livekitSecret) return json({ error: "server_misconfigured" }, 500);
+
+    const accessToken = new AccessToken(livekitKey, livekitSecret, {
+      identity: user.id,
+      ttl: verdict.ttl,
+    });
     accessToken.addGrant({
       roomJoin: true,
       room: call.livekit_room_name,

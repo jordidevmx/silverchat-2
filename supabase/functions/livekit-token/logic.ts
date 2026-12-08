@@ -14,9 +14,7 @@ export interface TokenInput {
   isChatMember: boolean;
 }
 
-export type TokenVerdict =
-  | { ok: true; ttl: string }
-  | { ok: false; status: number; error: string };
+export type TokenVerdict = { ok: true; ttl: string } | { ok: false; status: number; error: string };
 
 /** Group calls can run for hours; the token is bound to the room, which stops
  * existing when the call ends. Direct calls keep the shorter lifetime. */
