@@ -983,6 +983,14 @@ dialog.call-modal > h2 {
  * window. Columns come from the participant count (data-columns) and collapse
  * through container queries when the surface is narrow. Every color derives
  * from the active theme tokens. */
+/* The query container is a wrapper: an element cannot query itself. */
+.call-grid-scope {
+  container: call / inline-size;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
 .call-grid {
   display: grid;
   margin: 0;
@@ -994,7 +1002,6 @@ dialog.call-modal > h2 {
   block-size: 100%;
   min-block-size: 0;
   padding: 0.5rem;
-  container: call / inline-size;
   transition: grid-template-columns var(--duration-base) var(--ease-out);
 }
 
@@ -1341,4 +1348,10 @@ dialog.call-modal > h2 {
   .call-join-banner-btn {
     min-block-size: 44px;
   }
+}
+
+.call-event-count {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
 }

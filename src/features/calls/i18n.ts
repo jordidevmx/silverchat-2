@@ -99,6 +99,7 @@ const es: Record<string, string> = {
   "Start call": "Iniciar llamada",
   "No members match your search.": "Ningún miembro coincide con la búsqueda.",
   "Join call": "Unirse a la llamada",
+  "Choose who to call from the chat header.": "Elige a qui?n llamar desde la cabecera del chat.",
   "Call is full": "La llamada está llena",
   // Day grouping
   Today: "Hoy",

@@ -56,6 +56,8 @@ export function IncomingCallModal() {
     const outcome = await acceptIncomingCall();
     if (outcome === "permission") {
       notifyCall(say("Camera/microphone access is required. Enable it in your browser settings."));
+    } else if (outcome === "full") {
+      notifyCall(say("Call is full"));
     } else if (outcome === "error") {
       notifyCall(say("Call failed. Try again."));
     }

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-provider";
 import { useActiveGroupCall } from "../hooks/useActiveGroupCall";
 import { useCallText } from "../i18n";
 import { joinActiveGroupCall } from "../lib/activeGroupCall";
+import { requestCallPermissions } from "../lib/callActions";
 import { canJoinCall } from "../lib/groupCall";
 import { formatParticipantCount } from "../lib/participantCount";
 import { notifyCall, useCallStore } from "../stores/callStore";
@@ -25,6 +26,20 @@ export function JoinCallBanner({ chat }: { chat: ChatDetails }) {
   const join = async () => {
     if (busy || full) return;
     setBusy(true);
+    // Same L6 rule as every other entry point: ask for the microphone before
+    // joining, so a denial gets the permission note instead of a network error.
+    const granted = await requestCallPermissions(false);
+    if (granted !== "ok") {
+      setBusy(false);
+      notifyCall(
+        say(
+          granted === "permission"
+            ? "Camera/microphone access is required. Enable it in your browser settings."
+            : "Call failed. Try again.",
+        ),
+      );
+      return;
+    }
     const result = await joinActiveGroupCall(call.id);
     setBusy(false);
     if (!result.ok) {

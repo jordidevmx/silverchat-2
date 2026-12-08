@@ -149,6 +149,13 @@ SELECT pg_temp.rejects(
               '9a111111-1111-4111-8111-111111111111','joined',now()) $q$,
   'uq_call_participants_joined');
 
+-- ─── Push trigger must run after the participants exist ───────────────────
+SELECT pg_temp.assert_true(
+  (SELECT tgdeferrable AND tginitdeferred
+   FROM pg_trigger
+   WHERE tgrelid = 'public.calls'::regclass AND tgname = 'calls_after_insert_push'),
+  'the call push trigger is deferred so start_call participants are visible');
+
 -- ─── start_call: group ring rules ──────────────────────────────────────────
 -- Bulk members for the > 20 tests (profiles come from the auth trigger).
 INSERT INTO auth.users(id,email,raw_user_meta_data)

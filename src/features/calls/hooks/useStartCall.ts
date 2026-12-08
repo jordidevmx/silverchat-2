@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-provider";
 import { supabase } from "@/lib/supabase";
 import { requestCallPermissions } from "../lib/callActions";
 import { canStartCallInPhase } from "../lib/callPresentation";
+import { GROUP_RING_ALL_LIMIT } from "../lib/groupCall";
 import { invokeStartCall } from "../lib/startCallRpc";
 import { enterOutgoingCall, useCallStore } from "../stores/callStore";
 import type { CallParticipant, CallType } from "../types";
@@ -12,8 +13,8 @@ import type { CallParticipant, CallType } from "../types";
 /** Typed start failure so the UI can pick the right toast. Parameter
  * properties are avoided (erasableSyntaxOnly tsconfig). */
 export class CallStartError extends Error {
-  kind: "permission" | "busy" | "error";
-  constructor(kind: "permission" | "busy" | "error", cause?: unknown) {
+  kind: "permission" | "busy" | "error" | "selection-required";
+  constructor(kind: "permission" | "busy" | "error" | "selection-required", cause?: unknown) {
     super(kind);
     this.kind = kind;
     this.cause = cause;
@@ -69,6 +70,21 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
   if (!canStartCallInPhase(useCallStore.getState().phase)) {
     throw new CallStartError("busy");
   }
+  // Resolve the chat first: a large group cannot ring everyone, and the
+  // server would reject the call without an explicit selection.
+  const { data: chatRow } = await supabase
+    .from("chats")
+    .select("type, name, avatar_url, direct_pair_key")
+    .eq("id", input.chatId)
+    .single();
+  if (chatRow?.type === "group" && !input.memberIds?.length) {
+    const { count } = await supabase
+      .from("chat_members")
+      .select("user_id", { count: "exact", head: true })
+      .eq("chat_id", input.chatId);
+    if ((count ?? 0) > GROUP_RING_ALL_LIMIT) throw new CallStartError("selection-required");
+  }
+
   const granted = await requestCallPermissions(input.type === "video");
   if (granted !== "ok") throw new CallStartError(granted);
 
@@ -88,10 +104,7 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     .single();
   if (callError || !call) throw new CallStartError("error", callError);
 
-  const [{ data: chatRow }, other] = await Promise.all([
-    supabase.from("chats").select("type, name, direct_pair_key").eq("id", call.chat_id).single(),
-    resolveParticipant(call.chat_id, userId),
-  ]);
+  const other = await resolveParticipant(call.chat_id, userId);
   const scope = (chatRow?.type ?? "direct") as "direct" | "group" | "self";
   const title = scope === "group" ? (chatRow?.name ?? "") : (other.display_name ?? "");
   if (call.decline_reason === "busy") {
@@ -105,6 +118,7 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
       type: call.type,
       scope,
       title,
+      avatarUrl: chatRow?.avatar_url ?? null,
       roomName: call.livekit_room_name,
       initiatorId: call.initiator_id,
     },

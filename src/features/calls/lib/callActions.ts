@@ -12,7 +12,7 @@ import {
   invokeMarkCallVideo,
 } from "./callRpc.ts";
 
-export type CallActionOutcome = "ok" | "permission" | "error";
+export type CallActionOutcome = "ok" | "permission" | "full" | "error";
 
 export function isPermissionError(error: unknown): boolean {
   const name = (error as { name?: string } | null)?.name ?? "";
@@ -58,10 +58,9 @@ export async function acceptIncomingCall(): Promise<CallActionOutcome> {
   const callId = state.call.id;
   const { error } = await invokeJoinCall(supabase, callId);
   if (error) {
-    // The call was canceled or the room is full: unwind without an error toast
-    // for a call that is already resolved.
+    // Canceled or swept: unwind silently. Full is actionable, so report it.
     resetCallStoreIfCurrent(callId);
-    return "ok";
+    return /full/i.test(error.message) ? "full" : "ok";
   }
   const answeredAt = new Date().toISOString();
   useCallStore.setState({

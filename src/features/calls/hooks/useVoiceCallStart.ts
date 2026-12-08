@@ -17,6 +17,10 @@ export function useVoiceCallStart() {
         {
           onSuccess: options?.onSuccess,
           onError: (error) => {
+            if (error instanceof CallStartError && error.kind === "selection-required") {
+              notifyCall(say("Choose who to call from the chat header."));
+              return;
+            }
             if (error instanceof CallStartError && error.kind === "permission") {
               notifyCall(
                 say("Camera/microphone access is required. Enable it in your browser settings."),

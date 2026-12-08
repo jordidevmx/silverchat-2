@@ -24,6 +24,8 @@ export interface ActiveCall {
   scope: CallScope;
   /** Group name or peer name, resolved when the call is entered. */
   title: string;
+  /** Group avatar for the outgoing ring; null for direct calls. */
+  avatarUrl?: string | null;
   roomName: string;
   initiatorId: string | null;
 }

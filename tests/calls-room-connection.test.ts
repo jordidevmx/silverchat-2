@@ -314,3 +314,23 @@ test("a LIVE attempt's connect failure still reports network lost", async () => 
 
   live.dispose();
 });
+
+test("a track subscribed while the connection is still settling survives", async () => {
+  const h = makeHarness();
+  const cameraGate = deferred<void>();
+  const attempt = h.start((room) => {
+    room.cameraGate = { promise: cameraGate.promise, resolve: cameraGate.resolve };
+  });
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+  const track = { kind: "video" };
+  attempt.room?.emit("trackSubscribed", track, {}, { identity: "remote" });
+
+  // Let the post-connect publishes finish; the participant must not be wiped.
+  cameraGate.resolve();
+  await flush();
+
+  assert.equal(useCallStore.getState().participants.remote?.videoTrack, track);
+  attempt.dispose();
+});

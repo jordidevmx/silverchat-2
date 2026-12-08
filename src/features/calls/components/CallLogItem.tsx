@@ -39,7 +39,7 @@ export function CallLogItem({
             endedAt: entry.endedAt,
             durationSeconds: entry.durationSeconds,
             initiatorId: entry.isOutgoing ? (user?.id ?? "") : (entry.other?.id ?? ""),
-            initiatorName: entry.isOutgoing ? null : name,
+            initiatorName: entry.isOutgoing || isGroup ? null : name,
             chatType: entry.chatType ?? null,
             joinedCount: entry.participantCount ?? null,
             outcome: "failed",

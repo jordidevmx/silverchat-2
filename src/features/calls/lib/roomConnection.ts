@@ -34,6 +34,14 @@ export interface RoomLike {
     setCameraEnabled(enabled: boolean): Promise<unknown>;
     getTrackPublication(source: string): { track?: unknown } | undefined;
   };
+  /** Present on the real Room; optional so tests can omit it. */
+  remoteParticipants?: Map<
+    string,
+    {
+      identity: string;
+      getTrackPublication?(source: string): { track?: unknown } | undefined;
+    }
+  >;
 }
 
 export interface RoomConnectionDeps {
@@ -94,6 +102,10 @@ export function startRoomConnection(
     if (!url) throw new Error("LiveKit URL missing");
 
     room = createRoom();
+
+    // Reset the map BEFORE connecting: media events for participants already
+    // in the room (or arriving while the publishes settle) must not be lost.
+    clearParticipants();
 
     room
       .on("participantConnected", (participant: ParticipantLike) => {
@@ -198,6 +210,25 @@ export function startRoomConnection(
       return;
     }
 
+    // Seed participants that were already in the room: LiveKit does not emit
+    // participantConnected for everyone present in the join response.
+    for (const participant of room.remoteParticipants?.values() ?? []) {
+      upsertParticipant(participant.identity, { joinedAt: Date.now() });
+      const camera = participant.getTrackPublication?.("camera")?.track;
+      const microphone = participant.getTrackPublication?.("microphone")?.track;
+      if (camera) {
+        upsertParticipant(participant.identity, {
+          videoTrack: camera as RemoteVideoTrack,
+          cameraOn: true,
+        });
+      }
+      if (microphone) {
+        upsertParticipant(participant.identity, {
+          audioTrack: microphone as RemoteAudioTrack,
+        });
+      }
+    }
+
     // Publish order matters on Safari: mic first, then camera (L-decision).
     await room.localParticipant.setMicrophoneEnabled(true);
     // AUD-003 (round 5): check between the publishes too — the probe caught
@@ -215,7 +246,6 @@ export function startRoomConnection(
       return;
     }
 
-    clearParticipants();
     useCallStore.setState({
       room: room as Room,
       selfId: room.localParticipant.identity,

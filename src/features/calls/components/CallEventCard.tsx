@@ -15,6 +15,7 @@ import {
   shouldRenderCallParticipants,
 } from "../lib/callEvent";
 import { formatCallTimestamp } from "../lib/callFormatter";
+import { formatParticipantCount } from "../lib/participantCount";
 import type { CallParticipant } from "../types";
 
 export type CallEventChatContext = "direct" | "group" | "community_chat" | "self" | "channel";
@@ -95,6 +96,10 @@ export function CallEventCard({
   const outcomeLabel = useOutcomeLabel(event.outcome, event.type);
   const isGroup = chatContext === "group" || chatContext === "community_chat";
   const connected = event.outcome === "completed" && event.durationSeconds != null;
+  const groupCount =
+    isGroup && event.joinedCount != null
+      ? formatParticipantCount(event.joinedCount, locale as "en" | "es")
+      : null;
   const timestamp = formatCallTimestamp(
     event.startedAt,
     { today: say("Today"), yesterday: say("Yesterday") },
@@ -110,6 +115,7 @@ export function CallEventCard({
     directionLabel,
     outcomeLabel,
     duration ? `${say("Duration")} ${duration}` : null,
+    groupCount,
     isGroup && event.initiatorName
       ? say("Started by {name}").replace("{name}", event.initiatorName)
       : null,
@@ -158,8 +164,9 @@ export function CallEventCard({
         <CallEventGlyph event={event} outcomeLabel={outcomeLabel} showDirection={showDirection} />
         <div className="call-event-body">
           <div className="call-event-primary">
-            {!isGroup && subjectName && <span className="call-event-subject">{subjectName}</span>}
-            <span className="call-event-title">{outcomeLabel}</span>
+            {subjectName && <span className="call-event-subject">{subjectName}</span>}
+            <span className="call-event-title">{isGroup ? say("Group call") : outcomeLabel}</span>
+            {groupCount && <span className="call-event-count">{groupCount}</span>}
             {directionLabel && <span className="call-event-direction-label">{directionLabel}</span>}
           </div>
           <div className="call-event-meta">

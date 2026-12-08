@@ -30,8 +30,12 @@ export function useActiveGroupCall(chatId: string | undefined, chatType: string)
     };
     reload();
     const unsubscribe = subscribeToActiveCall(chatId, reload);
+    // Later joins only touch call_participants, so the call row does not
+    // change; a light poll keeps the count and the "full" state honest.
+    const timer = setInterval(reload, 10_000);
     return () => {
       disposed = true;
+      clearInterval(timer);
       unsubscribe();
     };
   }, [chatId, enabled]);
