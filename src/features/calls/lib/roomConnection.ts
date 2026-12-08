@@ -2,6 +2,10 @@
 // the disposed-attempt guards (AUD-003, round 4) are unit-testable: the hook
 // supplies the real Room/token implementations, tests inject fakes, and this
 // module never imports livekit-client at runtime (types only).
+//
+// Group calls keep one store entry per remote participant keyed by LiveKit
+// identity (the user id). Every event below is per-attempt: a disposed attempt
+// never writes the map of its replacement.
 import type {
   LocalAudioTrack,
   LocalVideoTrack,
@@ -9,7 +13,12 @@ import type {
   RemoteVideoTrack,
   Room,
 } from "livekit-client";
-import { useCallStore } from "../stores/callStore.ts";
+import {
+  clearParticipants,
+  removeParticipant,
+  upsertParticipant,
+  useCallStore,
+} from "../stores/callStore.ts";
 
 /** Structural shape of the livekit-client Room surface this module uses.
  * The real Room satisfies it; tests pass a fake. Event names and track
@@ -32,6 +41,22 @@ export interface RoomConnectionDeps {
   createRoom: () => RoomLike;
   /** Invoked when the LIVE attempt loses its socket or fails to connect. */
   onNetworkLost: () => void;
+}
+
+interface ParticipantLike {
+  identity: string;
+}
+interface TrackLike {
+  kind?: string;
+}
+interface PublicationLike {
+  track?: unknown;
+  kind?: string;
+  videoTrack?: unknown;
+}
+interface SpeakerLike {
+  identity: string;
+  audioLevel: number;
 }
 
 /** Start the room connection for a call. Returns the dispose function the
@@ -71,66 +96,89 @@ export function startRoomConnection(
     room = createRoom();
 
     room
-      .on("trackSubscribed", (track: unknown) => {
-        // AUD-003 (round 5): media events of a disposed attempt must never
-        // reach the store — a late video subscription from the old room
-        // would overwrite the replacement's tracks (and attach stale audio
-        // to the DOM).
+      .on("participantConnected", (participant: ParticipantLike) => {
         if (disposed) return;
-        if ((track as { kind?: string }).kind === "video") {
-          useCallStore.setState({ remoteVideoTrack: track as RemoteVideoTrack });
-        } else if ((track as { kind?: string }).kind === "audio") {
-          useCallStore.setState({ remoteAudioTrack: track as RemoteAudioTrack });
-          (track as { attach(): void }).attach();
-        }
+        upsertParticipant(participant.identity, { joinedAt: Date.now() });
       })
-      .on("trackMuted", (publication: { track?: unknown }, participant: { identity: string }) => {
-        if (
-          !disposed &&
-          participant.identity !== room?.localParticipant.identity &&
-          publication.track === useCallStore.getState().remoteVideoTrack
-        ) {
-          useCallStore.setState({ remoteVideoTrack: null });
-        }
+      .on("participantDisconnected", (participant: ParticipantLike) => {
+        if (disposed) return;
+        removeParticipant(participant.identity);
       })
       .on(
-        "trackUnmuted",
-        (publication: { videoTrack?: RemoteVideoTrack }, participant: { identity: string }) => {
-          if (
-            !disposed &&
-            participant.identity !== room?.localParticipant.identity &&
-            publication.videoTrack
-          ) {
-            useCallStore.setState({ remoteVideoTrack: publication.videoTrack });
+        "trackSubscribed",
+        (track: TrackLike, _publication: PublicationLike, participant: ParticipantLike) => {
+          // AUD-003 (round 5): media events of a disposed attempt must never
+          // reach the store — a late video subscription from the old room
+          // would overwrite the replacement's tracks.
+          if (disposed) return;
+          if (track.kind === "video") {
+            upsertParticipant(participant.identity, {
+              videoTrack: track as RemoteVideoTrack,
+              cameraOn: true,
+              joinedAt: Date.now(),
+            });
+          } else if (track.kind === "audio") {
+            upsertParticipant(participant.identity, {
+              audioTrack: track as RemoteAudioTrack,
+              joinedAt: Date.now(),
+            });
           }
         },
       )
-      .on("trackUnsubscribed", (track: unknown) => {
-        // AUD-003 (round 5): the probe interleaving — the old room's late
-        // unsubscription nulled the replacement's remoteVideoTrack. Store
-        // writes are per-attempt; the track's own detach still runs so the
-        // disposed room cleans up its own DOM element.
-        if (!disposed) {
-          if ((track as { kind?: string }).kind === "video") {
-            useCallStore.setState({ remoteVideoTrack: null });
-          }
-          if ((track as { kind?: string }).kind === "audio") {
-            useCallStore.setState({ remoteAudioTrack: null });
-          }
-        }
-        (track as { detach(): void }).detach();
-      })
-      .on("activeSpeakersChanged", (speakers: unknown) => {
-        // AUD-003 (round 5): a disposed attempt must not drive the
-        // replacement's remote waveform.
+      .on("trackMuted", (publication: PublicationLike, participant: ParticipantLike) => {
         if (disposed) return;
-        // LiveKit's built-in analyser (cheaper than polling): any non-local
-        // speaker drives the remote waveform; silence resets it.
+        if (participant.identity === room?.localParticipant.identity) return;
+        if (publication.kind === "audio" || publication.track === undefined) {
+          upsertParticipant(participant.identity, { micMuted: true });
+        }
+        if (publication.track && (publication.track as TrackLike).kind === "video") {
+          upsertParticipant(participant.identity, { videoTrack: null, cameraOn: false });
+        }
+      })
+      .on("trackUnmuted", (publication: PublicationLike, participant: ParticipantLike) => {
+        if (disposed) return;
+        if (participant.identity === room?.localParticipant.identity) return;
+        if (publication.kind === "audio") {
+          upsertParticipant(participant.identity, { micMuted: false });
+        }
+        if (publication.videoTrack) {
+          upsertParticipant(participant.identity, {
+            videoTrack: publication.videoTrack as RemoteVideoTrack,
+            cameraOn: true,
+          });
+        }
+      })
+      .on(
+        "trackUnsubscribed",
+        (track: TrackLike, _publication: PublicationLike, participant: ParticipantLike) => {
+          // AUD-003 (round 5): the probe interleaving — the old room's late
+          // unsubscription nulled the replacement's video. Store writes are
+          // per-attempt; the track's own detach still runs so the disposed
+          // room cleans up its own DOM element.
+          if (!disposed && participant) {
+            if (track.kind === "video") {
+              upsertParticipant(participant.identity, { videoTrack: null, cameraOn: false });
+            }
+            if (track.kind === "audio") {
+              upsertParticipant(participant.identity, { audioTrack: null, micMuted: true });
+            }
+          }
+          (track as { detach?: () => void }).detach?.();
+        },
+      )
+      .on("activeSpeakersChanged", (speakers: SpeakerLike[]) => {
+        // AUD-003 (round 5): a disposed attempt must not drive the
+        // replacement's waveforms.
+        if (disposed) return;
         const localIdentity = room?.localParticipant.identity;
-        const remote = (speakers as { identity: string; audioLevel: number }[]).find(
-          (speaker) => speaker.identity !== localIdentity,
+        const levels = new Map(
+          speakers
+            .filter((speaker) => speaker.identity !== localIdentity)
+            .map((speaker) => [speaker.identity, Math.round((speaker.audioLevel ?? 0) * 100)]),
         );
-        useCallStore.setState({ remoteAudioLevel: Math.round((remote?.audioLevel ?? 0) * 100) });
+        for (const identity of Object.keys(useCallStore.getState().participants)) {
+          upsertParticipant(identity, { audioLevel: levels.get(identity) ?? 0 });
+        }
       })
       .on("disconnected", () => {
         // Intentional cleanup disconnects fire this too: a disposed attempt
@@ -167,8 +215,10 @@ export function startRoomConnection(
       return;
     }
 
+    clearParticipants();
     useCallStore.setState({
       room: room as Room,
+      selfId: room.localParticipant.identity,
       localAudioTrack:
         (room.localParticipant.getTrackPublication("microphone")?.track as
           | LocalAudioTrack

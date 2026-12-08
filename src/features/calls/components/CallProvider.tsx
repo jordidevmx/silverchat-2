@@ -9,6 +9,7 @@ import { useIncomingCall } from "../hooks/useIncomingCall";
 import { useLiveKitRoom } from "../hooks/useLiveKitRoom";
 import { useCallText } from "../i18n";
 import { resolveActiveCallSurface, shouldResetFloatingVideoClosed } from "../lib/callPresentation";
+import { primaryRemoteVideo } from "../lib/callSelectors";
 import { noteText } from "../lib/callState";
 import { notifyCall, useCallStore } from "../stores/callStore";
 import { ActiveCallModal } from "./ActiveCallModal";
@@ -38,7 +39,7 @@ function ActiveCallSession() {
   const call = useCallStore((state) => state.call);
   const floatingVideoClosed = useCallStore((state) => state.floatingVideoClosed);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
-  const remoteVideoTrack = useCallStore((state) => state.remoteVideoTrack);
+  const hasRemoteVideo = useCallStore((state) => Boolean(primaryRemoteVideo(state)));
 
   useLiveKitRoom(call?.id ?? "", call?.type ?? "voice");
 
@@ -48,13 +49,13 @@ function ActiveCallSession() {
         phase,
         callType: call?.type ?? null,
         floatingVideoClosed,
-        hasRemoteVideo: Boolean(remoteVideoTrack),
+        hasRemoteVideo,
         hasLocalVideo: isCameraEnabled,
       })
     ) {
       useCallStore.setState({ floatingVideoClosed: false });
     }
-  }, [phase, call?.type, floatingVideoClosed, remoteVideoTrack, isCameraEnabled]);
+  }, [phase, call?.type, floatingVideoClosed, hasRemoteVideo, isCameraEnabled]);
 
   return null;
 }
@@ -67,7 +68,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const isMinimized = useCallStore((state) => state.isMinimized);
   const floatingVideoClosed = useCallStore((state) => state.floatingVideoClosed);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
-  const remoteVideoTrack = useCallStore((state) => state.remoteVideoTrack);
+  const hasRemoteVideo = useCallStore((state) => Boolean(primaryRemoteVideo(state)));
 
   const busyPeer = useCallStore((state) => state.busyPeer);
   const closeBusy = () => useCallStore.setState({ busyPeer: null });
@@ -85,7 +86,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     isMinimized,
     floatingVideoClosed,
     callType: call?.type ?? null,
-    hasRemoteVideo: Boolean(remoteVideoTrack),
+    hasRemoteVideo,
     hasLocalVideo: isCameraEnabled,
   });
 

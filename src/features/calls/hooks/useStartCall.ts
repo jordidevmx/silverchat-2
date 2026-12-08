@@ -35,6 +35,8 @@ function isBusyError(message: string): boolean {
 interface StartCallInput {
   chatId: string;
   type: CallType;
+  /** Group calls above 20 members pass the selected invitees. */
+  memberIds?: string[];
 }
 
 async function resolveParticipant(chatId: string, userId: string): Promise<CallParticipant> {
@@ -73,6 +75,7 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
   const { data: callId, error } = await invokeStartCall(supabase, {
     p_chat_id: input.chatId,
     p_type: input.type,
+    p_user_ids: input.memberIds ?? null,
   });
   if (error) {
     throw new CallStartError(isBusyError(error.message) ? "busy" : "error", error);
@@ -85,7 +88,12 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     .single();
   if (callError || !call) throw new CallStartError("error", callError);
 
-  const other = await resolveParticipant(call.chat_id, userId);
+  const [{ data: chatRow }, other] = await Promise.all([
+    supabase.from("chats").select("type, name, direct_pair_key").eq("id", call.chat_id).single(),
+    resolveParticipant(call.chat_id, userId),
+  ]);
+  const scope = (chatRow?.type ?? "direct") as "direct" | "group" | "self";
+  const title = scope === "group" ? (chatRow?.name ?? "") : (other.display_name ?? "");
   if (call.decline_reason === "busy") {
     if (useCallStore.getState().phase === "idle") useCallStore.setState({ busyPeer: other });
     return;
@@ -95,10 +103,13 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
       id: call.id,
       chatId: call.chat_id,
       type: call.type,
+      scope,
+      title,
       roomName: call.livekit_room_name,
       initiatorId: call.initiator_id,
     },
     other,
+    userId,
   );
 }
 

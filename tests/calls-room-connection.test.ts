@@ -118,6 +118,8 @@ test.beforeEach(() => {
       id: CALL_ID,
       chatId: "a1111111-1111-4111-8111-111111111111",
       type: "voice",
+      scope: "direct",
+      title: "Peer",
       roomName: "call_x",
       initiatorId: null,
     },
@@ -139,17 +141,17 @@ test("a voice call can display and hide the peer camera in the same room", async
     const track = { kind: "video" };
     const publication = { track, videoTrack: track };
     const peer = { identity: "other-user" };
-    room.emit("trackSubscribed", track);
-    assert.equal(useCallStore.getState().remoteVideoTrack, track);
-    room.emit("trackMuted", publication, peer);
-    assert.equal(useCallStore.getState().remoteVideoTrack, null);
-    room.emit("trackUnmuted", publication, peer);
-    assert.equal(useCallStore.getState().remoteVideoTrack, track);
+    room.emit("trackSubscribed", track, publication, peer);
+    assert.equal(useCallStore.getState().participants["other-user"]?.videoTrack, track);
+    room.emit("trackMuted", { ...publication, kind: "video" }, peer);
+    assert.equal(useCallStore.getState().participants["other-user"]?.videoTrack, null);
+    room.emit("trackUnmuted", { ...publication, kind: "video" }, peer);
+    assert.equal(useCallStore.getState().participants["other-user"]?.videoTrack, track);
     assert.equal(useCallStore.getState().isCameraEnabled, false);
     assert.equal(room.connectCalls, 1);
   } finally {
     attempt.dispose();
-    useCallStore.setState({ remoteVideoTrack: null });
+    useCallStore.setState({ participants: {} });
   }
 });
 
@@ -251,15 +253,15 @@ test("a disposed attempt's late media events cannot corrupt the replacement's st
   assert.equal(useCallStore.getState().room, second.room);
 
   const liveTrack = { kind: "video" };
-  second.room?.emit("trackSubscribed", liveTrack);
-  assert.equal(useCallStore.getState().remoteVideoTrack, liveTrack);
+  second.room?.emit("trackSubscribed", liveTrack, { kind: "video" }, { identity: "remote" });
+  assert.equal(useCallStore.getState().participants.remote?.videoTrack, liveTrack);
 
   // The old room's late unsubscription must NOT clear the replacement's track.
   let detached = 0;
   const staleTrack = { kind: "video", detach: () => detached++, attach: () => {} };
-  first.room?.emit("trackUnsubscribed", staleTrack);
+  first.room?.emit("trackUnsubscribed", staleTrack, { kind: "video" }, { identity: "remote" });
   assert.equal(
-    useCallStore.getState().remoteVideoTrack,
+    useCallStore.getState().participants.remote?.videoTrack,
     liveTrack,
     "the disposed room's unsubscription must not null the replacement's track",
   );
@@ -267,7 +269,7 @@ test("a disposed attempt's late media events cannot corrupt the replacement's st
 
   // A disposed room's late audio level must not drive the replacement either.
   first.room?.emit("activeSpeakersChanged", [{ identity: "remote", audioLevel: 0.9 }]);
-  assert.equal(useCallStore.getState().remoteAudioLevel, 0);
+  assert.equal(useCallStore.getState().participants.remote?.audioLevel ?? 0, 0);
 
   // Unwinding the parked chain never starts the camera and never writes.
   micGate.resolve();

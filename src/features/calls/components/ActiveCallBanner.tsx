@@ -4,6 +4,7 @@ import { useCallTimer } from "../hooks/useCallTimer";
 import { useCallText } from "../i18n";
 import { formatDuration } from "../lib/callFormatter";
 import { resolveActiveCallSurface } from "../lib/callPresentation";
+import { primaryRemoteVideo } from "../lib/callSelectors";
 import { maximizeActiveCall, useCallStore } from "../stores/callStore";
 
 /** Sticky in-flow top banner rendered while an active voice call (or a video
@@ -18,7 +19,7 @@ export function ActiveCallBanner() {
   const floatingVideoClosed = useCallStore((state) => state.floatingVideoClosed);
   const isMicEnabled = useCallStore((state) => state.isMicEnabled);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
-  const remoteVideoTrack = useCallStore((state) => state.remoteVideoTrack);
+  const hasRemoteVideo = useCallStore((state) => Boolean(primaryRemoteVideo(state)));
 
   const { toggleMic, hangup } = useActiveCallControls();
   const elapsed = useCallTimer(answeredAt);
@@ -28,13 +29,16 @@ export function ActiveCallBanner() {
     isMinimized,
     floatingVideoClosed,
     callType: call?.type ?? null,
-    hasRemoteVideo: Boolean(remoteVideoTrack),
+    hasRemoteVideo,
     hasLocalVideo: isCameraEnabled,
   });
 
   if (resolved.surface !== "banner" || !call || !other) return null;
 
-  const name = other.display_name?.trim() || say("Unavailable contact");
+  const name =
+    call.scope === "group"
+      ? call.title || say("Group call")
+      : other.display_name?.trim() || say("Unavailable contact");
   const isVideoBanner = resolved.bannerKind === "video";
   const micLabel = isMicEnabled ? say("Mute microphone") : say("Unmute microphone");
 

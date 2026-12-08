@@ -44,10 +44,7 @@ export function invokeStartCall(
   });
 }
 
-export function invokeJoinCall(
-  client: SupabaseClient,
-  callId: string,
-): PromiseLike<CallRpcResult> {
+export function invokeJoinCall(client: SupabaseClient, callId: string): PromiseLike<CallRpcResult> {
   return invokeCallRpc(client, "join_call", { p_call_id: callId });
 }
 
