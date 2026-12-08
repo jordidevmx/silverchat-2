@@ -253,7 +253,9 @@ SELECT pg_temp.rejects($q$SELECT public.start_call('a1111111-1111-4111-8111-1111
 -- group_calls.sql with a community_chat fixture).
 SELECT pg_temp.rejects($q$SELECT public.start_call('a2222222-2222-4222-8222-222222222222','voice')$q$,'No one in this group is available to call');
 -- Non-member cannot promote an active call to video using the real call id.
-SELECT pg_temp.rejects(format('SELECT public.mark_call_video(%L)', :'active_a111_call'), 'Not a member');
+-- mark_call_video resolves the participant row first, so an outsider is
+-- rejected as "not in this call" rather than leaking chat membership.
+SELECT pg_temp.rejects(format('SELECT public.mark_call_video(%L)', :'active_a111_call'), 'Not in this call');
 RESET ROLE;
 SELECT pg_temp.assert_true(
   has_function_privilege('authenticated','public.mark_call_video(uuid)','EXECUTE'),
