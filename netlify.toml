@@ -25,6 +25,17 @@
   to = "/.netlify/functions/auth-:operation"
   status = 200
   force = true
+# The retired sitemap URLs must not fall through to the SPA shell as 200 HTML.
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/sitemap_index.xml"
+  to = "/404.html"
+  status = 404
+  force = true
 [[redirects]]
   from = "/*"
   to = "/index.html"
