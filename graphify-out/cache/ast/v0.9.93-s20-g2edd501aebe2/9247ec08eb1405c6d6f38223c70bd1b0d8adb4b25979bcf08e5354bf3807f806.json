@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_migrations_20261208000700_revoke_calls_update_sql", "label": "20261208000700_revoke_calls_update.sql", "file_type": "code", "source_file": "supabase/migrations/20261208000700_revoke_calls_update.sql", "source_location": null}], "edges": []}
