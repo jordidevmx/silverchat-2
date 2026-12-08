@@ -580,4 +580,73 @@ SELECT pg_temp.assert_true(
 RESET ROLE;
 SELECT set_config('request.jwt.claims','', true);
 
+-- ─── cron sweeps: stale rings and ghost participants ──────────────────────
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+INSERT INTO public.calls(id, initiator_id, chat_id, type, status, livekit_room_name, started_at)
+VALUES ('9ae55555-5555-4555-8555-555555555555',
+        '9a111111-1111-4111-8111-111111111111',
+        '9ac11111-1111-4111-8111-111111111111','voice','ringing','gc_stale_ring',
+        now() - interval '60 seconds');
+INSERT INTO public.call_participants(call_id,user_id,state,joined_at,last_seen_at) VALUES
+ ('9ae55555-5555-4555-8555-555555555555','9a111111-1111-4111-8111-111111111111','joined',
+  now() - interval '60 seconds', now() - interval '60 seconds'),
+ ('9ae55555-5555-4555-8555-555555555555','9a222222-2222-4222-8222-222222222222','ringing',NULL,now());
+
+SELECT public.expire_stale_ringing_calls();
+
+SELECT pg_temp.assert_true(
+  (SELECT status FROM public.calls WHERE id='9ae55555-5555-4555-8555-555555555555') = 'missed',
+  'an unanswered ring older than 20 s is swept to missed');
+SELECT pg_temp.assert_true(
+  (SELECT state FROM public.call_participants
+   WHERE call_id='9ae55555-5555-4555-8555-555555555555'
+     AND user_id='9a111111-1111-4111-8111-111111111111') = 'left',
+  'the initiator of a swept ring is released');
+SELECT pg_temp.assert_true(
+  (SELECT state FROM public.call_participants
+   WHERE call_id='9ae55555-5555-4555-8555-555555555555'
+     AND user_id='9a222222-2222-4222-8222-222222222222') = 'missed',
+  'the invitees of a swept ring are marked missed');
+
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+INSERT INTO public.calls(id, initiator_id, chat_id, type, status, livekit_room_name,
+                         started_at, answered_at)
+VALUES ('9ae66666-6666-4666-8666-666666666666',
+        '9a111111-1111-4111-8111-111111111111',
+        '9ac11111-1111-4111-8111-111111111111','voice','answered','gc_ghost',
+        now() - interval '2 minutes', now() - interval '2 minutes');
+INSERT INTO public.call_participants(call_id,user_id,state,joined_at,last_seen_at) VALUES
+ ('9ae66666-6666-4666-8666-666666666666','9a111111-1111-4111-8111-111111111111','joined',
+  now() - interval '2 minutes', now()),
+ ('9ae66666-6666-4666-8666-666666666666','9a222222-2222-4222-8222-222222222222','joined',
+  now() - interval '2 minutes', now() - interval '60 seconds');
+
+SELECT public.cleanup_ghost_call_participants();
+
+SELECT pg_temp.assert_true(
+  (SELECT state FROM public.call_participants
+   WHERE call_id='9ae66666-6666-4666-8666-666666666666'
+     AND user_id='9a222222-2222-4222-8222-222222222222') = 'left',
+  'a participant without a heartbeat for 45 s is marked left');
+SELECT pg_temp.assert_true(
+  (SELECT status FROM public.calls WHERE id='9ae66666-6666-4666-8666-666666666666') = 'answered',
+  'the call survives while another participant is still joined');
+
+UPDATE public.call_participants SET last_seen_at = now() - interval '60 seconds'
+WHERE call_id='9ae66666-6666-4666-8666-666666666666'
+  AND user_id='9a111111-1111-4111-8111-111111111111';
+
+SELECT public.cleanup_ghost_call_participants();
+
+SELECT pg_temp.assert_true(
+  (SELECT status FROM public.calls WHERE id='9ae66666-6666-4666-8666-666666666666') = 'ended'
+  AND (SELECT ended_reason FROM public.calls WHERE id='9ae66666-6666-4666-8666-666666666666') = 'network_lost'
+  AND (SELECT duration_seconds >= 0 FROM public.calls WHERE id='9ae66666-6666-4666-8666-666666666666'),
+  'an emptied call ends as network_lost with a duration');
+
+RESET ROLE;
+SELECT set_config('request.jwt.claims','', true);
+
 ROLLBACK;
