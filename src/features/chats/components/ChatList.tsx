@@ -15,7 +15,6 @@ import { SidebarActions } from "./SidebarActions";
 export function ChatList({ activeChatId }: { activeChatId?: string }) {
   const {
     t,
-    language,
     router,
     query,
     requests,
@@ -58,9 +57,7 @@ export function ChatList({ activeChatId }: { activeChatId?: string }) {
     >
       {filters.notice && (
         <p role="status" className="conversation-unavailable">
-          {language === "es"
-            ? "Esta conversación ya no está disponible."
-            : "This conversation is no longer available."}
+          {t("This conversation is no longer available.")}
         </p>
       )}
       <div className="chats-surface">

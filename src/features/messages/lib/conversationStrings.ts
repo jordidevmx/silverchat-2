@@ -21,7 +21,7 @@ export const conversationStrings = {
     en: "Unable to follow channel. Try again.",
     es: "No se pudo seguir el canal. Reinténtalo.",
   },
-} as const satisfies Record<string, Record<Language, string>>;
+} as const satisfies Record<string, { en: string } & Partial<Record<Language, string>>>;
 
 export type ConversationMessageKey = keyof typeof conversationStrings;
 
@@ -30,7 +30,8 @@ export function formatConversationText(
   key: ConversationMessageKey,
   params?: Record<string, string>,
 ): string {
-  const template: string = conversationStrings[key][language];
+  const entry: { en: string } & Partial<Record<Language, string>> = conversationStrings[key];
+  const template = entry[language] ?? entry.en;
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     Object.hasOwn(params, name) ? (params[name] ?? "") : match,

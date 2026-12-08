@@ -6,6 +6,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { localize, type TranslationParams } from "@/i18n";
 import { registerBeforeSignOut } from "@/lib/auth";
 import {
   detectDeviceLanguage,
@@ -13,6 +14,7 @@ import {
   readStoredLanguage,
   storeLanguage,
 } from "@/lib/language";
+import { applyManifestLanguage } from "@/lib/manifest";
 
 const spanish: Record<string, string> = {
   Settings: "Ajustes",
@@ -216,6 +218,8 @@ const spanish: Record<string, string> = {
   "Search contacts": "Buscar contactos",
   "No contacts found.": "No se encontraron contactos.",
   "Profile photo": "Foto de perfil",
+  "File metadata": "Metadatos de archivos",
+  "Removed automatically": "Se eliminan automáticamente",
   "Last seen & online": "Última conexión y en línea",
   Stories: "Historias",
   "Show when I’m online and last seen": "Mostrar cuándo estoy en línea y mi última conexión",
@@ -360,7 +364,7 @@ const I18nContext = createContext<{
   setLanguage: (value: Language) => void;
   /** A resolved value from the account: applied now, never remembered as a choice. */
   applyLanguage: (value: Language) => void;
-  t: (value: string) => string;
+  t: (value: string, params?: TranslationParams) => string;
 } | null>(null);
 
 /** Stored preference first, then the device language, then the default. */
@@ -379,6 +383,7 @@ export function I18nProvider({ children }: PropsWithChildren) {
   const applyLanguage = useCallback((value: Language) => setLanguageState(value), []);
   useEffect(() => {
     document.documentElement.lang = language;
+    applyManifestLanguage(language);
   }, [language]);
   // Reset to the device language on sign-out so a second account never inherits
   // the previous account's stored preference. No extra marker is needed.
@@ -397,7 +402,7 @@ export function I18nProvider({ children }: PropsWithChildren) {
         language,
         setLanguage,
         applyLanguage,
-        t: (value) => (language === "es" ? (spanish[value] ?? value) : value),
+        t: (value, params) => localize(language, value, spanish[value] ?? value, params),
       }}
     >
       {children}

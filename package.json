@@ -21,6 +21,7 @@
     "test:message-actions": "node --experimental-strip-types --test tests/message-actions.test.ts",
     "test:novedades": "node --experimental-strip-types --test tests/novedades.test.ts",
     "test:chat-settings": "node --experimental-strip-types --test tests/chat-settings.test.ts",
+    "i18n:extract": "node scripts/extract-i18n-keys.mjs",
     "emails:preview": "node --experimental-strip-types scripts/preview-emails.ts"
   },
   "dependencies": {
@@ -42,6 +43,7 @@
     "browser-image-compression": "^2.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "fflate": "0.8.4",
     "focus-trap-react": "^12.0.3",
     "frimousse": "^0.4.0",
     "idb": "8.0.4",
@@ -49,7 +51,9 @@
     "linkifyjs": "^4.3.3",
     "livekit-client": "^2.24.1",
     "lucide-react": "^1.60.0",
+    "mediabunny": "1.66.5",
     "modern-gif": "2.1.0",
+    "qpdf-run": "0.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-easy-crop": "^6.2.4",

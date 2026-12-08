@@ -9,6 +9,7 @@ export interface ComposerAttachmentItem {
   file: File;
   status: "queued" | "uploading" | "failed";
   progress: number;
+  stage?: "sanitizing" | "uploading";
   error?: string;
 }
 
@@ -103,7 +104,8 @@ export function ComposerAttachmentTray({
                 `${items.length} imágenes listas para enviar`,
               )}
           {uploadingCount > 0 && ` · ${say("Uploading…", "Subiendo…")}`}
-          {failedCount > 0 && ` · ${say(`${failedCount} failed`, `${failedCount} con error`)}`}
+          {failedCount > 0 &&
+            ` · ${say("{count} failed", "{count} con error", { count: failedCount })}`}
         </span>
         {items.length > 1 && (
           <button
@@ -168,12 +170,20 @@ export function ComposerAttachmentTray({
 
             {item.status === "uploading" && (
               <div className="composer-attachment-overlay" role="status">
-                <progress
-                  max={100}
-                  value={item.progress}
-                  aria-label={say(`Uploading ${item.file.name}`, `Subiendo ${item.file.name}`)}
-                />
-                <span>{Math.round(item.progress)}%</span>
+                {item.stage === "sanitizing" ? (
+                  <span>{say("Removing metadata…", "Eliminando metadatos…")}</span>
+                ) : (
+                  <>
+                    <progress
+                      max={100}
+                      value={item.progress}
+                      aria-label={say("Uploading {name}", "Subiendo {name}", {
+                        name: item.file.name,
+                      })}
+                    />
+                    <span>{Math.round(item.progress)}%</span>
+                  </>
+                )}
               </div>
             )}
 
@@ -183,7 +193,7 @@ export function ComposerAttachmentTray({
                 <button
                   type="button"
                   className="composer-attachment-retry"
-                  aria-label={say(`Retry ${item.file.name}`, `Reintentar ${item.file.name}`)}
+                  aria-label={say("Retry {name}", "Reintentar {name}", { name: item.file.name })}
                   onClick={() => onRetry(item.id)}
                 >
                   <RotateCw size={12} aria-hidden="true" />

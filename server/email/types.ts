@@ -1,6 +1,14 @@
-export const SUPPORTED_LOCALES = ["en", "es"] as const;
+import {
+  DEFAULT_LANGUAGE,
+  type Language,
+  SUPPORTED_LANGUAGES,
+} from "../../src/lib/language-registry.ts";
 
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
+export const SUPPORTED_LOCALES = SUPPORTED_LANGUAGES;
+
+export type Locale = Language;
+
+export const DEFAULT_LOCALE = DEFAULT_LANGUAGE;
 
 export const AUTH_EMAIL_TEMPLATES = [
   "magic_link",

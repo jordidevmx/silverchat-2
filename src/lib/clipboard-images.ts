@@ -1,3 +1,4 @@
+import { localize } from "../i18n/index.ts";
 import type { Language } from "./language.ts";
 
 export const MAX_CLIPBOARD_IMAGES_DEFAULT = 10;
@@ -425,14 +426,16 @@ export function formatClipboardFeedback(
     singleImageMode?: boolean;
   },
 ): string {
-  const es = language === "es";
+  const t = (en: string, es: string, params?: Record<string, string | number>) =>
+    localize(language, en, es, params);
   const maxCount = options?.maxCount ?? MAX_CLIPBOARD_IMAGES_DEFAULT;
   const maxMb = Math.round((options?.maxFileBytes ?? MAX_CLIPBOARD_IMAGE_BYTES) / (1024 * 1024));
 
   if (result.clipboardBlocked && result.images.length === 0) {
-    return es
-      ? "El navegador bloqueó el acceso a la imagen del portapapeles. Usa Ctrl+V / Cmd+V o el botón Adjuntar."
-      : "Clipboard image access was blocked by the browser. Try Ctrl+V / Cmd+V or the Attach button.";
+    return t(
+      "Clipboard image access was blocked by the browser. Try Ctrl+V / Cmd+V or the Attach button.",
+      "El navegador bloqueó el acceso a la imagen del portapapeles. Usa Ctrl+V / Cmd+V o el botón Adjuntar.",
+    );
   }
 
   const reasons = new Set(result.rejected.map((r) => r.reason));
@@ -440,46 +443,57 @@ export function formatClipboardFeedback(
 
   if (reasons.has("too-large")) {
     parts.push(
-      es
-        ? `Algunas imágenes superan el límite de ${maxMb} MB.`
-        : `Some images exceed the ${maxMb} MB size limit.`,
+      t(
+        "Some images exceed the {max} MB size limit.",
+        "Algunas imágenes superan el límite de {max} MB.",
+        {
+          max: maxMb,
+        },
+      ),
     );
   }
   if (reasons.has("unsupported-format")) {
     parts.push(
-      es
-        ? "Formato de imagen no compatible (usa PNG, JPG, WebP, GIF, BMP o AVIF)."
-        : "Unsupported image format (use PNG, JPG, WebP, GIF, BMP, or AVIF).",
+      t(
+        "Unsupported image format (use PNG, JPG, WebP, GIF, BMP, or AVIF).",
+        "Formato de imagen no compatible (usa PNG, JPG, WebP, GIF, BMP o AVIF).",
+      ),
     );
   }
   if (reasons.has("empty-file")) {
-    parts.push(es ? "La imagen del portapapeles estaba vacía." : "The clipboard image was empty.");
+    parts.push(t("The clipboard image was empty.", "La imagen del portapapeles estaba vacía."));
   }
   if (reasons.has("non-image") && result.images.length === 0 && !result.plainText) {
     parts.push(
-      es
-        ? "Solo se pueden pegar imágenes aquí. Usa Adjuntar para otros archivos."
-        : "Only images can be pasted here. Use Attach for other files.",
+      t(
+        "Only images can be pasted here. Use Attach for other files.",
+        "Solo se pueden pegar imágenes aquí. Usa Adjuntar para otros archivos.",
+      ),
     );
   }
   if (result.overflowCount > 0) {
     if (options?.singleImageMode) {
       parts.push(
-        es
-          ? "Solo se puede adjuntar una imagen a la vez; se usó la primera."
-          : "Only one image can be attached here; loaded the first image.",
+        t(
+          "Only one image can be attached here; loaded the first image.",
+          "Solo se puede adjuntar una imagen a la vez; se usó la primera.",
+        ),
       );
     } else if (result.images.length > 0) {
       parts.push(
-        es
-          ? `Máximo ${maxCount} imágenes a la vez. Se añadieron ${result.images.length} y se omitieron ${result.overflowCount}.`
-          : `Up to ${maxCount} images at once. Added ${result.images.length}; skipped ${result.overflowCount}.`,
+        t(
+          "Up to {max} images at once. Added {added}; skipped {skipped}.",
+          "Máximo {max} imágenes a la vez. Se añadieron {added} y se omitieron {skipped}.",
+          { max: maxCount, added: result.images.length, skipped: result.overflowCount },
+        ),
       );
     } else {
       parts.push(
-        es
-          ? `Ya alcanzaste el límite de ${maxCount} imágenes. Quita una para añadir más.`
-          : `Image limit reached (${maxCount} max). Remove an image to add more.`,
+        t(
+          "Image limit reached ({max} max). Remove an image to add more.",
+          "Ya alcanzaste el límite de {max} imágenes. Quita una para añadir más.",
+          { max: maxCount },
+        ),
       );
     }
   }
@@ -492,66 +506,79 @@ export function formatTextOnlyPasteNotice(
   mixedText: boolean,
   language: Language,
 ): string {
-  const es = language === "es";
+  const t = (en: string, es: string) => localize(language, en, es);
   if (mixedText) {
     switch (reason) {
       case "edit-message":
-        return es
-          ? "Se pegó el texto. Al editar mensajes no se pueden adjuntar imágenes."
-          : "Pasted text only — message editing doesn't support images.";
+        return t(
+          "Pasted text only — message editing doesn't support images.",
+          "Se pegó el texto. Al editar mensajes no se pueden adjuntar imágenes.",
+        );
       case "story-text":
-        return es
-          ? "Se pegó el texto. Las historias de texto no admiten imágenes; cambia a Cámara o Galería."
-          : "Pasted text only — text stories don't support images; switch to Camera or Gallery.";
+        return t(
+          "Pasted text only — text stories don't support images; switch to Camera or Gallery.",
+          "Se pegó el texto. Las historias de texto no admiten imágenes; cambia a Cámara o Galería.",
+        );
       case "story-reply":
-        return es
-          ? "Se pegó el texto. Las respuestas a historias solo admiten texto."
-          : "Pasted text only — story replies only support text.";
+        return t(
+          "Pasted text only — story replies only support text.",
+          "Se pegó el texto. Las respuestas a historias solo admiten texto.",
+        );
       case "search":
-        return es
-          ? "Se pegó el texto. Los campos de búsqueda no admiten imágenes."
-          : "Pasted text only — search fields don't support images.";
+        return t(
+          "Pasted text only — search fields don't support images.",
+          "Se pegó el texto. Los campos de búsqueda no admiten imágenes.",
+        );
       case "auth-code":
-        return es
-          ? "Solo se aceptan dígitos del código; las imágenes no son compatibles."
-          : "Only code digits are accepted here; images aren't supported.";
+        return t(
+          "Only code digits are accepted here; images aren't supported.",
+          "Solo se aceptan dígitos del código; las imágenes no son compatibles.",
+        );
       case "avatar-hint":
-        return es
-          ? "Se pegó el texto. Usa Cambiar foto para subir una imagen."
-          : "Pasted text only — use Change photo to upload an image.";
+        return t(
+          "Pasted text only — use Change photo to upload an image.",
+          "Se pegó el texto. Usa Cambiar foto para subir una imagen.",
+        );
       default:
-        return es
-          ? "Se pegó solo el texto; este campo no admite imágenes."
-          : "Pasted text only — this field doesn't support images.";
+        return t(
+          "Pasted text only — this field doesn't support images.",
+          "Se pegó solo el texto; este campo no admite imágenes.",
+        );
     }
   }
 
   switch (reason) {
     case "edit-message":
-      return es
-        ? "Al editar un mensaje solo se puede pegar texto, no imágenes."
-        : "Message editing only supports text, not images.";
+      return t(
+        "Message editing only supports text, not images.",
+        "Al editar un mensaje solo se puede pegar texto, no imágenes.",
+      );
     case "story-text":
-      return es
-        ? "Las historias de texto solo admiten texto. Cambia a Cámara o Galería para pegar una imagen."
-        : "Text stories only support text. Switch to Camera or Gallery to paste an image.";
+      return t(
+        "Text stories only support text. Switch to Camera or Gallery to paste an image.",
+        "Las historias de texto solo admiten texto. Cambia a Cámara o Galería para pegar una imagen.",
+      );
     case "story-reply":
-      return es
-        ? "Las respuestas a historias solo admiten texto, no imágenes."
-        : "Story replies only support text, not images.";
+      return t(
+        "Story replies only support text, not images.",
+        "Las respuestas a historias solo admiten texto, no imágenes.",
+      );
     case "search":
-      return es ? "Los campos de búsqueda solo admiten texto." : "Search fields only support text.";
+      return t("Search fields only support text.", "Los campos de búsqueda solo admiten texto.");
     case "auth-code":
-      return es
-        ? "Este campo solo acepta un código numérico, no imágenes."
-        : "This field only accepts a numeric code, not images.";
+      return t(
+        "This field only accepts a numeric code, not images.",
+        "Este campo solo acepta un código numérico, no imágenes.",
+      );
     case "avatar-hint":
-      return es
-        ? "Este campo de texto no admite imágenes. Usa Cambiar foto para añadir una imagen."
-        : "This text field doesn't accept images. Use Change photo to add a photo.";
+      return t(
+        "This text field doesn't accept images. Use Change photo to add a photo.",
+        "Este campo de texto no admite imágenes. Usa Cambiar foto para añadir una imagen.",
+      );
     default:
-      return es
-        ? "Este campo solo admite texto, no imágenes."
-        : "This field only accepts text, not images.";
+      return t(
+        "This field only accepts text, not images.",
+        "Este campo solo admite texto, no imágenes.",
+      );
   }
 }

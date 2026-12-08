@@ -1,3 +1,4 @@
+import { getLanguageOption } from "../../src/lib/language-registry.ts";
 import { escapeHtml, sanitizeHttpUrl } from "./escape.ts";
 import type { EmailTone, Locale } from "./types.ts";
 
@@ -155,7 +156,7 @@ export function renderEmailLayout(options: LayoutOptions): string {
   const safetyColor = options.tone === "warning" ? "#92400E" : "#475569";
 
   return `<!DOCTYPE html>
-<html lang="${options.locale}" dir="ltr">
+<html lang="${options.locale}" dir="${getLanguageOption(options.locale).dir}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

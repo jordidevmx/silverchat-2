@@ -1,5 +1,6 @@
 import { uploadToStorage } from "@/features/messages/lib/upload";
 import { readImageDimensions } from "@/lib/avatar-upload";
+import { stripImageBlob } from "@/lib/metadata-sanitizer";
 import { supabase } from "@/lib/supabase";
 export async function saveGroupAvatar(
   chatId: string,
@@ -12,10 +13,11 @@ export async function saveGroupAvatar(
   let path: string | null = null;
   let id: string | null = null;
   if (file) {
-    const isGif = file.type === "image/gif";
+    const cleanFile = (await stripImageBlob(file, { keepOrientation: true })) as File;
+    const isGif = cleanFile.type === "image/gif";
     const ext = isGif ? "gif" : "webp";
     const mimeType = isGif ? "image/gif" : "image/webp";
-    const { width, height } = await readImageDimensions(file);
+    const { width, height } = await readImageDimensions(cleanFile);
     path = `${kind === "community" ? "community" : "chat"}-${chatId}/${kind}-${Date.now()}-${crypto.randomUUID()}.${ext}`;
     id = crypto.randomUUID();
     const meta = await supabase.from("file_uploads").insert({
@@ -23,15 +25,15 @@ export async function saveGroupAvatar(
       uploader_id: userId,
       bucket: "avatars",
       path,
-      original_filename: file.name,
+      original_filename: cleanFile.name,
       mime_type: mimeType,
-      size_bytes: file.size,
+      size_bytes: cleanFile.size,
       width,
       height,
     });
     if (meta.error) throw meta.error;
     try {
-      await uploadToStorage("avatars", path, file, () => {}, new AbortController().signal);
+      await uploadToStorage("avatars", path, cleanFile, () => {}, new AbortController().signal);
       const done = await supabase
         .from("file_uploads")
         .update({ status: "completed", completed_at: new Date().toISOString() })

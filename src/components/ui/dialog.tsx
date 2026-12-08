@@ -1,6 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import * as React from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 
 import { cn } from "@/lib/utils";
 
@@ -34,18 +35,10 @@ const DialogContent = React.forwardRef<
     showCloseButton?: boolean;
     portalContainer?: React.ComponentProps<typeof DialogPrimitive.Portal>["container"];
   }
->(
-  (
-    {
-      className,
-      children,
-      closeLabel = "Close",
-      showCloseButton = true,
-      portalContainer,
-      ...props
-    },
-    ref,
-  ) => (
+>(({ className, children, closeLabel, showCloseButton = true, portalContainer, ...props }, ref) => {
+  const { t } = useI18n();
+  const resolvedCloseLabel = closeLabel ?? t("Close");
+  return (
     <DialogPortal container={portalContainer}>
       <DialogOverlay />
       <DialogPrimitive.Content
@@ -61,13 +54,13 @@ const DialogContent = React.forwardRef<
         {showCloseButton && (
           <DialogPrimitive.Close className="absolute right-2 top-2 grid size-11 place-items-center rounded-md opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
             <X aria-hidden="true" className="h-4 w-4" />
-            <span className="sr-only">{closeLabel}</span>
+            <span className="sr-only">{resolvedCloseLabel}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
     </DialogPortal>
-  ),
-);
+  );
+});
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

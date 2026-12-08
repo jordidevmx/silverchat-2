@@ -11,6 +11,17 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
+const expectThemeColorToMatchAccent = () =>
+  page.waitForFunction(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return false;
+    const probe = document.createElement("span");
+    probe.style.color = "var(--primary)";
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    return meta.getAttribute("content") === expected;
+  });
 const failures = [];
 page.on("pageerror", (error) => failures.push(error.message));
 await page.route("**/api/auth/**", async (route) =>
@@ -28,6 +39,10 @@ await page.goto(`${origin}/auth/login`);
 await page.getByRole("heading", { name: "Bienvenido de nuevo" }).waitFor();
 assert.equal(await page.evaluate(() => navigator.language), "es-ES");
 assert.equal(await page.evaluate(() => document.documentElement.lang), "es");
+assert.equal(
+  await page.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute("href")),
+  "/manifest.es.json",
+);
 await page.getByLabel("Correo electrónico").waitFor();
 await page.getByRole("button", { name: "Enviar enlace mágico" }).waitFor();
 await page.getByText("¿No tienes cuenta?").waitFor();
@@ -43,6 +58,10 @@ await page.evaluate(() => localStorage.setItem("silverchat_language", "en"));
 await page.reload();
 await page.getByRole("heading", { name: "Welcome back" }).waitFor();
 assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+assert.equal(
+  await page.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute("href")),
+  "/manifest.json",
+);
 assert.equal(
   await page.evaluate(() => localStorage.getItem("silverchat_language_chosen")),
   null,
@@ -71,6 +90,12 @@ await page.evaluate(() => {
 await page.goto(`${origin}/auth/login`, { waitUntil: "domcontentloaded" });
 assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
 assert.match(await page.locator("html").getAttribute("class"), /theme-purple/);
+assert.equal(
+  await page.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute("href")),
+  "/manifest.es.json",
+  "the FOUC script must create the localized manifest before hydration",
+);
+await expectThemeColorToMatchAccent();
 console.log("PASS the FOUC script applies dark theme and accent before hydration");
 
 // G-04 Option 1: OS dark must not override an explicit Light selection.
@@ -97,6 +122,7 @@ assert.match(
   /0\.96/,
   "explicit Light must keep the light :root palette in OS dark",
 );
+await expectThemeColorToMatchAccent();
 console.log("PASS OS dark + explicit Light renders light and invalid accents fall back to blue");
 
 await page.evaluate(() => localStorage.clear());

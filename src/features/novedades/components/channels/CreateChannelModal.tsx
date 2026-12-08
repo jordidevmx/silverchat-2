@@ -181,9 +181,13 @@ export function CreateChannelModal({ onClose }: { onClose: () => void }) {
                       </span>
                     </span>
                     {sent ? (
-                      <span className="text-xs font-medium text-primary">Sent</span>
+                      <span className="text-xs font-medium text-primary">
+                        {say("Sent", "Enviado")}
+                      </span>
                     ) : failed ? (
-                      <span className="text-xs font-medium text-destructive">Retry needed</span>
+                      <span className="text-xs font-medium text-destructive">
+                        {say("Retry needed", "Reintento necesario")}
+                      </span>
                     ) : null}
                   </label>
                 );

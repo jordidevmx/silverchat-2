@@ -1,6 +1,7 @@
 import imageCompression from "browser-image-compression";
 import type { Area } from "react-easy-crop";
 import { inspectGifFile, processAvatarGif } from "./gif-processing";
+import { stripImageBlob } from "./metadata-sanitizer";
 import { supabase } from "./supabase";
 
 export async function readImageDimensions(file: File): Promise<{ width: number; height: number }> {
@@ -87,18 +88,19 @@ export async function saveAvatar(
   let uploadId: string | null = null;
   try {
     if (file) {
-      const contentType = file.type === "image/gif" ? "image/gif" : "image/webp";
-      const { width, height } = await readImageDimensions(file);
-      path = `${userId}/${file.name}`;
+      const cleanFile = (await stripImageBlob(file, { keepOrientation: true })) as File;
+      const contentType = cleanFile.type === "image/gif" ? "image/gif" : "image/webp";
+      const { width, height } = await readImageDimensions(cleanFile);
+      path = `${userId}/${cleanFile.name}`;
       uploadId = crypto.randomUUID();
       const metadata = await supabase.from("file_uploads").insert({
         id: uploadId,
         uploader_id: userId,
         bucket: "avatars",
         path,
-        original_filename: file.name,
+        original_filename: cleanFile.name,
         mime_type: contentType,
-        size_bytes: file.size,
+        size_bytes: cleanFile.size,
         width,
         height,
       });
@@ -110,7 +112,7 @@ export async function saveAvatar(
       if (uploading.error) throw uploading.error;
       const uploaded = await supabase.storage
         .from("avatars")
-        .upload(path, file, { contentType, upsert: false });
+        .upload(path, cleanFile, { contentType, upsert: false });
       if (uploaded.error) throw uploaded.error;
       const completed = await supabase
         .from("file_uploads")

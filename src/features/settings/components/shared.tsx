@@ -72,6 +72,15 @@ export function SettingsPage({
   );
 }
 
+export function InfoRow({ label, detail }: { label: string; detail?: string }) {
+  const { t } = useI18n();
+  return (
+    <div className="setting-row">
+      <SettingsRowContent label={t(label)} subtitle={detail && t(detail)} />
+    </div>
+  );
+}
+
 export function SettingRow({
   href,
   label,

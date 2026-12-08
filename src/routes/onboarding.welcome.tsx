@@ -2,13 +2,14 @@ import { Button } from "@/components/ui/button";
 import { AuthFrame, InlineError } from "@/features/auth/components";
 import { useOnboardingWelcome } from "@/features/auth/hooks/useOnboardingWelcome";
 import { useAuthText } from "@/features/auth/i18n";
+import { LANGUAGE_OPTIONS } from "@/lib/language";
 export function WelcomePage() {
   const { auth, theme, language, setLanguage, busy, error, finish } = useOnboardingWelcome();
   const t = useAuthText();
   const name = auth.profile?.display_name ?? "friend";
   return (
     <AuthFrame
-      title={t(`Welcome to SilverChat, ${name}!`, `¡Bienvenido a SilverChat, ${name}!`)}
+      title={t("Welcome to SilverChat, {name}!", "¡Bienvenido a SilverChat, {name}!", { name })}
       subtitle={t(
         "Make this space feel like yours. You can change these later.",
         "Haz que este espacio sea tuyo. Puedes cambiarlo más tarde.",
@@ -49,8 +50,11 @@ export function WelcomePage() {
         value={language}
         onChange={(event) => setLanguage(event.target.value as typeof language)}
       >
-        <option value="en">{t("English")}</option>
-        <option value="es">Español</option>
+        {LANGUAGE_OPTIONS.map((option) => (
+          <option key={option.code} value={option.code}>
+            {option.nativeLabel}
+          </option>
+        ))}
       </select>
       <div className="preference-row">
         <div>

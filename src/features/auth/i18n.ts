@@ -1,4 +1,5 @@
 import { useI18n } from "@/app/providers/i18n-provider";
+import { localize, type TranslationParams } from "@/i18n";
 
 /** Copy of the public surfaces: landing, login, signup, check-email, 2FA, errors, onboarding. */
 const es: Record<string, string> = {
@@ -21,6 +22,11 @@ const es: Record<string, string> = {
   "Email address": "Correo electrónico",
   "Account creation is temporarily unavailable. Please try again later.":
     "La creación de cuentas no está disponible por ahora. Inténtalo de nuevo más tarde.",
+  "Sign-in is temporarily unavailable. Please try again later.":
+    "El inicio de sesión no está disponible por ahora. Inténtalo de nuevo más tarde.",
+  "We couldn’t verify your browser. Reload the page and try again.":
+    "No pudimos verificar tu navegador. Recarga la página e inténtalo de nuevo.",
+  "Verification expired. Please try again.": "La verificación ha expirado. Inténtalo de nuevo.",
   "Sending your link…": "Enviando tu enlace…",
   "Create account": "Crear cuenta",
   "Send magic link": "Enviar enlace mágico",
@@ -131,9 +137,8 @@ const es: Record<string, string> = {
 /** Translates the public surfaces, falling back to the shared dictionary. */
 export function useAuthText() {
   const { language, t } = useI18n();
-  return (text: string | undefined | null, spanish?: string) => {
+  return (text: string | undefined | null, spanish?: string, params?: TranslationParams) => {
     if (!text) return "";
-    if (language !== "es") return text;
-    return spanish ?? es[text] ?? t(text);
+    return localize(language, text, spanish ?? es[text] ?? t(text), params);
   };
 }
