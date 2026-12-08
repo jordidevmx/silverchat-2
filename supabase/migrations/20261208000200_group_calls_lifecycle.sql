@@ -116,6 +116,10 @@ BEGIN
         UPDATE public.calls
         SET status = 'missed', decline_reason = 'busy', ended_at = now()
         WHERE id = p_call_id;
+      ELSIF p_reason = 'missed' THEN
+        UPDATE public.calls
+        SET status = 'missed', decline_reason = 'missed', ended_at = now()
+        WHERE id = p_call_id;
       ELSE
         UPDATE public.calls
         SET status = 'declined', decline_reason = p_reason, ended_at = now()
