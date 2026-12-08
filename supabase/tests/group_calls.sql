@@ -324,4 +324,155 @@ SELECT pg_temp.assert_true(
 RESET ROLE;
 SELECT set_config('request.jwt.claims','', true);
 
+-- ─── join / decline / leave / heartbeat / video ────────────────────────────
+CREATE FUNCTION pg_temp.as_user(p_uid uuid) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+$$;
+
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+
+INSERT INTO gc_calls VALUES ('join', public.start_call(
+  '9ac11111-1111-4111-8111-111111111111', 'voice', NULL));
+
+SELECT pg_temp.as_user('9a222222-2222-4222-8222-222222222222');
+SELECT public.join_call((SELECT call_id FROM gc_calls WHERE kind='join'));
+
+SELECT pg_temp.assert_true(
+  (SELECT status FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='join')) = 'answered',
+  'the first non-initiator join answers the call');
+SELECT pg_temp.assert_true(
+  (SELECT answered_at IS NOT NULL FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='join')),
+  'answered_at is set on the first join');
+SELECT pg_temp.assert_true(
+  (SELECT state FROM public.call_participants
+   WHERE call_id = (SELECT call_id FROM gc_calls WHERE kind='join')
+     AND user_id='9a333333-3333-4333-8333-333333333333') = 'missed',
+  'the remaining rings stop when someone joins');
+
+-- Heartbeat only touches the caller's joined row.
+RESET ROLE;
+UPDATE public.call_participants SET last_seen_at = now() - interval '1 minute'
+WHERE call_id = (SELECT call_id FROM gc_calls WHERE kind='join')
+  AND user_id = '9a222222-2222-4222-8222-222222222222';
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a222222-2222-4222-8222-222222222222');
+SELECT public.heartbeat_call((SELECT call_id FROM gc_calls WHERE kind='join'));
+SELECT pg_temp.assert_true(
+  (SELECT last_seen_at > now() - interval '10 seconds' FROM public.call_participants
+   WHERE call_id = (SELECT call_id FROM gc_calls WHERE kind='join')
+     AND user_id='9a222222-2222-4222-8222-222222222222'),
+  'heartbeat refreshes the joined row');
+
+-- Camera promotion requires being joined.
+SELECT pg_temp.as_user('9a333333-3333-4333-8333-333333333333');
+SELECT pg_temp.rejects(
+  format($q$ SELECT public.mark_call_video(%L) $q$,
+    (SELECT call_id FROM gc_calls WHERE kind='join')),
+  'Not in this call');
+
+SELECT pg_temp.as_user('9a222222-2222-4222-8222-222222222222');
+SELECT public.mark_call_video((SELECT call_id FROM gc_calls WHERE kind='join'));
+SELECT pg_temp.assert_true(
+  (SELECT type FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='join')) = 'video',
+  'a joined participant promotes a voice call to video');
+
+-- The last leaver ends the call with a non-negative duration.
+SELECT public.leave_call((SELECT call_id FROM gc_calls WHERE kind='join'), 'hangup');
+SELECT pg_temp.assert_true(
+  (SELECT status FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='join')) = 'answered',
+  'the call continues while one participant remains');
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+SELECT public.leave_call((SELECT call_id FROM gc_calls WHERE kind='join'), 'hangup');
+SELECT pg_temp.assert_true(
+  (SELECT status FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='join')) = 'ended'
+  AND (SELECT duration_seconds >= 0 FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='join')),
+  'the last leaver ends the call with a duration');
+-- Idempotent: leaving twice is a no-op, not an error.
+SELECT public.leave_call((SELECT call_id FROM gc_calls WHERE kind='join'), 'hangup');
+
+-- Capacity: 8 joined, the ninth is rejected and leaves no phantom row.
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+INSERT INTO public.calls(id, initiator_id, chat_id, type, status, livekit_room_name, answered_at)
+VALUES ('9ae44444-4444-4444-8444-444444444444',
+        '9a111111-1111-4111-8111-111111111111',
+        '9ac22222-2222-4222-8222-222222222222','voice','answered','gc_call_full', now());
+INSERT INTO public.call_participants(call_id,user_id,state,joined_at)
+SELECT '9ae44444-4444-4444-8444-444444444444', s.user_id, 'joined', now()
+FROM (
+  SELECT user_id FROM public.chat_members
+  WHERE chat_id='9ac22222-2222-4222-8222-222222222222'
+    AND user_id NOT IN ('9a111111-1111-4111-8111-111111111111',
+                        '9a222222-2222-4222-8222-222222222222',
+                        '9a333333-3333-4333-8333-333333333333')
+  ORDER BY user_id
+  LIMIT 8
+) s;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a333333-3333-4333-8333-333333333333');
+SELECT pg_temp.rejects(
+  format($q$ SELECT public.join_call(%L) $q$, '9ae44444-4444-4444-8444-444444444444'),
+  'Call is full');
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM public.call_participants
+   WHERE call_id='9ae44444-4444-4444-8444-444444444444' AND state='joined') = 8
+  AND NOT EXISTS (SELECT 1 FROM public.call_participants
+   WHERE call_id='9ae44444-4444-4444-8444-444444444444'
+     AND user_id='9a333333-3333-4333-8333-333333333333'),
+  'a full call rejects the ninth joiner without a row');
+
+-- Decline in a group only removes the decliner.
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+INSERT INTO gc_calls VALUES ('decline_group', public.start_call(
+  '9ac11111-1111-4111-8111-111111111111', 'voice', NULL));
+SELECT pg_temp.as_user('9a333333-3333-4333-8333-333333333333');
+SELECT public.decline_call((SELECT call_id FROM gc_calls WHERE kind='decline_group'));
+SELECT pg_temp.assert_true(
+  (SELECT state FROM public.call_participants
+   WHERE call_id = (SELECT call_id FROM gc_calls WHERE kind='decline_group')
+     AND user_id='9a333333-3333-4333-8333-333333333333') = 'declined'
+  AND (SELECT status FROM public.calls
+       WHERE id = (SELECT call_id FROM gc_calls WHERE kind='decline_group')) = 'ringing',
+  'declining a group call leaves the call ringing for the others');
+
+-- Declining a direct call still ends it, with busy recorded as missed/busy.
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+INSERT INTO gc_calls VALUES ('decline_direct', public.start_call(
+  '9ad11111-1111-4111-8111-111111111111', 'voice', NULL));
+SELECT pg_temp.as_user('9a222222-2222-4222-8222-222222222222');
+SELECT public.decline_call((SELECT call_id FROM gc_calls WHERE kind='decline_direct'), 'busy');
+SELECT pg_temp.assert_true(
+  (SELECT status FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='decline_direct')) = 'missed'
+  AND (SELECT decline_reason FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='decline_direct')) = 'busy',
+  'a busy direct decline records missed/busy as before');
+
+-- Initiator leaving before anyone answers cancels the call and stops rings.
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+INSERT INTO gc_calls VALUES ('cancel', public.start_call(
+  '9ac11111-1111-4111-8111-111111111111', 'voice', NULL));
+SELECT public.leave_call((SELECT call_id FROM gc_calls WHERE kind='cancel'), 'hangup');
+SELECT pg_temp.assert_true(
+  (SELECT status FROM public.calls WHERE id = (SELECT call_id FROM gc_calls WHERE kind='cancel')) = 'canceled',
+  'the initiator leaving a ringing call cancels it');
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM public.call_participants
+   WHERE call_id = (SELECT call_id FROM gc_calls WHERE kind='cancel') AND state='ringing') = 0,
+  'canceling stops the remaining rings');
+
+RESET ROLE;
+SELECT set_config('request.jwt.claims','', true);
+
 ROLLBACK;
