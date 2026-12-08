@@ -205,7 +205,12 @@ SELECT pg_temp.assert_true((SELECT initiator_id IS NULL FROM public.calls WHERE 
 
 -- Execute the actual scheduled commands against expired fixtures, inside
 -- this transaction. This tests the cleanup SQL without waiting for the clock.
-UPDATE public.calls SET started_at=now()-interval '2 minutes' WHERE id=current_setting('test.dora_call')::uuid;
+-- Self calls are answered immediately since the participant model, so the
+-- ring sweep needs a real ringing call. test.direct is active and call-free.
+INSERT INTO public.calls(id,initiator_id,chat_id,type,status,livekit_room_name,started_at)
+ VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',
+         current_setting('test.direct')::uuid,'voice','ringing','backend_stale_ring',
+         now()-interval '2 minutes');
 INSERT INTO public.stories(id,user_id,media_type,text_content,expires_at)
  VALUES ('55555555-5555-4555-8555-555555555555','11111111-1111-4111-8111-111111111111','text','Expired',now()-interval '2 hours');
 INSERT INTO public.file_uploads(uploader_id,bucket,path,original_filename,mime_type,size_bytes,created_at,status)
@@ -219,7 +224,7 @@ BEGIN
  LOOP EXECUTE job.command; END LOOP;
 END;
 $$;
-SELECT pg_temp.assert_true((SELECT status='missed' AND ended_at IS NOT NULL FROM public.calls WHERE id=current_setting('test.dora_call')::uuid),'cron marks stale ringing calls missed');
+SELECT pg_temp.assert_true((SELECT status='missed' AND ended_at IS NOT NULL FROM public.calls WHERE id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),'cron marks stale ringing calls missed');
 SELECT pg_temp.assert_true(NOT EXISTS(SELECT 1 FROM public.stories WHERE id='55555555-5555-4555-8555-555555555555'),'cron removes expired stories');
 SELECT pg_temp.assert_true(NOT EXISTS(SELECT 1 FROM public.file_uploads WHERE path='backend-old-pending'),'cron removes pending uploads');
 SELECT pg_temp.assert_true(NOT EXISTS(SELECT 1 FROM public.file_uploads WHERE path='backend-old-orphan'),'cron removes orphan metadata');
