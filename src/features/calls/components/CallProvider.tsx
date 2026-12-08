@@ -4,6 +4,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth-provider";
 import { useCallLifecycle } from "../hooks/useActiveCall";
+import { useCallHeartbeat } from "../hooks/useCallHeartbeat";
 import { useCallSounds } from "../hooks/useCallSounds";
 import { useIncomingCall } from "../hooks/useIncomingCall";
 import { useLiveKitRoom } from "../hooks/useLiveKitRoom";
@@ -42,6 +43,7 @@ function ActiveCallSession() {
   const hasRemoteVideo = useCallStore((state) => Boolean(primaryRemoteVideo(state)));
 
   useLiveKitRoom(call?.id ?? "", call?.type ?? "voice");
+  useCallHeartbeat();
 
   useEffect(() => {
     if (

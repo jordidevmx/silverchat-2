@@ -1,11 +1,15 @@
 import { useRouter } from "@tanstack/react-router";
 import { Ban, MoreVertical, Phone, Pin, Search, Users } from "lucide-react";
+import { useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
 import { ConversationHeaderSurface } from "@/components/ui/conversation-surface";
+import { CallMemberPicker } from "@/features/calls/components/CallMemberPicker";
 import { useVoiceCallStart } from "@/features/calls/hooks/useVoiceCallStart";
 import { getCallEligibility } from "@/features/calls/lib/callEligibility";
+import { GROUP_RING_ALL_LIMIT } from "@/features/calls/lib/groupCall";
 import { useChatUIStore } from "@/features/chat-settings/stores/uiStore";
 import { Avatar } from "@/features/settings/components/shared";
+import { useAuth } from "@/lib/auth-provider";
 import { useChatPresence } from "../hooks/useChatPresence";
 import { useMessageText } from "../i18n";
 import type { ChatDetails } from "../types";
@@ -24,6 +28,8 @@ export function ChatHeader({
   const { say, language } = useMessageText();
   const presence = useChatPresence(chat);
   const { start: startVoiceCall, isPending: callPending } = useVoiceCallStart();
+  const { user } = useAuth();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const last = presence.data?.find((p) => p.id === chat.other?.id)?.last_seen_at;
   const elapsed = last ? Math.max(0, Date.now() - Date.parse(last)) : Infinity;
   const online = elapsed < 120000;
@@ -54,9 +60,12 @@ export function ChatHeader({
     ...chat,
     isBlocked: Boolean(isBlocked || chat.isBlocked),
   });
-  const showCallTrigger = chat.type === "direct" && !chat.channelMode;
+  const showCallTrigger = (chat.type === "direct" || chat.type === "group") && !chat.channelMode;
+  const needsCallPicker = chat.type === "group" && chat.members.length > GROUP_RING_ALL_LIMIT;
   const callLabel = callEligibility.eligible
-    ? say("Start voice call", "Iniciar llamada de voz")
+    ? chat.type === "group"
+      ? say("Start group call", "Iniciar llamada grupal")
+      : say("Start voice call", "Iniciar llamada de voz")
     : callEligibility.reason === "blocked"
       ? say("Unblock this contact to call", "Desbloquea a este contacto para llamar")
       : say("Accept the chat request first", "Acepta la solicitud del chat primero");
@@ -97,86 +106,106 @@ export function ChatHeader({
     </>
   );
   return (
-    <ConversationHeaderSurface
-      className={isBlocked ? "is-blocked" : undefined}
-      data-blocked={isBlocked ? "true" : undefined}
-    >
-      {chat.type === "community_chat" && chat.communityId ? (
-        <BackButton
-          href={`/communities/${chat.communityId}`}
-          label={say("Back to community", "Volver a la comunidad")}
-          className="conversation-back [.chat-workspace_&]:lg:hidden"
-        />
-      ) : (
-        <BackButton
-          href="/chats"
-          label={say("Back to chats", "Volver a chats")}
-          className="conversation-back [.chat-workspace_&]:lg:hidden"
-        />
-      )}
-      {chat.type === "self" ? (
-        <div className="conversation-identity">{identity}</div>
-      ) : (
-        <button
-          type="button"
-          className="conversation-identity"
-          onClick={() => {
-            if (chat.type === "direct") {
-              if (chat.otherUserId) ui.open(chat.id, { kind: "contact", userId: chat.otherUserId });
-            } else
-              void router.navigate({
-                href:
-                  chat.type === "community_chat"
-                    ? `/communities/${chat.communityId}/info`
-                    : `/chats/${chat.id}/info`,
-              });
-          }}
-        >
-          {identity}
-        </button>
-      )}
-      <div className="conversation-actions">
-        <button
-          type="button"
-          className="message-icon conversation-search-trigger"
-          aria-label={say("Search messages", "Buscar mensajes")}
-          onClick={onSearch}
-        >
-          <Search size={20} />
-        </button>
-        {showCallTrigger && (
+    <>
+      <ConversationHeaderSurface
+        className={isBlocked ? "is-blocked" : undefined}
+        data-blocked={isBlocked ? "true" : undefined}
+      >
+        {chat.type === "community_chat" && chat.communityId ? (
+          <BackButton
+            href={`/communities/${chat.communityId}`}
+            label={say("Back to community", "Volver a la comunidad")}
+            className="conversation-back [.chat-workspace_&]:lg:hidden"
+          />
+        ) : (
+          <BackButton
+            href="/chats"
+            label={say("Back to chats", "Volver a chats")}
+            className="conversation-back [.chat-workspace_&]:lg:hidden"
+          />
+        )}
+        {chat.type === "self" ? (
+          <div className="conversation-identity">{identity}</div>
+        ) : (
           <button
             type="button"
-            className="message-icon conversation-call-trigger"
-            aria-label={callLabel}
-            title={callLabel}
-            disabled={!callEligibility.eligible || callPending}
+            className="conversation-identity"
             onClick={() => {
-              if (callEligibility.eligible) startVoiceCall(chat.id);
+              if (chat.type === "direct") {
+                if (chat.otherUserId)
+                  ui.open(chat.id, { kind: "contact", userId: chat.otherUserId });
+              } else
+                void router.navigate({
+                  href:
+                    chat.type === "community_chat"
+                      ? `/communities/${chat.communityId}/info`
+                      : `/chats/${chat.id}/info`,
+                });
             }}
           >
-            <Phone size={20} aria-hidden="true" />
+            {identity}
           </button>
         )}
-        <button
-          type="button"
-          className="message-icon"
-          aria-label={say("Chat options", "Opciones del chat")}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          onPointerDown={menuOpen ? (event) => event.stopPropagation() : undefined}
-          onClick={(e) => {
-            if (menuOpen) {
-              ui.close();
-              return;
-            }
-            const rect = e.currentTarget.getBoundingClientRect();
-            ui.open(chat.id, { kind: "menu", x: rect.right - 240, y: rect.bottom + 4 });
-          }}
-        >
-          <MoreVertical size={20} />
-        </button>
-      </div>
-    </ConversationHeaderSurface>
+        <div className="conversation-actions">
+          <button
+            type="button"
+            className="message-icon conversation-search-trigger"
+            aria-label={say("Search messages", "Buscar mensajes")}
+            onClick={onSearch}
+          >
+            <Search size={20} />
+          </button>
+          {showCallTrigger && (
+            <button
+              type="button"
+              className="message-icon conversation-call-trigger"
+              aria-label={callLabel}
+              title={callLabel}
+              disabled={!callEligibility.eligible || callPending}
+              onClick={() => {
+                if (!callEligibility.eligible) return;
+                if (needsCallPicker) {
+                  setPickerOpen(true);
+                  return;
+                }
+                startVoiceCall(chat.id);
+              }}
+            >
+              <Phone size={20} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="message-icon"
+            aria-label={say("Chat options", "Opciones del chat")}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onPointerDown={menuOpen ? (event) => event.stopPropagation() : undefined}
+            onClick={(e) => {
+              if (menuOpen) {
+                ui.close();
+                return;
+              }
+              const rect = e.currentTarget.getBoundingClientRect();
+              ui.open(chat.id, { kind: "menu", x: rect.right - 240, y: rect.bottom + 4 });
+            }}
+          >
+            <MoreVertical size={20} />
+          </button>
+        </div>
+      </ConversationHeaderSurface>
+      <CallMemberPicker
+        open={pickerOpen}
+        chatName={chat.name}
+        members={chat.members}
+        selfId={user?.id ?? ""}
+        busy={callPending}
+        onClose={() => setPickerOpen(false)}
+        onStart={(memberIds) => {
+          setPickerOpen(false);
+          startVoiceCall(chat.id, { memberIds });
+        }}
+      />
+    </>
   );
 }

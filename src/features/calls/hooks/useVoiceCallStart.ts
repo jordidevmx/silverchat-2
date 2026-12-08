@@ -10,12 +10,12 @@ export function useVoiceCallStart() {
   const startCall = useStartCall();
 
   const start = useCallback(
-    (chatId: string, onSuccess?: () => void) => {
+    (chatId: string, options?: { onSuccess?: () => void; memberIds?: string[] }) => {
       if (startCall.isPending) return;
       startCall.mutate(
-        { chatId, type: "voice" },
+        { chatId, type: "voice", memberIds: options?.memberIds },
         {
-          onSuccess,
+          onSuccess: options?.onSuccess,
           onError: (error) => {
             if (error instanceof CallStartError && error.kind === "permission") {
               notifyCall(

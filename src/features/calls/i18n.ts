@@ -88,6 +88,18 @@ const es: Record<string, string> = {
   "Failed to start call. Try again.": "No se pudo iniciar la llamada. Inténtalo de nuevo.",
   "You are already in a call": "Ya estás en una llamada",
   "A call is already in progress in this chat": "Ya hay una llamada en curso en este chat",
+  // Group calls
+  "Group call": "Llamada grupal",
+  "Incoming group call": "Llamada grupal entrante",
+  "Calling the group…": "Llamando al grupo…",
+  "Start group call": "Iniciar llamada grupal",
+  "Choose who to call": "Elige a quién llamar",
+  "Up to 7": "Hasta 7",
+  "Search members…": "Buscar miembros…",
+  "Start call": "Iniciar llamada",
+  "No members match your search.": "Ningún miembro coincide con la búsqueda.",
+  "Join call": "Unirse a la llamada",
+  "Call is full": "La llamada está llena",
   // Day grouping
   Today: "Hoy",
   Yesterday: "Ayer",

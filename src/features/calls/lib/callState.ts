@@ -130,7 +130,13 @@ export interface CallLogEntry {
   endedReason: string | null;
   isOutgoing: boolean;
   canCallBack?: boolean;
-  other: CallParticipant;
+  other?: CallParticipant;
+  /** Group entries render the chat instead of a single peer. */
+  chatType?: "direct" | "group" | "self";
+  chatName?: string | null;
+  chatAvatar?: string | null;
+  /** Distinct people who ever joined. */
+  participantCount?: number;
 }
 
 /** Log entry direction/state (6.3): which arrow to draw and how to label it. */

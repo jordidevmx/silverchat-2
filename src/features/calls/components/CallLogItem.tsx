@@ -20,7 +20,10 @@ export function CallLogItem({
   const say = useCallText();
   const { user } = useAuth();
   const event = callEventFromLog(entry, user?.id ?? "");
-  const name = entry.other.display_name?.trim() || say("Unavailable contact");
+  const isGroup = entry.chatType === "group";
+  const name = isGroup
+    ? entry.chatName?.trim() || say("Group call")
+    : entry.other?.display_name?.trim() || say("Unavailable contact");
 
   return (
     <li className="call-log-row">
@@ -35,14 +38,16 @@ export function CallLogItem({
             startedAt: entry.startedAt,
             endedAt: entry.endedAt,
             durationSeconds: entry.durationSeconds,
-            initiatorId: entry.isOutgoing ? (user?.id ?? "") : entry.other.id,
+            initiatorId: entry.isOutgoing ? (user?.id ?? "") : (entry.other?.id ?? ""),
             initiatorName: entry.isOutgoing ? null : name,
+            chatType: entry.chatType ?? null,
+            joinedCount: entry.participantCount ?? null,
             outcome: "failed",
             direction: entry.isOutgoing ? "outgoing" : "incoming",
           }
         }
         presentation="full"
-        chatContext="direct"
+        chatContext={isGroup ? "group" : "direct"}
         locale={locale}
         subjectName={name}
         onCallBack={entry.canCallBack !== false ? () => onCall(entry) : undefined}

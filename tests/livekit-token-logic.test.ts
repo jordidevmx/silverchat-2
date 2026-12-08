@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  MAX_JOINED_PARTICIPANTS,
   decideToken,
+  MAX_JOINED_PARTICIPANTS,
   tokenTtl,
 } from "../supabase/functions/livekit-token/logic.ts";
 

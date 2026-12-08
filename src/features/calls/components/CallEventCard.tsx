@@ -48,7 +48,15 @@ function useOutcomeLabel(outcome: CallOutcome, type: "voice" | "video") {
 }
 
 /** Shared icon/outcome machinery used by both presentations. */
-function CallEventGlyph({ event, outcomeLabel }: { event: CallEventModel; outcomeLabel: string }) {
+function CallEventGlyph({
+  event,
+  outcomeLabel,
+  showDirection,
+}: {
+  event: CallEventModel;
+  outcomeLabel: string;
+  showDirection: boolean;
+}) {
   const say = useCallText();
   const Glyph = event.type === "video" ? Video : Phone;
   const Direction = event.direction === "outgoing" ? ArrowUpRight : ArrowDownLeft;
@@ -57,12 +65,16 @@ function CallEventGlyph({ event, outcomeLabel }: { event: CallEventModel; outcom
       <span className="call-event-glyph">
         <Glyph size={16} />
       </span>
-      <span className="call-event-direction">
-        <Direction size={10} />
-      </span>
-      <span className="sr-only">
-        {say(event.direction === "outgoing" ? "Outgoing" : "Incoming")}
-      </span>
+      {showDirection && (
+        <span className="call-event-direction">
+          <Direction size={10} />
+        </span>
+      )}
+      {showDirection && (
+        <span className="sr-only">
+          {say(event.direction === "outgoing" ? "Outgoing" : "Incoming")}
+        </span>
+      )}
       <span className="sr-only">{outcomeLabel}</span>
     </span>
   );
@@ -89,7 +101,11 @@ export function CallEventCard({
     locale,
   );
   const duration = connected ? formatCallEventDuration(event.durationSeconds ?? 0, locale) : null;
-  const directionLabel = say(event.direction === "outgoing" ? "Outgoing" : "Incoming");
+  // A group call has no meaningful incoming/outgoing direction for viewers.
+  const showDirection = !isGroup;
+  const directionLabel = showDirection
+    ? say(event.direction === "outgoing" ? "Outgoing" : "Incoming")
+    : null;
   const accessibleLabel = [
     directionLabel,
     outcomeLabel,
@@ -139,12 +155,12 @@ export function CallEventCard({
         role="group"
         aria-label={accessibleLabel}
       >
-        <CallEventGlyph event={event} outcomeLabel={outcomeLabel} />
+        <CallEventGlyph event={event} outcomeLabel={outcomeLabel} showDirection={showDirection} />
         <div className="call-event-body">
           <div className="call-event-primary">
             {!isGroup && subjectName && <span className="call-event-subject">{subjectName}</span>}
             <span className="call-event-title">{outcomeLabel}</span>
-            <span className="call-event-direction-label">{directionLabel}</span>
+            {directionLabel && <span className="call-event-direction-label">{directionLabel}</span>}
           </div>
           <div className="call-event-meta">
             {duration && <span className="call-event-duration">{duration}</span>}

@@ -282,14 +282,18 @@ test("filterSearchableMessages searches readable call labels and ignores interna
   );
 });
 
-test("call eligibility allows only active unblocked writable direct chats", () => {
-  assert.deepEqual(
-    getCallEligibility({ type: "direct", status: "active", isBlocked: false, readOnly: false }),
-    { eligible: true },
-  );
-  assert.equal(isChatCallable({ type: "direct", status: "active" }), true);
+test("call eligibility allows active unblocked writable direct, group and self chats", () => {
+  for (const type of ["direct", "group", "self"] as const) {
+    assert.deepEqual(
+      getCallEligibility({ type, status: "active", isBlocked: false, readOnly: false }),
+      {
+        eligible: true,
+      },
+    );
+    assert.equal(isChatCallable({ type, status: "active" }), true);
+  }
 
-  for (const type of ["group", "community_chat", "self", "channel"] as const) {
+  for (const type of ["community_chat", "channel"] as const) {
     assert.deepEqual(getCallEligibility({ type, status: "active" }), {
       eligible: false,
       reason: "unsupported",

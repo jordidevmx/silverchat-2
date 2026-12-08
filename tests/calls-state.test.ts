@@ -4,6 +4,7 @@
 // handling (self/stale/busy), and simultaneous-cancel idempotency.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { parseCallEvent } from "../src/features/calls/lib/callEvent.ts";
 import { formatDuration, groupCallsByDay } from "../src/features/calls/lib/callFormatter.ts";
 import {
   type CallLogEntry,
@@ -187,4 +188,36 @@ test("calls group by day with Today/Yesterday labels first", () => {
   );
   assert.equal(groups[1]?.label, "Ayer");
   assert.ok(groups[2]?.label && groups[2].label !== "Hoy" && groups[2].label !== "Ayer");
+});
+
+test("a group call event carries the chat type and ever-joined count", () => {
+  const content = `call:v1:${JSON.stringify({
+    callId: "call-1",
+    type: "voice",
+    status: "ended",
+    declineReason: null,
+    endedReason: "hangup",
+    startedAt: new Date(NOW - 62_000).toISOString(),
+    endedAt: new Date(NOW).toISOString(),
+    durationSeconds: 62,
+    initiatorId: "other",
+    initiatorName: "Ana",
+    chatType: "group",
+    joinedCount: 4,
+  })}`;
+  const event = parseCallEvent(content, "viewer");
+  assert.equal(event?.chatType, "group");
+  assert.equal(event?.joinedCount, 4);
+});
+
+test("a direct call event keeps its direction", () => {
+  const content = `call:v1:${JSON.stringify({
+    callId: "call-2",
+    type: "voice",
+    status: "ended",
+    startedAt: new Date(NOW).toISOString(),
+    initiatorId: "viewer",
+    chatType: "direct",
+  })}`;
+  assert.equal(parseCallEvent(content, "viewer")?.direction, "outgoing");
 });

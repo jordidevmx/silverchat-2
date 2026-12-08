@@ -1,6 +1,6 @@
 // Pure group-call rules shared by the header, the picker, the grid and the
 // tests. No React, no Supabase, no LiveKit runtime imports.
-import type { CallMember } from "../types.ts";
+import type { CallMember, CallPhase } from "../types.ts";
 
 /** Joined participants, initiator included. */
 export const MAX_GROUP_PARTICIPANTS = 8;
@@ -56,4 +56,10 @@ export function orderedMembers(participants: Record<string, CallMember>): CallMe
     if (joinedA !== joinedB) return joinedA - joinedB;
     return a.id.localeCompare(b.id);
   });
+}
+
+/** The in-timeline join banner only makes sense in a group while this client
+ * is not already in a call. */
+export function shouldShowJoinBanner(input: { chatType: string; phase: CallPhase }): boolean {
+  return input.chatType === "group" && input.phase === "idle";
 }

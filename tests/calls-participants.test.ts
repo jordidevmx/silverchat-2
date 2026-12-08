@@ -8,6 +8,7 @@ import {
   MAX_GROUP_SELECTION,
   orderedMembers,
   ringTargets,
+  shouldShowJoinBanner,
 } from "../src/features/calls/lib/groupCall.ts";
 import type { CallMember } from "../src/features/calls/types.ts";
 
@@ -101,4 +102,10 @@ test("primaryRemoteVideo ignores audio-only participants and self", () => {
   };
   assert.equal(remoteVideoCount(state), 1);
   assert.deepEqual(primaryRemoteVideo(state), { kind: "video" });
+});
+
+test("the join banner shows only in a group while this client is idle", () => {
+  assert.equal(shouldShowJoinBanner({ chatType: "group", phase: "idle" }), true);
+  assert.equal(shouldShowJoinBanner({ chatType: "group", phase: "answered" }), false);
+  assert.equal(shouldShowJoinBanner({ chatType: "direct", phase: "idle" }), false);
 });

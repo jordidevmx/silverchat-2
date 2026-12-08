@@ -63,7 +63,13 @@ export function IncomingCallModal() {
 
   const ratio = remaining / RING_TIMEOUT_MS;
   const circumference = 2 * Math.PI * 67;
-  const name = other.display_name?.trim() || say("Unavailable contact");
+  const isGroup = call.scope === "group";
+  const name = isGroup
+    ? call.title || say("Group call")
+    : other.display_name?.trim() || say("Unavailable contact");
+  const kindLabel = isGroup
+    ? say("Incoming group call")
+    : say(call.type === "video" ? "Incoming video call" : "Incoming voice call");
 
   // Guardian round 4 (AUD-003): a failed decline write is never silently
   // discarded — same feedback pattern as the accept path above.
@@ -100,7 +106,8 @@ export function IncomingCallModal() {
       </div>
       <h2 className="text-2xl font-semibold text-white">{name}</h2>
       <p className="text-sm text-white/70">
-        {say(call.type === "video" ? "Incoming video call" : "Incoming voice call")}
+        {kindLabel}
+        {isGroup && other.display_name ? ` ? ${other.display_name}` : ""}
       </p>
       <p className="text-sm text-white/50" aria-live="polite">
         {Math.ceil(remaining / 1000)}s

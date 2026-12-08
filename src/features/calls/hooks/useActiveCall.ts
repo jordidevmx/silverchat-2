@@ -21,6 +21,7 @@ export function useCallLifecycle(onEnded: (note: CallEndedNote) => void) {
   const room = useCallStore((state) => state.room);
   const ringDeadline = useCallStore((state) => state.ringDeadline);
   const callId = call?.id ?? null;
+  const scope = call?.scope ?? null;
 
   // Remote transitions of the active call row: the caller learns the callee
   // answered (or refused), and the callee learns the caller canceled before
@@ -96,7 +97,9 @@ export function useCallLifecycle(onEnded: (note: CallEndedNote) => void) {
   // the row records ended_reason='timeout' and the user sees the failure
   // note; only the departure of a peer we actually observed is peer_hangup.
   useEffect(() => {
-    if (phase !== "answered" || !room) return;
+    // Group calls end on the server (last leaver / sweeps): being alone is a
+    // normal state for the initiator, so the peer-disconnect rule is direct-only.
+    if (phase !== "answered" || !room || scope === "group") return;
     const JOIN_GRACE_MS = 10_000;
     const PEER_DISCONNECT_GRACE_MS = 3_000;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -144,5 +147,5 @@ export function useCallLifecycle(onEnded: (note: CallEndedNote) => void) {
       room.off(RoomEvent.ParticipantConnected, onPeerConnected);
       room.off(RoomEvent.Disconnected, onPeerDisconnected);
     };
-  }, [phase, room]);
+  }, [phase, room, scope]);
 }

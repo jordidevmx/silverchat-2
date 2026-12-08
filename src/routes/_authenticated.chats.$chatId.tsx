@@ -2,6 +2,7 @@ import { useParams, useRouter, useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ConversationShell } from "@/components/ui/conversation-shell";
 import { AppSkeleton, Modal } from "@/features/auth/components";
+import { JoinCallBanner } from "@/features/calls/components/JoinCallBanner";
 import { ChatGrowthCard } from "@/features/chat-growth/components/ChatGrowthCard";
 import { ChatGrowthHost } from "@/features/chat-growth/components/ChatGrowthHost";
 import { useChatGrowthController } from "@/features/chat-growth/hooks/useChatGrowthController";
@@ -133,6 +134,7 @@ export function Conversation({ chatId, scrollTo }: { chatId: string; scrollTo?: 
         }
         banners={
           <>
+            <JoinCallBanner chat={details} />
             <PinnedMessagesBar chatId={chatId} />
             <ChatSettingsLayer chat={details} onSearch={() => setSearchOpen(true)} />
             {details.request && (
