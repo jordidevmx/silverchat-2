@@ -7,6 +7,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { AccessToken } from "https://esm.sh/livekit-server-sdk@2";
 import { defaultKey } from "../_shared/keys.ts";
+import { type CallScope, decideToken, type ParticipantState } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,26 +54,20 @@ Deno.serve(async (req) => {
       return json({ error: "call_id required" }, 400);
     }
 
-    // Validate the call with the secret key: an atomic check the callee's
-    // RLS view cannot fully perform (it must see the caller's ringing row).
+    // Validate the call with the secret key: an atomic check callee RLS
+    // cannot fully perform. The participant row is the source of truth and
+    // decides ring, late join, reconnection and the 8-person cap.
     const admin = createClient(supabaseUrl, secretKey);
 
     const { data: call, error: callError } = await admin
       .from("calls")
-      .select("id, chat_id, livekit_room_name, status, started_at")
+      .select(
+        "id, chat_id, livekit_room_name, status, started_at, chat:chats!calls_chat_id_fkey(type)",
+      )
       .eq("id", callId)
       .single();
 
     if (callError || !call) return json({ error: "call not found" }, 404);
-
-    if (!["ringing", "answered"].includes(call.status)) {
-      return json({ error: "call not active" }, 400);
-    }
-
-    // Tokens are only minted for calls younger than 5 minutes; joining an
-    // answered call minutes later is a reconnect, handled in a later fase.
-    const callAge = Date.now() - new Date(call.started_at).getTime();
-    if (callAge > 5 * 60 * 1000) return json({ error: "call expired" }, 400);
 
     const { data: member } = await admin
       .from("chat_members")
@@ -81,14 +76,33 @@ Deno.serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!member) return json({ error: "not a chat member" }, 403);
+    const { data: participant } = await admin
+      .from("call_participants")
+      .select("state")
+      .eq("call_id", callId)
+      .eq("user_id", user.id)
+      .maybeSingle();
 
-    // 15 minutes: LiveKit's practical JWT ceiling for this MVP. Longer calls
-    // would need a refresh flow (Fase 2).
+    const { count: joinedCount } = await admin
+      .from("call_participants")
+      .select("call_id", { count: "exact", head: true })
+      .eq("call_id", callId)
+      .eq("state", "joined");
+
+    const chatType = (call.chat as { type?: CallScope } | null)?.type ?? "direct";
+    const verdict = decideToken({
+      callStatus: call.status,
+      callScope: chatType,
+      participantState: (participant?.state as ParticipantState | undefined) ?? null,
+      joinedCount: joinedCount ?? 0,
+      isChatMember: Boolean(member),
+    });
+    if (!verdict.ok) return json({ error: verdict.error }, verdict.status);
+
     const accessToken = new AccessToken(
       Deno.env.get("LIVEKIT_API_KEY")!,
       Deno.env.get("LIVEKIT_API_SECRET")!,
-      { identity: user.id, ttl: "15m" },
+      { identity: user.id, ttl: verdict.ttl },
     );
     accessToken.addGrant({
       roomJoin: true,
