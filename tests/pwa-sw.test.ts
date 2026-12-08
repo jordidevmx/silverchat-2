@@ -243,31 +243,69 @@ test("registerServiceWorker skips non-prod and handles waiting -> messageSkipWai
   dispose();
 });
 
-test("public/manifest.json keeps brand #0082ff, standalone mode, scope, shortcuts, and valid asset paths", () => {
-  const manifest = JSON.parse(readFileSync(resolve(root, "public/manifest.json"), "utf8")) as {
-    theme_color: string;
-    display: string;
-    scope?: string;
-    icons: Array<{ src: string }>;
-    screenshots?: Array<{ src: string }>;
-    shortcuts?: Array<{ url: string; icons?: Array<{ src: string }> }>;
-  };
+function pngSize(filePath: string) {
+  const bytes = readFileSync(filePath);
+  assert.equal(bytes.subarray(1, 4).toString("ascii"), "PNG", `Not a PNG: ${filePath}`);
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
 
-  assert.equal(manifest.theme_color, "#0082ff");
-  assert.equal(manifest.display, "standalone");
-  assert.equal(manifest.scope, "/");
-  assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 2);
+const MANIFESTS = [
+  {
+    file: "public/manifest.json",
+    lang: "en",
+    name: "SilverChat — Privacy-first messaging",
+    description: "Privacy-first messaging for the conversations that matter.",
+  },
+  {
+    file: "public/manifest.es.json",
+    lang: "es",
+    name: "SilverChat — Mensajería privada",
+    description: "Mensajería privada para las conversaciones que importan.",
+  },
+] as const;
 
-  const paths = [
-    ...manifest.icons.map((i) => i.src),
-    ...(manifest.screenshots ?? []).map((s) => s.src),
-    ...(manifest.shortcuts ?? []).flatMap((sc) => (sc.icons ?? []).map((i) => i.src)),
-  ];
-  for (const p of paths) {
-    assert.ok(p.startsWith("/"), `Asset path must be root-relative: ${p}`);
-    assert.ok(existsSync(resolve(root, "public", p.slice(1))), `Missing public asset: ${p}`);
-  }
-});
+for (const expected of MANIFESTS) {
+  test(`${expected.file} is localized, keeps brand #0082ff, and references valid assets`, () => {
+    const manifest = JSON.parse(readFileSync(resolve(root, expected.file), "utf8")) as {
+      name: string;
+      lang: string;
+      description: string;
+      theme_color: string;
+      display: string;
+      scope?: string;
+      icons: Array<{ src: string }>;
+      screenshots?: Array<{ src: string; sizes: string }>;
+      shortcuts?: Array<{ url: string; icons?: Array<{ src: string }> }>;
+    };
+
+    assert.equal(manifest.name, expected.name);
+    assert.equal(manifest.description, expected.description);
+    assert.equal(manifest.lang, expected.lang);
+    assert.equal(manifest.theme_color, "#0082ff");
+    assert.equal(manifest.display, "standalone");
+    assert.equal(manifest.scope, "/");
+    assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 2);
+
+    const paths = [
+      ...manifest.icons.map((i) => i.src),
+      ...(manifest.screenshots ?? []).map((s) => s.src),
+      ...(manifest.shortcuts ?? []).flatMap((sc) => (sc.icons ?? []).map((i) => i.src)),
+    ];
+    for (const p of paths) {
+      assert.ok(p.startsWith("/"), `Asset path must be root-relative: ${p}`);
+      assert.ok(existsSync(resolve(root, "public", p.slice(1))), `Missing public asset: ${p}`);
+    }
+
+    for (const screenshot of manifest.screenshots ?? []) {
+      const actual = pngSize(resolve(root, "public", screenshot.src.slice(1)));
+      assert.equal(
+        `${actual.width}x${actual.height}`,
+        screenshot.sizes,
+        `Screenshot size mismatch for ${screenshot.src}`,
+      );
+    }
+  });
+}
 
 test("vite.config.ts does not define a dead app-shell NetworkFirst rule shadowed by navigateFallback", () => {
   const cfg = readFileSync(resolve(root, "vite.config.ts"), "utf8");

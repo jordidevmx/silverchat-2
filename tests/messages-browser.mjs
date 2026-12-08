@@ -572,9 +572,9 @@ try {
     buffer: Buffer.from("Retained attachment"),
   });
   const filePreview = page.getByRole("dialog", { name: "Send attachment" });
-  await filePreview.locator('[data-file-family="text"]').waitFor();
+  await filePreview.locator('[data-file-family="text"]').first().waitFor();
   assert.match(
-    await filePreview.locator(".media-preview-stage small").textContent(),
+    await filePreview.locator(".attachment-review-file small").textContent(),
     /Text \/ Notes/,
   );
   await page.getByRole("button", { name: "Send", exact: true }).click();

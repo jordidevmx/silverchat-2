@@ -85,7 +85,11 @@ export function VoiceRecorder({
             disabled={sending}
             onClick={() => void send()}
           >
-            {sending ? `${upload.progress}%` : say("Send voice note", "Enviar nota de voz")}
+            {sending
+              ? upload.stage === "sanitizing"
+                ? say("Removing metadata…", "Eliminando metadatos…")
+                : `${upload.progress}%`
+              : say("Send voice note", "Enviar nota de voz")}
           </Button>
         </>
       ) : recorder.state === "error" ? (

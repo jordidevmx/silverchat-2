@@ -14,6 +14,7 @@ import {
   readStoredLanguage,
   storeLanguage,
 } from "@/lib/language";
+import { applyManifestLanguage } from "@/lib/manifest";
 
 const spanish: Record<string, string> = {
   Settings: "Ajustes",
@@ -217,6 +218,8 @@ const spanish: Record<string, string> = {
   "Search contacts": "Buscar contactos",
   "No contacts found.": "No se encontraron contactos.",
   "Profile photo": "Foto de perfil",
+  "File metadata": "Metadatos de archivos",
+  "Removed automatically": "Se eliminan automáticamente",
   "Last seen & online": "Última conexión y en línea",
   Stories: "Historias",
   "Show when I’m online and last seen": "Mostrar cuándo estoy en línea y mi última conexión",
@@ -380,6 +383,7 @@ export function I18nProvider({ children }: PropsWithChildren) {
   const applyLanguage = useCallback((value: Language) => setLanguageState(value), []);
   useEffect(() => {
     document.documentElement.lang = language;
+    applyManifestLanguage(language);
   }, [language]);
   // Reset to the device language on sign-out so a second account never inherits
   // the previous account's stored preference. No extra marker is needed.

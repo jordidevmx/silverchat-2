@@ -8,9 +8,9 @@ import { MAX_TEXT_LENGTH } from "@/lib/text-length";
 import { useComposerController } from "../hooks/useComposerController";
 import type { ChatDetails, Message, SendInput } from "../types";
 import { AttachmentMenu } from "./AttachmentMenu";
+import { AttachmentReviewDialog } from "./AttachmentReviewDialog";
 import { ComposerAttachmentTray } from "./ComposerAttachmentTray";
 import { ContactPicker } from "./ContactPicker";
-import { MediaPreviewModal } from "./MediaPreviewModal";
 import { MentionAutocomplete } from "./MentionAutocomplete";
 import { ReplyPreview } from "./ReplyPreview";
 import { VoiceRecorder } from "./VoiceRecorder";
@@ -309,9 +309,8 @@ export function Composer({
         />
       )}
       {file && (
-        <MediaPreviewModal
-          file={file}
-          extraFiles={extraFiles}
+        <AttachmentReviewDialog
+          files={[file, ...extraFiles]}
           chatId={chat.id}
           channelMode={chat.channelMode}
           onSend={onSend}

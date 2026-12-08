@@ -1,16 +1,15 @@
 import { AlertCircle, Plus, RotateCw, Trash2, X } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/features/auth/components";
 import { MAX_CLIPBOARD_IMAGES_DEFAULT } from "@/lib/clipboard-images";
 import { useMessageText } from "../i18n";
-import { formatBytes } from "../utils/formatMessageTime";
+import { AttachmentReviewDialog } from "./AttachmentReviewDialog";
 
 export interface ComposerAttachmentItem {
   id: string;
   file: File;
   status: "queued" | "uploading" | "failed";
   progress: number;
+  stage?: "sanitizing" | "uploading";
   error?: string;
 }
 
@@ -31,43 +30,6 @@ function useObjectUrl(file: File | undefined): string | undefined {
 function AttachmentThumbImage({ file }: { file: File }) {
   const url = useObjectUrl(file);
   return url ? <img src={url} alt="" /> : null;
-}
-
-function AttachmentInspectModal({
-  item,
-  onRemove,
-  onClose,
-}: {
-  item: ComposerAttachmentItem;
-  onRemove: () => void;
-  onClose: () => void;
-}) {
-  const { say, language } = useMessageText();
-  const url = useObjectUrl(item.file);
-  return (
-    <Modal title={item.file.name} className="media-preview messaging-dialog" onClose={onClose}>
-      <button
-        type="button"
-        className="message-icon modal-close"
-        aria-label={say("Close", "Cerrar")}
-        onClick={onClose}
-      >
-        <X />
-      </button>
-      <div className="media-preview-stage">{url && <img src={url} alt={item.file.name} />}</div>
-      <p className="composer-inspect-meta">
-        {formatBytes(item.file.size, language)} · {item.file.type || "image"}
-      </p>
-      <div className="modal-actions">
-        <Button type="button" variant="destructive" className="rounded-xl" onClick={onRemove}>
-          {say("Remove image", "Quitar imagen")}
-        </Button>
-        <Button type="button" className="rounded-xl" onClick={onClose}>
-          {say("Done", "Listo")}
-        </Button>
-      </div>
-    </Modal>
-  );
 }
 
 export function ComposerAttachmentTray({
@@ -97,13 +59,11 @@ export function ComposerAttachmentTray({
   const pickerRef = useRef<HTMLInputElement>(null);
   const removeRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const pendingFocusIndexRef = useRef<number | null>(null);
-  const [inspectId, setInspectId] = useState<string | null>(null);
-
-  const inspected = inspectId ? items.find((item) => item.id === inspectId) : undefined;
-
-  useEffect(() => {
-    if (inspectId && !inspected) setInspectId(null);
-  }, [inspectId, inspected]);
+  const [inspect, setInspect] = useState<{
+    id: string;
+    files: File[];
+    index: number;
+  } | null>(null);
 
   useEffect(() => {
     const targetIndex = pendingFocusIndexRef.current;
@@ -178,7 +138,13 @@ export function ComposerAttachmentTray({
                 `Preview ${item.file.name} (${index + 1} of ${items.length})`,
                 `Vista previa de ${item.file.name} (${index + 1} de ${items.length})`,
               )}
-              onClick={() => setInspectId(item.id)}
+              onClick={() =>
+                setInspect({
+                  id: item.id,
+                  files: items.map((entry) => entry.file),
+                  index,
+                })
+              }
             >
               <AttachmentThumbImage file={item.file} />
             </button>
@@ -204,12 +170,20 @@ export function ComposerAttachmentTray({
 
             {item.status === "uploading" && (
               <div className="composer-attachment-overlay" role="status">
-                <progress
-                  max={100}
-                  value={item.progress}
-                  aria-label={say("Uploading {name}", "Subiendo {name}", { name: item.file.name })}
-                />
-                <span>{Math.round(item.progress)}%</span>
+                {item.stage === "sanitizing" ? (
+                  <span>{say("Removing metadata…", "Eliminando metadatos…")}</span>
+                ) : (
+                  <>
+                    <progress
+                      max={100}
+                      value={item.progress}
+                      aria-label={say("Uploading {name}", "Subiendo {name}", {
+                        name: item.file.name,
+                      })}
+                    />
+                    <span>{Math.round(item.progress)}%</span>
+                  </>
+                )}
               </div>
             )}
 
@@ -269,16 +243,20 @@ export function ComposerAttachmentTray({
         {statusAnnouncement}
       </div>
 
-      {inspected && (
-        <AttachmentInspectModal
-          item={inspected}
-          onClose={() => setInspectId(null)}
-          onRemove={() => {
-            const idx = items.findIndex((item) => item.id === inspected.id);
-            pendingFocusIndexRef.current = Math.max(0, idx);
-            setInspectId(null);
-            onRemove(inspected.id);
+      {inspect && (
+        <AttachmentReviewDialog
+          key={inspect.id}
+          mode="preview"
+          files={inspect.files}
+          initialIndex={inspect.index}
+          onRemoveFile={(file) => {
+            const index = items.findIndex((item) => item.file === file);
+            const target = index >= 0 ? items[index] : undefined;
+            if (!target) return;
+            pendingFocusIndexRef.current = Math.max(0, index);
+            onRemove(target.id);
           }}
+          onClose={() => setInspect(null)}
         />
       )}
     </section>
