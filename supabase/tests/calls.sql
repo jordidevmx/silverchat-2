@@ -97,9 +97,11 @@ SELECT pg_temp.assert_true(
 SELECT pg_temp.assert_true(
   EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_calls_active_chat'),
   'per-chat active-call unique index present');
+-- Superseded by the participant rule (20261208000000): a member who started a
+-- call and left it must be free to start or join another while it continues.
 SELECT pg_temp.assert_true(
-  EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_calls_active_initiator'),
-  'per-initiator active-call unique index present');
+  NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_calls_active_initiator'),
+  'per-initiator active-call index dropped in favour of call_participants');
 
 -- ─── AUD-004: effective privileges (G3 probe on a migrated database) ───────
 -- Migration section 2c revokes INSERT from authenticated. PostgreSQL revokes

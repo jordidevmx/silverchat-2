@@ -49,7 +49,7 @@ node scripts/db-guard.mjs --expect gffdrrtatxdiucigtwdn
 ### Task 1: `call_participants` schema, indexes, RLS and MFA gating
 
 **Files:**
-- Create: `supabase/migrations/20261207120000_group_calls_participants.sql`
+- Create: `supabase/migrations/20261208120000_group_calls_participants.sql`
 - Create: `supabase/tests/group_calls.sql`
 - Modify: `supabase/migrations/20261116120000_calls_enhancements.sql` — do **not** edit; drop the index from the new migration instead.
 
@@ -105,7 +105,7 @@ Expected: FAIL — `relation "public.call_participants" does not exist`.
 
 - [ ] **Step 3: Write the migration**
 
-`20261207120000_group_calls_participants.sql`:
+`20261208120000_group_calls_participants.sql`:
 
 ```sql
 CREATE TABLE IF NOT EXISTS public.call_participants (
@@ -153,8 +153,8 @@ Prefer the inline `EXISTS`; do not add a helper. Add `call_participants` to the 
 
 ```bash
 node scripts/db-guard.mjs --expect gffdrrtatxdiucigtwdn
-pnpm exec supabase db query --remote=gffdrrtatxdiucigtwdn --yes -f supabase/migrations/20261207120000_group_calls_participants.sql
-pnpm exec supabase migration repair --status applied 20261207120000 --remote=gffdrrtatxdiucigtwdn --yes
+pnpm exec supabase db query --remote=gffdrrtatxdiucigtwdn --yes -f supabase/migrations/20261208120000_group_calls_participants.sql
+pnpm exec supabase migration repair --status applied 20261208120000 --remote=gffdrrtatxdiucigtwdn --yes
 pnpm test:db --staging supabase/tests/group_calls.sql
 pnpm exec supabase db lint --remote=gffdrrtatxdiucigtwdn
 ```
@@ -164,7 +164,7 @@ Expected: suite passes, `db lint` reports 0 errors.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add supabase/migrations/20261207120000_group_calls_participants.sql supabase/tests/group_calls.sql
+git add supabase/migrations/20261208120000_group_calls_participants.sql supabase/tests/group_calls.sql
 git commit -m "feat(calls): add call_participants schema and RLS"
 ```
 
@@ -173,7 +173,7 @@ git commit -m "feat(calls): add call_participants schema and RLS"
 ### Task 2: `start_call` for groups, selection rules and `active_call_in_chat`
 
 **Files:**
-- Create: `supabase/migrations/20261207120100_group_calls_start.sql`
+- Create: `supabase/migrations/20261208120100_group_calls_start.sql`
 - Modify: `supabase/tests/group_calls.sql`
 
 **Interfaces:**
@@ -239,7 +239,7 @@ Expected: all assertions pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add supabase/migrations/20261207120100_group_calls_start.sql supabase/tests/group_calls.sql
+git add supabase/migrations/20261208120100_group_calls_start.sql supabase/tests/group_calls.sql
 git commit -m "feat(calls): start group calls with ring targets and capacity"
 ```
 
@@ -248,7 +248,7 @@ git commit -m "feat(calls): start group calls with ring targets and capacity"
 ### Task 3: `join_call`, `decline_call`, `leave_call`, `heartbeat_call`
 
 **Files:**
-- Create: `supabase/migrations/20261207120200_group_calls_lifecycle.sql`
+- Create: `supabase/migrations/20261208120200_group_calls_lifecycle.sql`
 - Modify: `supabase/tests/group_calls.sql`
 
 **Interfaces:**
@@ -307,12 +307,12 @@ Wrap the join in `pg_advisory_xact_lock(hashtextextended('call_join:' || p_call_
 
 - [ ] **Step 4: Apply and run**
 
-Same Staging sequence with `20261207120200`.
+Same Staging sequence with `20261208120200`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add supabase/migrations/20261207120200_group_calls_lifecycle.sql supabase/tests/group_calls.sql
+git add supabase/migrations/20261208120200_group_calls_lifecycle.sql supabase/tests/group_calls.sql
 git commit -m "feat(calls): add join, decline, leave and heartbeat RPCs"
 ```
 
@@ -321,7 +321,7 @@ git commit -m "feat(calls): add join, decline, leave and heartbeat RPCs"
 ### Task 4: Ring verdict, push fan-out and the timeline event payload
 
 **Files:**
-- Create: `supabase/migrations/20261207120300_group_calls_ring_push_event.sql`
+- Create: `supabase/migrations/20261208120300_group_calls_ring_push_event.sql`
 - Modify: `supabase/tests/group_calls.sql`
 
 **Interfaces:**
@@ -356,12 +356,12 @@ Extend `handle_call_event`'s `jsonb_build_object` with `'chatType', v_chat_type,
 
 - [ ] **Step 4: Apply and run**
 
-Same Staging sequence with `20261207120300`.
+Same Staging sequence with `20261208120300`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add supabase/migrations/20261207120300_group_calls_ring_push_event.sql supabase/tests/group_calls.sql
+git add supabase/migrations/20261208120300_group_calls_ring_push_event.sql supabase/tests/group_calls.sql
 git commit -m "feat(calls): ring verdict, push fan-out and group event payload"
 ```
 
@@ -370,7 +370,7 @@ git commit -m "feat(calls): ring verdict, push fan-out and group event payload"
 ### Task 5: Ring-window sweep and ghost-participant cleanup
 
 **Files:**
-- Create: `supabase/migrations/20261207120400_group_calls_cleanup.sql`
+- Create: `supabase/migrations/20261208120400_group_calls_cleanup.sql`
 - Modify: `supabase/tests/group_calls.sql`
 
 **Interfaces:**
@@ -397,12 +397,12 @@ Keep the existing job name for the ring sweep (`cron.unschedule` then `cron.sche
 
 - [ ] **Step 4: Apply and run**
 
-Same Staging sequence with `20261207120400`. Verify `SELECT jobname FROM cron.job` shows both jobs.
+Same Staging sequence with `20261208120400`. Verify `SELECT jobname FROM cron.job` shows both jobs.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add supabase/migrations/20261207120400_group_calls_cleanup.sql supabase/tests/group_calls.sql
+git add supabase/migrations/20261208120400_group_calls_cleanup.sql supabase/tests/group_calls.sql
 git commit -m "feat(calls): sweep stale rings and ghost participants"
 ```
 
