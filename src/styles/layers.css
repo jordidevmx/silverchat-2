@@ -1,0 +1,14 @@
+/* Canonical cascade layer order.
+ *
+ * Cascade layers are ranked by FIRST appearance across all loaded
+ * stylesheets. Built CSS chunks load in module-graph order, so a shared
+ * chunk (e.g. chat-menu-surface) can reach the browser before the entry
+ * stylesheet; if its `@layer components` block is the first layer seen,
+ * `components` ranks below Tailwind's `base` layer and the preflight reset
+ * (margin/padding/border/border-radius) overrides every custom rule.
+ *
+ * Importing this file first in every stylesheet fixes the order up front,
+ * regardless of which chunk loads first. Re-declaring existing layers is a
+ * no-op, so later imports are harmless. Keep the list in sync with the
+ * layers emitted by Tailwind and globals.css. */
+@layer properties, theme, base, components, utilities;

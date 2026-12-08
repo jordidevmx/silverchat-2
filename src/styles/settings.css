@@ -1,3 +1,4 @@
+@import "./layers.css";
 /* Active feature presentation; confirmed obsolete selectors removed in TASK-006. */
 @layer components {
   .settings-shell {

@@ -1,3 +1,4 @@
+@import "./layers.css";
 /* SilverChat Photo Studio modal — imported directly by AvatarPickerModal so
  * Profile, Group, Community, and Channel photo pickers share one presentation. */
 @layer components {
