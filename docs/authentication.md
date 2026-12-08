@@ -26,11 +26,10 @@ again through the Management API if desired using the temporary-file pattern.
 
 | Endpoint | Behavior |
 | --- | --- |
-| POST `/api/auth/signin` | `{email, mode: 'login'|'signup'|'resend', redirect?, turnstileToken?}`. Signup requires Turnstile. Login sets `shouldCreateUser: false`. Email-provider outcomes remain `{ok:true}` to avoid enumeration. |
+| POST `/api/auth/signin` | `{email, mode: 'login'|'signup'|'resend', redirect?, turnstileToken?}`. The client sends Turnstile for all three modes; the BFF forwards the token as `captchaToken` when present and Supabase Auth validates it. Login sets `shouldCreateUser: false`. Email-provider outcomes remain `{ok:true}` to avoid enumeration; when CAPTCHA is enabled, a missing or rejected token returns `400 {error:'captcha_failed'}`. A tokenless request still reaches GoTrue while CAPTCHA is disabled, which keeps the client-first rollout and local development working. |
 | GET `/api/auth/callback` | Exchanges default-template PKCE `code`, or validates `token_hash` with an allowed email OTP type. Writes the refresh cookie and redirects to post-login with an access token. |
 | POST `/api/auth/refresh` | Normal cookie refresh, or `{totp_code, factor_id}` to upgrade the existing cookie session to AAL2. Returns `{accessToken, expiresAt, user, aal, mfaRequired, mfaChallengeId, factorId}`. |
 | POST `/api/auth/logout` | Revokes the current session using its access JWT and `local` scope; clears the cookie. `/api/auth/logout-all` maps to the same function and uses `{scope:'global'}`. |
-| POST `/api/auth/turnstile-verify` | Optional standalone verification; signup calls the shared verifier internally, so tokens are not consumed twice. |
 | POST `/api/auth/backup-code-verify` | Requires a validated Bearer JWT plus `{code, mfaChallengeId}`. Atomically consumes a matching code, removes MFA factors, and marks the account for re-enrollment. Never trusts a submitted email as identity. |
 
 POSTs require an exact allowlisted Origin and JSON content type. Callback GETs
@@ -103,7 +102,6 @@ settings for production. Never expose server secrets through a `VITE_` prefix.
 | `SUPABASE_URL` | Functions | Same project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | Functions | Same publishable key |
 | `SUPABASE_SECRET_KEY` | Functions only | Supabase API settings, secret key |
-| `TURNSTILE_SECRET_KEY` | Functions only | Cloudflare Turnstile secret |
 | `SITE_URL` | Functions | Canonical HTTPS application origin |
 | `ALLOWED_ORIGINS` | Functions | Comma-separated exact HTTPS origins, without trailing slashes |
 | `EMAIL_PROVIDER` | Functions | `console`, `file`, or `resend` (default `console`) |
@@ -114,9 +112,12 @@ settings for production. Never expose server secrets through a `VITE_` prefix.
 | `EMAIL_OUTBOX_DIR` | Functions | Output folder when `EMAIL_PROVIDER=file` (default `.tmp/email-outbox`) |
 
 Set the server values in Netlify's Functions scope and Vite values in Builds.
-Restrict Turnstile widget hostnames to the site hostname; the server checks
-both hostname and the `signup` action. Preview environments need matching
-Supabase redirect allowlists, Turnstile hostnames, SITE_URL and origins.
+The Turnstile secret is not a Netlify variable: paste it into Supabase Dashboard
+→ Authentication → Bot and Abuse Protection → CAPTCHA (Turnstile). Restrict
+widget hostnames to the site hostnames; Supabase validates the token. Preview
+environments need matching Supabase redirect allowlists, Turnstile hostnames,
+SITE_URL and origins. Cloudflare's dummy test tokens cannot satisfy a real
+Supabase secret.
 The Supabase Management API token is not an application auth key and is never
 included in the frontend or Functions configuration.
 
@@ -132,13 +133,16 @@ In Supabase Auth settings:
    on success or error, defaults to `/chats` when it is missing or unsafe, and
    ignores destination query parameters. PKCE still requires the browser that
    requested the email; the most recent request in that browser sets the destination.
-3. Explicitly set email OTP expiry to **600 seconds**. Ten minutes is a product
+4. Explicitly set email OTP expiry to **600 seconds**. Ten minutes is a product
    setting, not a guaranteed Supabase default.
-4. Review actual Auth rate limits and email delivery quotas. The prompt's
+5. Enable **CAPTCHA protection** with the Turnstile secret. It applies to login,
+   signup and resend; the magic-link callback, PKCE exchange and refresh are
+   exempt. The browser sends the widget token through `/api/auth/signin`, and
+   direct GoTrue calls without a token are rejected.
+6. Review actual Auth rate limits and email delivery quotas. The prompt's
    “30/hour per email” is not a guaranteed default; limits vary by project and
-   mail provider. Do not enable global Supabase captcha if it would also require
-   captcha on login; this BFF verifies Turnstile for signup specifically.
-5. Supply the server secret key securely; never use it in browser requests.
+   mail provider.
+7. Supply the server secret key securely; never use it in browser requests.
 
 ## Dependencies and local workflow
 

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
+import { useEffect, useRef, useState } from "react";
+import { captchaMode } from "@/features/auth/captcha";
 import { safeRedirect, searchParams } from "@/features/auth/navigation";
 import { AuthError } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
@@ -10,6 +12,14 @@ export function useCheckEmail() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [token, setToken] = useState<string | null>(null);
+  const [captchaUnavailable, setCaptchaUnavailable] = useState(false);
+  const widget = useRef<TurnstileInstance>(null);
+  const captcha = captchaMode({
+    signup: false,
+    siteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+    isProd: import.meta.env.PROD,
+  });
   useEffect(() => {
     const interval = setInterval(() => setRemaining((n) => Math.max(0, n - 1)), 1000);
     return () => clearInterval(interval);
@@ -18,18 +28,36 @@ export function useCheckEmail() {
     setBusy(true);
     setError("");
     try {
-      await auth.signIn(email, "resend", safeRedirect(params.get("redirect")));
+      await auth.signIn(email, "resend", safeRedirect(params.get("redirect")), token ?? undefined);
       setRemaining(60);
       setMessage("Email sent again. Check your inbox.");
     } catch (error) {
       setError(
-        error instanceof AuthError && error.status === 429
-          ? "Too many attempts. Try again in a few minutes."
-          : "We couldn’t send a link. Please try again in a moment.",
+        error instanceof AuthError && error.code === "captcha_failed"
+          ? "Verification expired. Please try again."
+          : error instanceof AuthError && error.status === 429
+            ? "Too many attempts. Try again in a few minutes."
+            : "We couldn’t send a link. Please try again in a moment.",
       );
     } finally {
       setBusy(false);
+      setToken(null);
+      widget.current?.reset();
     }
   };
-  return { params, email, remaining, busy, message, error, resend };
+  return {
+    params,
+    email,
+    remaining,
+    busy,
+    message,
+    error,
+    resend,
+    captcha,
+    captchaUnavailable,
+    setCaptchaUnavailable,
+    token,
+    widget,
+    setToken,
+  };
 }

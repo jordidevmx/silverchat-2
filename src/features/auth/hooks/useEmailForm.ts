@@ -3,6 +3,7 @@ import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { captchaMode } from "@/features/auth/captcha";
 import { safeRedirect, searchParams } from "@/features/auth/navigation";
 import { emailSchema } from "@/features/auth/schemas";
 import { AuthError } from "@/lib/auth";
@@ -12,6 +13,12 @@ export function useEmailForm({ signup = false }: { signup?: boolean }) {
   const router = useRouter();
   const widget = useRef<TurnstileInstance>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [captchaUnavailable, setCaptchaUnavailable] = useState(false);
+  const captcha = captchaMode({
+    signup,
+    siteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+    isProd: import.meta.env.PROD,
+  });
   const {
     register,
     handleSubmit,
@@ -28,16 +35,29 @@ export function useEmailForm({ signup = false }: { signup?: boolean }) {
     } catch (error) {
       setError("root", {
         message:
-          error instanceof AuthError && error.status === 429
-            ? "Too many attempts. Try again in a few minutes."
-            : "We couldn’t send a link. Please try again in a moment.",
+          error instanceof AuthError && error.code === "captcha_failed"
+            ? "Verification expired. Please try again."
+            : error instanceof AuthError && error.status === 429
+              ? "Too many attempts. Try again in a few minutes."
+              : "We couldn’t send a link. Please try again in a moment.",
       });
     } finally {
-      if (signup) {
-        setToken(null);
-        widget.current?.reset();
-      }
+      setToken(null);
+      widget.current?.reset();
     }
   });
-  return { auth, widget, setToken, token, register, errors, isSubmitting, redirect, submit };
+  return {
+    auth,
+    widget,
+    setToken,
+    token,
+    captcha,
+    captchaUnavailable,
+    setCaptchaUnavailable,
+    register,
+    errors,
+    isSubmitting,
+    redirect,
+    submit,
+  };
 }
