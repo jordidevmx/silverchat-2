@@ -500,8 +500,12 @@ SELECT pg_temp.assert_true(
   'A non-member gets no verdict row (RLS still applies)');
 RESET ROLE;
 
--- Backdate past the 15s window as the owner (clients cannot move started_at).
+-- Backdate past the 15s window as the owner (clients cannot move either
+-- timestamp). The verdict now reads the participant's invited_at, so the
+-- ringing row must age with the call row.
 UPDATE public.calls SET started_at = now() - interval '16 seconds' WHERE id=:'verdict_call';
+UPDATE public.call_participants SET invited_at = now() - interval '16 seconds'
+ WHERE call_id=:'verdict_call' AND state='ringing';
 SELECT set_config('request.jwt.claims','{"sub":"e2222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal1"}',true);
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.assert_true(
