@@ -31,8 +31,7 @@ export const es: Record<string, string> = {
   "Deletion in progress": "Eliminación en curso",
   "They won’t be able to message you, and you won’t be able to message them.":
     "No podrán enviarte mensajes y tampoco podrás enviarles mensajes.",
-  "You’ll both be able to message each other again.":
-    "Ambos podrán volver a enviarse mensajes.",
+  "You’ll both be able to message each other again.": "Ambos podrán volver a enviarse mensajes.",
   "Profile photo updated. The previous file could not be removed; cleanup is pending.":
     "Foto de perfil actualizada. No se pudo eliminar el archivo anterior; la limpieza está pendiente.",
   "You can select up to 50 members at once": "Puedes seleccionar hasta 50 miembros a la vez",

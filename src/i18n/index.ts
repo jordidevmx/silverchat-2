@@ -28,11 +28,7 @@ export function interpolate(template: string, params?: TranslationParams): strin
  * Resolves a source string through the catalog with English as the fallback.
  * Use it for strings that only have an English source (new copy).
  */
-export function translate(
-  language: Language,
-  source: string,
-  params?: TranslationParams,
-): string {
+export function translate(language: Language, source: string, params?: TranslationParams): string {
   return interpolate(catalogs[language]?.[source] ?? source, params);
 }
 
