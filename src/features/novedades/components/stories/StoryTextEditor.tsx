@@ -42,7 +42,7 @@ export function StoryTextEditor({
             key={c}
             disabled={attempted}
             type="button"
-            aria-label={say(`Background ${i + 1}`, `Fondo ${i + 1}`)}
+            aria-label={say("Background {number}", "Fondo {number}", { number: i + 1 })}
             aria-pressed={color === c}
             style={{ background: c }}
             onClick={() => setColor(c)}

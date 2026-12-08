@@ -1,3 +1,4 @@
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/features/auth/components";
@@ -13,6 +14,7 @@ export function ForwardModal({
 }) {
   const { chats, say, search, setSearch, selected, error, options, toggle, forward } =
     useForwardDialog(onForward, onClose);
+  const { t } = useI18n();
   return (
     <Modal
       className="messaging-dialog"
@@ -59,7 +61,7 @@ export function ForwardModal({
       {!chats.isPending && !chats.isError && !options.length && (
         <p>{say("No available chats", "No hay chats disponibles")}</p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <div className="modal-actions">
         <Button
           type="button"

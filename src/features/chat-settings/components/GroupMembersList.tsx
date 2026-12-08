@@ -179,7 +179,15 @@ export function GroupMembersList({
       ))}
       {confirm && (
         <ChatSettingsDialog
-          title={`${confirm.action === "remove" ? say("Remove", "Eliminar") : confirm.action === "promote" ? say("Promote", "Ascender") : say("Demote", "Degradar")} ${confirm.name}?`}
+          title={say("{action} {name}?", "{action} {name}?", {
+            action:
+              confirm.action === "remove"
+                ? say("Remove", "Eliminar")
+                : confirm.action === "promote"
+                  ? say("Promote", "Ascender")
+                  : say("Demote", "Degradar"),
+            name: confirm.name,
+          })}
           onClose={() => setConfirm(undefined)}
           canClose={!hook.busy}
         >

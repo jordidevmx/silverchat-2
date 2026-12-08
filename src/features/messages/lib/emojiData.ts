@@ -1,7 +1,11 @@
 import { defaultEmojiDataResolver, type EmojiPicker } from "frimousse";
+import { localize } from "../../../i18n/index.ts";
+import { matchLanguageTag } from "../../../lib/language-registry.ts";
+
 export const resolveEmojiData: NonNullable<
   React.ComponentProps<typeof EmojiPicker.Root>["resolveEmojiData"]
 > = async (locale, options) => {
+  const language = matchLanguageTag(locale) ?? "en";
   try {
     return await defaultEmojiDataResolver(locale, {
       ...options,
@@ -15,11 +19,11 @@ export const resolveEmojiData: NonNullable<
     return {
       locale,
       emojis: [
-        ["😀", "Smile"],
-        ["❤️", "Heart"],
-        ["👍", "Thumbs up"],
-        ["🎉", "Celebrate"],
-        ["☕", "Coffee"],
+        ["😀", localize(language, "Smile", "Sonrisa")],
+        ["❤️", localize(language, "Heart", "Corazón")],
+        ["👍", localize(language, "Thumbs up", "Pulgar arriba")],
+        ["🎉", localize(language, "Celebrate", "Celebración")],
+        ["☕", localize(language, "Coffee", "Café")],
       ].map(([emoji, label]) => ({
         emoji: emoji ?? "",
         label: label ?? "",
@@ -27,13 +31,13 @@ export const resolveEmojiData: NonNullable<
         version: 1,
         category: 0,
       })),
-      categories: [{ index: 0, label: locale === "es" ? "Emojis" : "Emoji" }],
+      categories: [{ index: 0, label: localize(language, "Emoji", "Emojis") }],
       skinTones: {
-        light: "Light",
-        "medium-light": "Medium light",
-        medium: "Medium",
-        "medium-dark": "Medium dark",
-        dark: "Dark",
+        light: localize(language, "Light", "Claro"),
+        "medium-light": localize(language, "Medium light", "Claro medio"),
+        medium: localize(language, "Medium", "Medio"),
+        "medium-dark": localize(language, "Medium dark", "Oscuro medio"),
+        dark: localize(language, "Dark", "Oscuro"),
       },
     };
   }

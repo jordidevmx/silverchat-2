@@ -33,7 +33,7 @@ export function ChatsEmptyStateSurface({
   query,
   onNew,
 }: {
-  t: (value: string, spanish?: string) => string;
+  t: (value: string, spanish?: string, params?: Record<string, string | number>) => string;
   filter: FilterKey;
   query: string;
   onNew: () => void;
@@ -43,7 +43,9 @@ export function ChatsEmptyStateSurface({
     <div className="chats-empty">
       {query ? <Search size={48} /> : <Icon size={48} />}
       <h2>
-        {query ? t(`No chats match “${query}”`, `Ningún chat coincide con “${query}”`) : t(title)}
+        {query
+          ? t("No chats match “{query}”", "Ningún chat coincide con “{query}”", { query })
+          : t(title)}
       </h2>
       <p>{query ? t("Try another search.", "Prueba otra búsqueda.") : t(subtitle)}</p>
       {!query && cta && (

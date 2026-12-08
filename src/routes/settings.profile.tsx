@@ -70,7 +70,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
             autoComplete="nickname"
             {...register("display_name")}
           />
-          <InlineError>{errors.display_name?.message}</InlineError>
+          <InlineError>{t(errors.display_name?.message ?? "")}</InlineError>
           <div className="form-columns">
             {(["first_name", "last_name"] as const).map((field) => (
               <div key={field}>
@@ -83,7 +83,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
                   autoComplete={field === "first_name" ? "given-name" : "family-name"}
                   {...register(field)}
                 />
-                <InlineError>{errors[field]?.message}</InlineError>
+                <InlineError>{t(errors[field]?.message ?? "")}</InlineError>
               </div>
             ))}
           </div>
@@ -102,19 +102,16 @@ function ProfileForm({ profile }: { profile: Profile }) {
           </div>
           {locked && (
             <p className="quiet-note">
-              {language === "es"
-                ? "Puedes cambiar tu nombre de usuario el"
-                : "You can change your username again on"}{" "}
-              {next.toLocaleDateString(language)}.
+              {t("You can change your username again on")} {next.toLocaleDateString(language)}.
             </p>
           )}
-          <InlineError>{errors.username?.message}</InlineError>
+          <InlineError>{t(errors.username?.message ?? "")}</InlineError>
           <label htmlFor="bio">{t("Bio")}</label>
           <textarea id="bio" rows={4} maxLength={160} {...register("bio")} />
           <small className="field-counter">{bio.length}/160</small>
-          <InlineError>{errors.bio?.message}</InlineError>
-          <SettingRow href="/settings/profile/social" label="Social links" />
-          <InlineError>{errors.root?.message}</InlineError>
+          <InlineError>{t(errors.bio?.message ?? "")}</InlineError>
+          <SettingRow href="/settings/profile/social" label={t("Social links")} />
+          <InlineError>{t(errors.root?.message ?? "")}</InlineError>
           <Button disabled={!isDirty || isSubmitting} type="submit">
             {t(isSubmitting ? "Saving…" : "Save profile")}
           </Button>

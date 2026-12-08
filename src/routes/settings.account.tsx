@@ -50,8 +50,7 @@ export function AccountPage() {
         {date ? (
           <>
             <p>
-              {language === "es" ? "Eliminación programada para" : "Deletion scheduled for"}{" "}
-              {new Date(date).toLocaleDateString(language)}
+              {t("Deletion scheduled for")} {new Date(date).toLocaleDateString(language)}
             </p>
             <Button
               variant="outline"
@@ -80,11 +79,7 @@ export function AccountPage() {
         >
           {(close) => (
             <>
-              <p>
-                {language === "es"
-                  ? "Se cerrará tu sesión actual para iniciar sesión con otra cuenta."
-                  : "You’ll sign out of this account before signing in to another."}
-              </p>
+              <p>{t("You’ll sign out of this account before signing in to another.")}</p>
               {action.feedback}
               <div className="modal-actions">
                 <Button variant="outline" type="button" disabled={action.busy} onClick={close}>
@@ -102,16 +97,14 @@ export function AccountPage() {
   );
 }
 function EmailModal({ onClose }: { onClose: () => void }) {
-  const { email, setEmail, sent, action, t, language, submit } = useEmailChange();
+  const { email, setEmail, sent, action, t, submit } = useEmailChange();
   return (
     <SettingsDialog title={t("Change email")} onClose={onClose} canClose={!action.busy}>
       {(close) => (
         <>
           {sent ? (
             <p role="status">
-              {language === "es"
-                ? `Confirmación enviada a ${email}. Haz clic en el enlace para completar el cambio.`
-                : `Confirmation sent to ${email}. Click the link to complete the change.`}
+              {t("Confirmation sent to {email}. Click the link to complete the change.", { email })}
             </p>
           ) : (
             <form onSubmit={submit}>

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { manifestHref } from "../src/lib/manifest.ts";
 import { detectIOSPlatform, shouldShowIOSInstallInstructions } from "../src/pwa/useIsIOS.ts";
+
+test("each supported language resolves to a localized manifest", () => {
+  assert.equal(manifestHref("en"), "/manifest.json");
+  assert.equal(manifestHref("es"), "/manifest.es.json");
+});
 
 test("detectIOSPlatform classifies iOS Safari, iPadOS, non-Safari iOS browsers, standalone, and desktop", () => {
   const iphoneSafari17 = detectIOSPlatform(

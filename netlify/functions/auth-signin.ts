@@ -1,5 +1,6 @@
 import type { Context } from "@netlify/functions";
 import { z } from "zod";
+import { isSupportedLanguage } from "../../src/lib/language-registry.ts";
 import { buildSetCookie, parseCookies, REDIRECT_COOKIE } from "./_lib/cookies.ts";
 import { guard, json, safeRedirect } from "./_lib/cors.ts";
 import { RESEND_COOKIE, resendGrant, validResend } from "./_lib/resend.ts";
@@ -14,7 +15,7 @@ const schema = z.object({
   mode: z.enum(["login", "signup", "resend"]).default("login"),
   turnstileToken: z.string().max(2048).optional(),
   redirect: z.string().max(2048).optional(),
-  language: z.enum(["en", "es"]).optional(),
+  language: z.string().refine(isSupportedLanguage).optional(),
 });
 export default async function handler(req: Request, context: Context): Promise<Response> {
   const denied = guard(req);

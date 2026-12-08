@@ -142,7 +142,9 @@ export function NewGroupPage() {
                       type="button"
                       className="new-group-chip-remove"
                       disabled={createGroup.isPending}
-                      aria-label={`${t("Remove")} ${member.display_name}`}
+                      aria-label={t("Remove {name}", "Quitar {name}", {
+                        name: member.display_name,
+                      })}
                       onClick={() => removeSelected(member.id)}
                     >
                       <X size={14} />
@@ -187,7 +189,13 @@ export function NewGroupPage() {
                       contactCandidates.length === 0 && (
                         <div className="chats-empty new-chat-empty">
                           <Users size={44} aria-hidden="true" />
-                          <p>{`${t("No users found for")} '${searchQuery.trim()}'`}</p>
+                          <p>
+                            {t(
+                              "No users found for '{query}'",
+                              "No se encontraron usuarios para '{query}'",
+                              { query: searchQuery.trim() },
+                            )}
+                          </p>
                         </div>
                       )
                     )}

@@ -21,6 +21,7 @@
     "test:message-actions": "node --experimental-strip-types --test tests/message-actions.test.ts",
     "test:novedades": "node --experimental-strip-types --test tests/novedades.test.ts",
     "test:chat-settings": "node --experimental-strip-types --test tests/chat-settings.test.ts",
+    "i18n:extract": "node scripts/extract-i18n-keys.mjs",
     "emails:preview": "node --experimental-strip-types scripts/preview-emails.ts"
   },
   "dependencies": {

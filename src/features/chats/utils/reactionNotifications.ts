@@ -1,4 +1,6 @@
 import { createStore } from "zustand/vanilla";
+import { localize } from "../../../i18n/index.ts";
+import type { Language } from "../../../lib/language-registry.ts";
 import type { Database } from "../../../types/database.ts";
 import type { MessageType } from "../types.ts";
 
@@ -66,31 +68,30 @@ export function isViewingChatPath(
 export function formatMessageSnippet(
   type: MessageType,
   content: string | null,
-  language: "en" | "es",
+  language: Language,
 ) {
-  const es = language === "es";
   const trimmed = (content ?? "").replace(/\s+/g, " ").trim();
   if (type === "text" || (trimmed && (type === "image" || type === "video"))) {
     const short = trimmed.length > 40 ? `${trimmed.slice(0, 39)}…` : trimmed;
-    if (short) return es ? `«${short}»` : `"${short}"`;
+    if (short) return localize(language, '"{short}"', "«{short}»", { short });
   }
   switch (type) {
     case "image":
-      return es ? "📷 Foto" : "📷 Photo";
+      return localize(language, "📷 Photo", "📷 Foto");
     case "video":
-      return "🎥 Video";
+      return localize(language, "🎥 Video", "🎥 Vídeo");
     case "audio":
-      return "🎤 Audio";
+      return localize(language, "🎤 Audio", "🎤 Audio");
     case "file":
-      return es ? "📄 Archivo" : "📄 File";
+      return localize(language, "📄 File", "📄 Archivo");
     case "sticker":
-      return "🎨 Sticker";
+      return localize(language, "🎨 Sticker", "🎨 Sticker");
     case "location":
-      return es ? "📍 Ubicación" : "📍 Location";
+      return localize(language, "📍 Location", "📍 Ubicación");
     case "contact":
-      return es ? "👤 Contacto" : "👤 Contact";
+      return localize(language, "👤 Contact", "👤 Contacto");
     default:
-      return es ? "tu mensaje" : "your message";
+      return localize(language, "your message", "tu mensaje");
   }
 }
 
@@ -101,10 +102,7 @@ function sortEntriesNewestFirst(entries: ReactionNotificationEntry[]) {
   );
 }
 
-export function aggregateReactionSummary(
-  entries: ReactionNotificationEntry[],
-  language: "en" | "es",
-) {
+export function aggregateReactionSummary(entries: ReactionNotificationEntry[], language: Language) {
   if (!entries.length) return null;
   const deduped = new Map<string, ReactionNotificationEntry>();
   for (const entry of sortEntriesNewestFirst(entries)) {
@@ -116,33 +114,47 @@ export function aggregateReactionSummary(
 
   const sameEmoji = distinct.every((e) => e.emoji === newest.emoji);
   const snippet = formatMessageSnippet(newest.messageType, newest.messageContent, language);
-  const es = language === "es";
   let text: string;
   if (distinct.length === 1) {
-    text = es
-      ? `${newest.reactorName} reaccionó ${newest.emoji} a ${snippet}`
-      : `${newest.reactorName} reacted ${newest.emoji} to ${snippet}`;
+    text = localize(
+      language,
+      "{name} reacted {emoji} to {snippet}",
+      "{name} reaccionó {emoji} a {snippet}",
+      { name: newest.reactorName, emoji: newest.emoji, snippet },
+    );
   } else if (distinct.length === 2) {
     const second = distinct[1];
     if (sameEmoji) {
-      text = es
-        ? `${newest.reactorName} y ${second?.reactorName ?? ""} reaccionaron ${newest.emoji}`
-        : `${newest.reactorName} and ${second?.reactorName ?? ""} reacted ${newest.emoji}`;
+      text = localize(
+        language,
+        "{name} and {second} reacted {emoji}",
+        "{name} y {second} reaccionaron {emoji}",
+        { name: newest.reactorName, second: second?.reactorName ?? "", emoji: newest.emoji },
+      );
     } else {
-      text = es
-        ? `${newest.reactorName} y ${second?.reactorName ?? ""} reaccionaron a ${snippet}`
-        : `${newest.reactorName} and ${second?.reactorName ?? ""} reacted to ${snippet}`;
+      text = localize(
+        language,
+        "{name} and {second} reacted to {snippet}",
+        "{name} y {second} reaccionaron a {snippet}",
+        { name: newest.reactorName, second: second?.reactorName ?? "", snippet },
+      );
     }
   } else {
     const others = distinct.length - 1;
     if (sameEmoji) {
-      text = es
-        ? `${newest.reactorName} y ${others} más reaccionaron ${newest.emoji}`
-        : `${newest.reactorName} and ${others} others reacted ${newest.emoji}`;
+      text = localize(
+        language,
+        "{name} and {count} others reacted {emoji}",
+        "{name} y {count} más reaccionaron {emoji}",
+        { name: newest.reactorName, count: others, emoji: newest.emoji },
+      );
     } else {
-      text = es
-        ? `${newest.reactorName} y ${others} más reaccionaron a ${snippet}`
-        : `${newest.reactorName} and ${others} others reacted to ${snippet}`;
+      text = localize(
+        language,
+        "{name} and {count} others reacted to {snippet}",
+        "{name} y {count} más reaccionaron a {snippet}",
+        { name: newest.reactorName, count: others, snippet },
+      );
     }
   }
   const href = newest.communityId

@@ -1,9 +1,12 @@
+import { localize } from "../../../i18n/index.ts";
 import type { Language } from "../../../lib/language.ts";
 import { formatCallEventPreviewText } from "../../calls/lib/callEvent.ts";
 
 const SYSTEM_PATTERNS: ReadonlyArray<{
   pattern: RegExp;
-  format: Record<Language, (name: string) => string>;
+  format: Partial<Record<Language, (name: string) => string>> & {
+    en: (name: string) => string;
+  };
 }> = [
   {
     pattern: /^'(.+)' left the chat$/,
@@ -29,7 +32,7 @@ const SYSTEM_PATTERNS: ReadonlyArray<{
 ];
 
 function localizeMemberName(name: string, language: Language): string {
-  return name === "Member" && language === "es" ? "Miembro" : name;
+  return name === "Member" ? localize(language, "Member", "Miembro") : name;
 }
 
 /** Formats canonical DB system messages into the viewer's language while preserving unknown notices. */
@@ -43,7 +46,8 @@ export function formatSystemMessageText(
   for (const rule of SYSTEM_PATTERNS) {
     const match = rule.pattern.exec(content);
     if (match?.[1]) {
-      return rule.format[language](localizeMemberName(match[1], language));
+      const format = rule.format[language] ?? rule.format.en;
+      return format(localizeMemberName(match[1], language));
     }
   }
   return content;

@@ -21,6 +21,7 @@ import { CallEventCard } from "@/features/calls/components/CallEventCard";
 import { parseCallEvent } from "@/features/calls/lib/callEvent";
 import type { OutboxEntry } from "@/features/messages/lib/outbox";
 import { useAuth } from "@/lib/auth-provider";
+import type { Language } from "@/lib/language";
 import type { Chat, ChatAction, Draft } from "../types";
 import { badgeText, computeChatDisplay, isMuted } from "../utils/computeChatDisplay";
 import { formatChatTimestamp } from "../utils/formatChatTimestamp";
@@ -53,7 +54,7 @@ export function ChatListItemSurface({
 }: {
   avatar: ReactNode;
   t: (value: string) => string;
-  language: "en" | "es";
+  language: Language;
   chat: Chat;
   draft?: Draft;
   outbox?: Pick<OutboxEntry, "status" | "createdAt" | "input">[];

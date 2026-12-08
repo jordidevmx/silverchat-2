@@ -1,7 +1,12 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useI18n } from "@/app/providers/i18n-provider";
-import { detectDeviceLanguage, readStoredLanguage, resolveEffectiveLanguage } from "@/lib/language";
+import {
+  detectDeviceLanguage,
+  isSupportedLanguage,
+  readStoredLanguage,
+  resolveEffectiveLanguage,
+} from "@/lib/language";
 import { usePreferences } from "./preferences-provider";
 
 /**
@@ -19,7 +24,13 @@ export function AccountLanguageSync() {
   useEffect(() => {
     if (onboarding || !accountLanguage) return;
     const deviceLanguage = readStoredLanguage() ?? detectDeviceLanguage();
-    applyLanguage(resolveEffectiveLanguage({ accountLanguage, languageExplicit, deviceLanguage }));
+    applyLanguage(
+      resolveEffectiveLanguage({
+        accountLanguage: isSupportedLanguage(accountLanguage) ? accountLanguage : null,
+        languageExplicit,
+        deviceLanguage,
+      }),
+    );
   }, [onboarding, accountLanguage, languageExplicit, applyLanguage]);
 
   return null;

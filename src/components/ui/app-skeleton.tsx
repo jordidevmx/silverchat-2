@@ -1,8 +1,12 @@
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Skeleton } from "./skeleton";
-export function AppSkeleton({ text = "Opening your space…" }: { text?: string }) {
+
+export function AppSkeleton({ text }: { text?: string }) {
+  const { t } = useI18n();
+  const label = text ?? t("Opening your space…");
   return (
-    <main id="main" className="app-skeleton app-skeleton-v2" aria-busy="true" aria-label={text}>
-      <p role="status">{text}</p>
+    <main id="main" className="app-skeleton app-skeleton-v2" aria-busy="true" aria-label={label}>
+      <p role="status">{label}</p>
       <div className="skeleton-grid" aria-hidden="true">
         <div>
           <Skeleton className="h-12 mb-8" />

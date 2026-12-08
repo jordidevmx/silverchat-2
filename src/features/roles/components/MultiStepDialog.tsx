@@ -1,5 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 
@@ -45,11 +46,16 @@ export function MultiStepDialog({
   error,
   className,
   canClose = true,
-  cancelLabel = "Cancel",
-  backLabel = "Back",
-  nextLabel = "Next",
-  skipLabel = "Skip",
+  cancelLabel,
+  backLabel,
+  nextLabel,
+  skipLabel,
 }: MultiStepDialogProps) {
+  const { t } = useI18n();
+  const resolvedCancelLabel = cancelLabel ?? t("Cancel");
+  const resolvedBackLabel = backLabel ?? t("Back");
+  const resolvedNextLabel = nextLabel ?? t("Next");
+  const resolvedSkipLabel = skipLabel ?? t("Skip");
   const safeIndex = Math.max(0, Math.min(currentStep, steps.length - 1));
   const step = steps[safeIndex];
   const isFirst = safeIndex === 0;
@@ -79,7 +85,10 @@ export function MultiStepDialog({
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-xs font-medium text-muted-foreground">
-              Step {safeIndex + 1} of {steps.length}
+              {t("Step {current} of {total}", {
+                current: safeIndex + 1,
+                total: steps.length,
+              })}
             </p>
             {step.description && (
               <p className="text-sm text-muted-foreground">{step.description}</p>
@@ -113,7 +122,7 @@ export function MultiStepDialog({
           <div>
             {isFirst ? (
               <Button variant="outline" type="button" disabled={busy} onClick={onClose}>
-                {cancelLabel}
+                {resolvedCancelLabel}
               </Button>
             ) : (
               <Button
@@ -123,7 +132,7 @@ export function MultiStepDialog({
                 onClick={() => onStepChange(safeIndex - 1)}
               >
                 <ChevronLeft size={16} />
-                {backLabel}
+                {resolvedBackLabel}
               </Button>
             )}
           </div>
@@ -135,7 +144,7 @@ export function MultiStepDialog({
                 disabled={busy}
                 onClick={() => onStepChange(safeIndex + 1)}
               >
-                {step.skipLabel ?? skipLabel}
+                {step.skipLabel ?? resolvedSkipLabel}
               </Button>
             )}
             <Button
@@ -147,7 +156,7 @@ export function MultiStepDialog({
                 ? busy
                   ? (submittingLabel ?? submitLabel)
                   : submitLabel
-                : (step.nextLabel ?? nextLabel)}
+                : (step.nextLabel ?? resolvedNextLabel)}
             </Button>
           </div>
         </div>

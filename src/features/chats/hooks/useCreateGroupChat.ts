@@ -5,7 +5,9 @@ import { useI18n } from "@/app/providers/i18n-provider";
 import { saveGroupAvatar } from "@/features/chat-settings/lib/groupAvatar";
 import { useChatUIStore } from "@/features/chat-settings/stores/uiStore";
 import type { GroupPermissions } from "@/features/roles/types";
+import { localize } from "@/i18n";
 import { useAuth } from "@/lib/auth-provider";
+import type { Language } from "@/lib/language";
 import { supabase } from "@/lib/supabase";
 
 export interface CreateGroupChatInput {
@@ -19,26 +21,27 @@ export function validateGroupChatInput(
   name: string,
   memberIds: string[],
   currentUserId?: string,
-  language = "en",
+  language: Language = "en",
 ):
   | { valid: true; trimmedName: string; uniqueMemberIds: string[] }
   | { valid: false; error: string } {
-  const isEs = language === "es";
   const trimmedName = name.trim();
 
   if (trimmedName.length < 1) {
     return {
       valid: false,
-      error: isEs ? "El nombre del grupo es obligatorio" : "Group name is required",
+      error: localize(language, "Group name is required", "El nombre del grupo es obligatorio"),
     };
   }
 
   if (trimmedName.length > 100) {
     return {
       valid: false,
-      error: isEs
-        ? "El nombre del grupo debe tener entre 1 y 100 caracteres"
-        : "Group name must be between 1 and 100 characters",
+      error: localize(
+        language,
+        "Group name must be between 1 and 100 characters",
+        "El nombre del grupo debe tener entre 1 y 100 caracteres",
+      ),
     };
   }
 
@@ -49,16 +52,22 @@ export function validateGroupChatInput(
   if (uniqueMemberIds.length < 1) {
     return {
       valid: false,
-      error: isEs
-        ? "Selecciona al menos 1 miembro para crear el grupo"
-        : "Select at least 1 member to create a group",
+      error: localize(
+        language,
+        "Select at least 1 member to create a group",
+        "Selecciona al menos 1 miembro para crear el grupo",
+      ),
     };
   }
 
   if (uniqueMemberIds.length > 100) {
     return {
       valid: false,
-      error: isEs ? "Puedes seleccionar hasta 100 miembros" : "You can select up to 100 members",
+      error: localize(
+        language,
+        "You can select up to 100 members",
+        "Puedes seleccionar hasta 100 miembros",
+      ),
     };
   }
 
@@ -69,7 +78,7 @@ export function validateGroupChatInput(
   };
 }
 
-export function formatGroupChatError(error: unknown, language = "en"): string {
+export function formatGroupChatError(error: unknown, language: Language = "en"): string {
   const raw =
     error instanceof Error
       ? error.message
@@ -77,29 +86,33 @@ export function formatGroupChatError(error: unknown, language = "en"): string {
         ? String((error as { message: unknown }).message)
         : String(error ?? "");
 
-  const isEs = language === "es";
-
   if (/blocked/i.test(raw)) {
-    return isEs
-      ? "No puedes añadir a un usuario bloqueado al grupo"
-      : "You can't add a blocked user to the group";
+    return localize(
+      language,
+      "You can't add a blocked user to the group",
+      "No puedes añadir a un usuario bloqueado al grupo",
+    );
   }
 
   if (/group name/i.test(raw)) {
-    return isEs ? "El nombre del grupo es obligatorio" : "Group name is required";
+    return localize(language, "Group name is required", "El nombre del grupo es obligatorio");
   }
 
   if (/1 to 255|select at least|member/i.test(raw)) {
-    return isEs
-      ? "Selecciona al menos 1 miembro para crear el grupo"
-      : "Select at least 1 member to create a group";
+    return localize(
+      language,
+      "Select at least 1 member to create a group",
+      "Selecciona al menos 1 miembro para crear el grupo",
+    );
   }
 
   return (
     raw ||
-    (isEs
-      ? "No se pudo crear el grupo. Inténtalo de nuevo."
-      : "Could not create group. Please try again.")
+    localize(
+      language,
+      "Could not create group. Please try again.",
+      "No se pudo crear el grupo. Inténtalo de nuevo.",
+    )
   );
 }
 
@@ -149,9 +162,11 @@ export function useCreateGroupChat() {
           );
         } catch {
           notify(
-            language === "es"
-              ? "Grupo creado, pero no se pudo subir la foto. Puedes cambiarla en la información del grupo."
-              : "Group created, but photo upload failed. You can set it in Group info.",
+            localize(
+              language,
+              "Group created, but photo upload failed. You can set it in Group info.",
+              "Grupo creado, pero no se pudo subir la foto. Puedes cambiarla en la información del grupo.",
+            ),
           );
         }
       }
