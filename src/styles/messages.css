@@ -1026,8 +1026,7 @@
     min-height: 32px;
     font-size: 12px;
   }
-  .attachment-menu,
-  .media-preview {
+  .attachment-menu {
     position: fixed;
   }
   .modal-close {
@@ -1061,51 +1060,6 @@
     background: color-mix(in oklab, var(--neon) 10%, var(--card));
     border: 1px solid color-mix(in oklab, var(--neon) 28%, var(--border));
     color: var(--primary);
-  }
-  .media-preview {
-    width: min(640px, calc(100vw - 32px));
-  }
-  .media-preview-stage {
-    display: grid;
-    place-items: center;
-    min-height: 180px;
-    max-height: 50dvh;
-    margin: 16px 0;
-    border-radius: 14px;
-    overflow: hidden;
-    background: var(--muted);
-    text-align: center;
-  }
-  .media-preview-stage img,
-  .media-preview-stage video {
-    max-height: 50dvh;
-    max-width: 100%;
-    object-fit: contain;
-  }
-  .media-preview-stage > div {
-    padding: 24px;
-    overflow-wrap: anywhere;
-    max-width: 100%;
-  }
-  .media-preview label {
-    display: block;
-    font-size: 12px;
-  }
-  .media-preview textarea {
-    display: block;
-    width: 100%;
-    resize: vertical;
-    margin-top: 8px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px;
-    background: var(--background);
-    color: var(--foreground);
-  }
-  .media-preview progress {
-    width: 85%;
-    accent-color: var(--primary);
-    margin: 12px 8px 12px 0;
   }
   .modal-actions {
     display: flex;
@@ -1261,14 +1215,6 @@
       max-width: none;
       width: 100%;
       border-radius: 24px 24px 0 0;
-    }
-    .media-preview {
-      margin: 0;
-      max-width: none;
-      width: 100%;
-      height: 100dvh;
-      max-height: none;
-      border-radius: 0;
     }
     .emoji-popover {
       right: -48px;
@@ -2055,10 +2001,7 @@
 .composer-attachment-thumb:focus-visible,
 .composer-attachment-remove:focus-visible,
 .composer-attachment-retry:focus-visible,
-.composer-attachment-add:focus-visible,
-.media-preview-strip-thumb:focus-visible,
-.media-preview-strip-remove:focus-visible,
-.media-preview-strip-add:focus-visible {
+.composer-attachment-add:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
@@ -2215,84 +2158,6 @@
   color: var(--destructive);
 }
 
-.composer-inspect-meta {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted-foreground);
-}
-
-.media-preview-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 4px 0;
-  overflow-x: auto;
-}
-
-.media-preview-strip-item {
-  position: relative;
-  flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background: var(--muted);
-  overflow: hidden;
-}
-
-.media-preview-strip-item.is-active {
-  border-color: var(--neon);
-}
-
-.media-preview-strip-thumb {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--foreground);
-  font-size: 10px;
-  cursor: pointer;
-}
-
-.media-preview-strip-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.media-preview-strip-remove {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--background) 88%, transparent);
-  color: var(--foreground);
-  cursor: pointer;
-}
-
-.media-preview-strip-add {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 10px;
-  border: 1px dashed var(--border);
-  background: transparent;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-
 @media (max-width: 767px) {
   .composer-attachment-tray {
     padding: 8px 10px;
@@ -2355,4 +2220,782 @@
   color: var(--foreground);
   border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
   backdrop-filter: blur(8px);
+}
+
+/* Attachment review dialog: shared send/preview surface for every in-chat view. */
+.attachment-review {
+  width: min(940px, calc(100vw - 40px));
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--neon) 24%, var(--border));
+  border-radius: 26px;
+  background:
+    radial-gradient(
+      120% 90% at 12% -10%,
+      color-mix(in oklab, var(--neon) 16%, transparent),
+      transparent 58%
+    ),
+    var(--gradient-silver);
+  box-shadow:
+    var(--shadow-silver),
+    0 30px 90px oklch(0 0 0 / 0.5);
+  color: var(--foreground);
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+.attachment-review[open] {
+  opacity: 1;
+}
+
+@starting-style {
+  .attachment-review[open] {
+    opacity: 0;
+  }
+}
+
+.attachment-review::backdrop {
+  background: oklch(0 0 0 / 0.55);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+.attachment-review[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .attachment-review[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.attachment-review > * + * {
+  margin-top: 0;
+}
+
+.attachment-review-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  min-height: 0;
+}
+
+.attachment-review-grabber {
+  display: none;
+}
+
+.attachment-review-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+.attachment-review-badge {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklab, var(--neon) 30%, var(--border));
+  background: color-mix(in oklab, var(--neon) 12%, var(--card));
+  color: var(--primary);
+  box-shadow: 0 0 18px -6px color-mix(in oklab, var(--neon) 55%, transparent);
+}
+
+.attachment-review-headings {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.attachment-review-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.attachment-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  font-size: 0.78125rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.attachment-review-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--card) 70%, transparent);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.attachment-review-close:hover {
+  color: var(--foreground);
+  border-color: color-mix(in oklab, var(--neon) 45%, var(--border));
+  background: color-mix(in oklab, var(--neon) 10%, var(--card));
+}
+
+.attachment-review-close:active {
+  transform: scale(0.94);
+}
+
+.attachment-review-close:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.attachment-review-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 20px;
+  min-height: 0;
+  padding: 20px 22px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.attachment-review-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(220px, 44dvh, 460px);
+  border: 1px solid color-mix(in oklab, var(--neon) 18%, var(--border));
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      75% 65% at 50% 45%,
+      color-mix(in oklab, var(--neon) 10%, transparent),
+      transparent 72%
+    ),
+    color-mix(in oklab, var(--muted) 60%, transparent);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.attachment-review-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--foreground) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--foreground) 4%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(70% 70% at 50% 50%, #000 40%, transparent 100%);
+  pointer-events: none;
+}
+
+.attachment-review-media {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  z-index: 1;
+}
+
+.attachment-review-media img,
+.attachment-review-media video {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.attachment-review-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.attachment-review-file strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.attachment-review-file small {
+  font-size: 0.78125rem;
+  color: var(--muted-foreground);
+}
+
+.attachment-review-counter {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--background) 68%, transparent);
+  color: var(--foreground);
+  font-size: 0.71875rem;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(8px);
+}
+
+.attachment-review-drop {
+  position: absolute;
+  inset: 10px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 2px dashed color-mix(in oklab, var(--neon) 60%, transparent);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--background) 62%, transparent);
+  color: var(--foreground);
+  font-size: 0.84375rem;
+  font-weight: 500;
+  text-align: center;
+  backdrop-filter: blur(6px);
+}
+
+.attachment-review-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.attachment-review-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  max-height: 220px;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.attachment-review-item {
+  position: relative;
+  flex: 0 0 auto;
+  border: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--card) 55%, transparent);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.attachment-review-item.is-active {
+  border-color: color-mix(in oklab, var(--neon) 50%, transparent);
+  background: color-mix(in oklab, var(--neon) 9%, var(--card));
+}
+
+.attachment-review-item[data-status="failed"] {
+  border-color: color-mix(in oklab, var(--destructive) 55%, var(--border));
+}
+
+.attachment-review-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 76px 8px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+
+.attachment-review-select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.attachment-review-thumb {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.attachment-review-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.attachment-review-thumb .file-icon-tile {
+  transform: scale(0.72);
+}
+
+.attachment-review-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.attachment-review-item-name {
+  overflow: hidden;
+  font-size: 0.84375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.attachment-review-item-meta {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.attachment-review-remove,
+.attachment-review-retry {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--background) 72%, transparent);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  translate: 0 -50%;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.attachment-review-remove {
+  right: 10px;
+}
+
+.attachment-review-retry {
+  right: 46px;
+  color: var(--primary);
+}
+
+.attachment-review-remove:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+.attachment-review-retry:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--neon) 50%, var(--border));
+  color: var(--foreground);
+}
+
+.attachment-review-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 14px;
+  border: 1px dashed color-mix(in oklab, var(--neon) 40%, var(--border));
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.78125rem;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.attachment-review-add:hover:not(:disabled) {
+  border-color: var(--neon);
+  background: color-mix(in oklab, var(--neon) 8%, transparent);
+  color: var(--foreground);
+}
+
+.attachment-review-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.attachment-review-caption-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.attachment-review-caption-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.attachment-review-caption textarea {
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--background) 65%, transparent);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  resize: vertical;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.attachment-review-caption textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-color: color-mix(in oklab, var(--neon) 45%, var(--border));
+}
+
+.attachment-review-caption-count {
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.attachment-review-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--destructive) 38%, transparent);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
+  color: var(--destructive);
+  font-size: 0.78125rem;
+}
+
+.attachment-review-error svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.attachment-review-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.attachment-review-upload-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.attachment-review-status {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.attachment-review-upload progress {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0 solid;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.18);
+  overflow: clip;
+}
+
+.attachment-review-upload progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.attachment-review-upload progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--gradient-neon);
+  transition: inline-size var(--duration-fast) var(--ease-out);
+}
+
+.attachment-review-upload progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--gradient-neon);
+  transition: inline-size var(--duration-fast) var(--ease-out);
+}
+
+.attachment-review-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.attachment-review-actions > button {
+  min-height: 46px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    filter var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.attachment-review-actions > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.attachment-review-secondary,
+.attachment-review-danger {
+  flex: 0 0 auto;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--foreground);
+}
+
+.attachment-review-secondary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.attachment-review-danger {
+  border-color: color-mix(in oklab, var(--destructive) 40%, var(--border));
+  color: var(--destructive);
+}
+
+.attachment-review-danger:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
+}
+
+.attachment-review-primary {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 22px;
+  border: 1px solid color-mix(in oklab, var(--neon) 45%, transparent);
+  background: var(--gradient-neon);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-glow);
+}
+
+.attachment-review-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.attachment-review-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.attachment-review-primary:disabled,
+.attachment-review-secondary:disabled,
+.attachment-review-danger:disabled,
+.attachment-review-remove:disabled,
+.attachment-review-retry:disabled,
+.attachment-review-add:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .attachment-review {
+    transform: translateY(14px) scale(0.985);
+    transition-property: opacity, transform, display, overlay;
+  }
+
+  .attachment-review[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .attachment-review[open] {
+      transform: translateY(14px) scale(0.985);
+    }
+  }
+
+  .attachment-review-media {
+    animation: attachment-review-media-in var(--duration-base) var(--ease-out) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attachment-review,
+  .attachment-review::backdrop {
+    transition-duration: 100ms;
+  }
+}
+
+@keyframes attachment-review-media-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+@media (max-width: 860px) {
+  .attachment-review {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    margin: auto auto 0;
+    border-radius: 26px 26px 0 0;
+    border-bottom: 0;
+  }
+
+  .attachment-review-shell {
+    max-height: 92dvh;
+  }
+
+  .attachment-review-grabber {
+    display: block;
+    width: 44px;
+    height: 4px;
+    margin: 10px auto 0;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 22%, transparent);
+  }
+
+  .attachment-review-head {
+    padding: 12px 18px;
+  }
+
+  .attachment-review-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+
+  .attachment-review-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 0 18px 18px;
+  }
+
+  .attachment-review-stage {
+    height: clamp(160px, 28dvh, 250px);
+    min-height: 0;
+  }
+
+  .attachment-review-list {
+    order: -1;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    height: 76px;
+    max-height: none;
+    padding: 2px 2px 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .attachment-review-item {
+    width: 62px;
+    height: 62px;
+  }
+
+  .attachment-review-select {
+    justify-content: center;
+    min-height: 60px;
+    padding: 6px;
+  }
+
+  .attachment-review-item-text {
+    display: none;
+  }
+
+  .attachment-review-thumb {
+    width: 46px;
+    height: 46px;
+  }
+
+  .attachment-review-remove,
+  .attachment-review-retry {
+    top: 2px;
+    width: 24px;
+    height: 24px;
+    translate: none;
+  }
+
+  .attachment-review-remove {
+    right: 2px;
+  }
+
+  .attachment-review-retry {
+    right: 28px;
+  }
+
+  .attachment-review-add {
+    width: auto;
+    align-self: flex-start;
+    min-height: 42px;
+    padding: 0 16px;
+  }
+
+  .attachment-review-actions {
+    position: sticky;
+    bottom: 0;
+    margin-inline: -18px;
+    padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
+    background: color-mix(in oklab, var(--popover) 92%, transparent);
+    backdrop-filter: blur(12px);
+  }
 }
