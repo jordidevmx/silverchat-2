@@ -19,7 +19,6 @@ process.env.SUPABASE_PUBLISHABLE_KEY = "test-anon";
 process.env.SUPABASE_SECRET_KEY = "test-service-only";
 process.env.SITE_URL = "https://silverchat.test";
 process.env.ALLOWED_ORIGINS = "https://silverchat.test";
-process.env.TURNSTILE_SECRET_KEY = "test-turnstile";
 const originalFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = originalFetch;
@@ -223,13 +222,15 @@ test("token-hash callback sets cookie, no-store, and preserves safe destination"
   assert.equal(result.headers.get("referrer-policy"), "no-referrer");
   assert.equal(result.headers.get("cache-control"), "no-store");
 });
-test("login disables user creation, no captcha; unknown email remains uniform", async () => {
+test("login requires captcha, disables user creation, and stays uniform for unknown emails", async () => {
   globalThis.fetch = async (_input, init) => {
-    assert.equal(JSON.parse(String(init?.body)).create_user, false);
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.create_user, false);
+    assert.deepEqual(body.gotrue_meta_security, { captcha_token: "verified" });
     return response({ msg: "Signups not allowed", code: "signup_disabled" }, 422);
   };
   const result = await signin(
-    request("signin", { email: "absent@example.test", mode: "login" }),
+    request("signin", { email: "absent@example.test", mode: "login", turnstileToken: "verified" }),
     context,
   );
   assert.equal(result.status, 200);
@@ -248,7 +249,11 @@ test("signin surfaces the project email throttle and never logs the address", as
         429,
       );
     const result = await signin(
-      request("signin", { email: "person@example.test", mode: "login" }),
+      request("signin", {
+        email: "person@example.test",
+        mode: "login",
+        turnstileToken: "verified",
+      }),
       context,
     );
     assert.equal(result.status, 429);
@@ -265,17 +270,28 @@ test("signup fails without captcha, before sending an email", async () => {
   globalThis.fetch = async () => {
     throw new Error("must not send email");
   };
-  assert.equal(
-    (await signin(request("signin", { email: "new@example.test", mode: "signup" }), context))
-      .status,
-    400,
+  const result = await signin(
+    request("signin", { email: "new@example.test", mode: "signup" }),
+    context,
   );
+  assert.equal(result.status, 400);
+  assert.deepEqual(await result.json(), { error: "captcha_failed" });
 });
-test("signup validates Turnstile action/hostname and sets a signed resend grant", async () => {
-  globalThis.fetch = async (input, init) => {
-    if (String(input).includes("cloudflare"))
-      return response({ success: true, hostname: "silverchat.test", action: "signup" });
-    assert.equal(JSON.parse(String(init?.body)).create_user, true);
+test("login and resend also require a captcha token before any email is sent", async () => {
+  globalThis.fetch = async () => {
+    throw new Error("must not send email");
+  };
+  for (const mode of ["login", "resend"] as const) {
+    const result = await signin(request("signin", { email: "person@example.test", mode }), context);
+    assert.equal(result.status, 400);
+    assert.deepEqual(await result.json(), { error: "captcha_failed" });
+  }
+});
+test("signup forwards the captcha token to Supabase and sets a signed resend grant", async () => {
+  globalThis.fetch = async (_input, init) => {
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.create_user, true);
+    assert.deepEqual(body.gotrue_meta_security, { captcha_token: "verified" });
     return response({});
   };
   const result = await signin(
@@ -284,6 +300,23 @@ test("signup validates Turnstile action/hostname and sets a signed resend grant"
   );
   assert.equal(result.status, 200);
   assert.ok(result.headers.get("set-cookie")?.includes("sb-resend="));
+});
+test("a Supabase captcha rejection returns captcha_failed without a resend grant", async () => {
+  globalThis.fetch = async () =>
+    response(
+      { code: 400, error_code: "captcha_failed", msg: "captcha protection: request disallowed" },
+      400,
+    );
+  const result = await signin(
+    request("signin", { email: "new@example.test", mode: "signup", turnstileToken: "expired" }),
+    context,
+  );
+  assert.equal(result.status, 400);
+  assert.deepEqual(await result.json(), { error: "captcha_failed" });
+  assert.equal(
+    result.headers.getSetCookie().some((value) => value.startsWith("sb-resend=")),
+    false,
+  );
 });
 test("resend grant is bound to the captcha-verified email and rejects tampering", () => {
   const grant = resendGrant("first@example.test");
@@ -543,15 +576,10 @@ test("login, signup and signed resend use the exact callback URL and a consumed 
   const destination = "/chats?tab=media#last";
   for (const mode of ["login", "signup", "resend"] as const) {
     let requestedCallback = "";
-    let captchaCalls = 0;
     let verifier = "";
     let issuedAccessToken = "";
     globalThis.fetch = async (input, init) => {
       const url = new URL(String(input));
-      if (url.hostname === "challenges.cloudflare.com") {
-        captchaCalls++;
-        return response({ success: true, hostname: "silverchat.test", action: "signup" });
-      }
       if (url.pathname.endsWith("/otp")) {
         requestedCallback = url.searchParams.get("redirect_to") ?? "";
         assert.equal(requestedCallback, "https://silverchat.test/api/auth/callback");
@@ -559,6 +587,7 @@ test("login, signup and signed resend use the exact callback URL and a consumed 
         const body = JSON.parse(String(init?.body));
         assert.equal(body.create_user, mode !== "login");
         assert.equal(body.code_challenge_method, "s256");
+        assert.deepEqual(body.gotrue_meta_security, { captcha_token: "verified" });
         return response({});
       }
       assert.equal(url.searchParams.get("grant_type"), "pkce");
@@ -573,13 +602,12 @@ test("login, signup and signed resend use the exact callback URL and a consumed 
       email,
       mode,
       redirect: destination,
-      ...(mode === "signup" ? { turnstileToken: "verified" } : {}),
+      turnstileToken: "verified",
     });
     const grant = resendGrant(email);
     if (mode === "resend") req.headers.set("Cookie", `sb-resend=${encodeURIComponent(grant)}`);
     const sent = await signin(req, context);
     assert.equal(sent.status, 200);
-    assert.equal(captchaCalls, mode === "signup" ? 1 : 0);
     const cookies = sent.headers.getSetCookie();
     const destinationCookie = cookies.find((value) => value.startsWith(`${REDIRECT_COOKIE}=`));
     assert.ok(destinationCookie);
@@ -695,7 +723,11 @@ test("signin sanitizes an external destination before storing the cookie", async
     return response({});
   };
   const result = await signin(
-    request("signin", { email: "person@example.test", redirect: "https://evil.test" }),
+    request("signin", {
+      email: "person@example.test",
+      redirect: "https://evil.test",
+      turnstileToken: "verified",
+    }),
     context,
   );
   const cookie = result.headers
@@ -706,11 +738,7 @@ test("signin sanitizes an external destination before storing the cookie", async
 
 test("signin validates optional language and forwards it in signInWithOtp metadata", async () => {
   let capturedLanguage: string | undefined;
-  globalThis.fetch = async (input, init) => {
-    const url = new URL(String(input));
-    if (url.hostname === "challenges.cloudflare.com") {
-      return response({ success: true, hostname: "silverchat.test", action: "signup" });
-    }
+  globalThis.fetch = async (_input, init) => {
     const body = JSON.parse(String(init?.body)) as { data?: { language?: string } };
     capturedLanguage = body.data?.language;
     return response({});

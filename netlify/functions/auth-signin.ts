@@ -5,7 +5,6 @@ import { buildSetCookie, parseCookies, REDIRECT_COOKIE } from "./_lib/cookies.ts
 import { guard, json, safeRedirect } from "./_lib/cors.ts";
 import { RESEND_COOKIE, resendGrant, validResend } from "./_lib/resend.ts";
 import { pkceClient, required } from "./_lib/supabase-admin.ts";
-import { verifyTurnstile } from "./_lib/turnstile.ts";
 
 const schema = z.object({
   email: z
@@ -17,19 +16,16 @@ const schema = z.object({
   redirect: z.string().max(2048).optional(),
   language: z.string().refine(isSupportedLanguage).optional(),
 });
-export default async function handler(req: Request, context: Context): Promise<Response> {
+export default async function handler(req: Request, _context: Context): Promise<Response> {
   const denied = guard(req);
   if (denied) return denied;
   const body = schema.safeParse(await req.json().catch(() => null));
   if (!body.success) return json({ error: "invalid_request" }, 400);
   try {
     const { email, mode, turnstileToken, redirect, language } = body.data;
+    // Supabase validates the Turnstile token, so direct GoTrue calls cannot skip it.
+    if (!turnstileToken) return json({ error: "captcha_failed" }, 400);
     const headers = new Headers();
-    if (mode === "signup") {
-      if (!turnstileToken || !(await verifyTurnstile(turnstileToken, context.ip)))
-        return json({ error: "captcha_failed" }, 400);
-      headers.append("Set-Cookie", buildSetCookie(RESEND_COOKIE, resendGrant(email), 600));
-    }
     const isResend =
       mode === "resend" &&
       validResend(parseCookies(req.headers.get("cookie"))[RESEND_COOKIE], email);
@@ -41,6 +37,7 @@ export default async function handler(req: Request, context: Context): Promise<R
       options: {
         shouldCreateUser: mode === "signup" || isResend,
         emailRedirectTo: callback.href,
+        captchaToken: turnstileToken,
         ...(language ? { data: { language } } : {}),
       },
     });
@@ -49,6 +46,12 @@ export default async function handler(req: Request, context: Context): Promise<R
       console.error("[auth-signin] otp_failed", { status: error.status, code: error.code });
       // Project-wide throttle: surfacing it reveals nothing about the account.
       if (error.status === 429) return json({ error: "rate_limited" }, 429, headers);
+      // A CAPTCHA rejection is actionable (refresh the widget), not an enumeration signal.
+      if (error.code === "captcha_failed") return json({ error: "captcha_failed" }, 400, headers);
+    }
+    // Grant a resend only after Supabase accepted the signup request.
+    if (!error && mode === "signup") {
+      headers.append("Set-Cookie", buildSetCookie(RESEND_COOKIE, resendGrant(email), 600));
     }
     // Every other outcome stays uniform so this endpoint cannot enumerate accounts.
     return json({ ok: true }, 200, headers);

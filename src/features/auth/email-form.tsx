@@ -6,9 +6,21 @@ import { useEmailForm } from "@/features/auth/hooks/useEmailForm";
 import { AuthFrame, InlineError } from "./components";
 import { useAuthText } from "./i18n";
 export function EmailForm({ signup = false }: { signup?: boolean }) {
-  const { widget, setToken, token, register, errors, isSubmitting, redirect, submit } =
-    useEmailForm({ signup });
+  const {
+    widget,
+    setToken,
+    token,
+    captcha,
+    captchaUnavailable,
+    setCaptchaUnavailable,
+    register,
+    errors,
+    isSubmitting,
+    redirect,
+    submit,
+  } = useEmailForm({ signup });
   const t = useAuthText();
+  const needsToken = captcha !== "disabled";
   return (
     <AuthFrame
       title={signup ? t("Create your account") : t("Welcome back")}
@@ -35,23 +47,40 @@ export function EmailForm({ signup = false }: { signup?: boolean }) {
         <div id="email-error">
           <InlineError>{t(errors.email?.message)}</InlineError>
         </div>
-        {signup &&
-          (import.meta.env.VITE_TURNSTILE_SITE_KEY ? (
-            <Turnstile
-              ref={widget}
-              siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
-              options={{ theme: "auto", size: "flexible", action: "signup" }}
-              onSuccess={setToken}
-              onError={() => setToken(null)}
-              onExpire={() => setToken(null)}
-            />
-          ) : (
-            <InlineError>
-              {t("Account creation is temporarily unavailable. Please try again later.")}
-            </InlineError>
-          ))}
+        {captcha === "required" ? (
+          <Turnstile
+            ref={widget}
+            siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
+            options={{
+              theme: "auto",
+              size: "flexible",
+              appearance: "interaction-only",
+              action: signup ? "signup" : "login",
+            }}
+            onSuccess={(value) => {
+              setCaptchaUnavailable(false);
+              setToken(value);
+            }}
+            onError={() => {
+              setToken(null);
+              setCaptchaUnavailable(true);
+            }}
+            onExpire={() => setToken(null)}
+          />
+        ) : captcha === "unavailable" ? (
+          <InlineError>
+            {signup
+              ? t("Account creation is temporarily unavailable. Please try again later.")
+              : t("Sign-in is temporarily unavailable. Please try again later.")}
+          </InlineError>
+        ) : null}
+        {captcha === "required" && captchaUnavailable ? (
+          <InlineError>
+            {t("We couldn’t verify your browser. Reload the page and try again.")}
+          </InlineError>
+        ) : null}
         <InlineError>{t(errors.root?.message)}</InlineError>
-        <Button disabled={isSubmitting || (signup && !token)} type="submit">
+        <Button disabled={isSubmitting || (needsToken && !token)} type="submit">
           {isSubmitting
             ? t("Sending your link…")
             : signup
