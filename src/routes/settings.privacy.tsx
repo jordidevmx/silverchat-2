@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DisableReadReceiptsModal } from "@/features/settings/components/DisableReadReceiptsModal";
 import { SettingsPage, Toggle } from "@/features/settings/components/presentation";
-import { QueryState, SettingRow, useAction } from "@/features/settings/components/shared";
+import { InfoRow, QueryState, SettingRow, useAction } from "@/features/settings/components/shared";
 import { usePreferences } from "@/features/settings/preferences-provider";
 export function PrivacyPage() {
   const preferences = usePreferences();
@@ -14,6 +14,7 @@ export function PrivacyPage() {
         <SettingRow href="/settings/privacy/visibility#photo" label="Profile photo" />
         <SettingRow href="/settings/privacy/visibility#presence" label="Last seen & online" />
         <SettingRow href="/settings/privacy/visibility#stories" label="Stories" />
+        <InfoRow label="File metadata" detail="Removed automatically" />
       </div>
       <QueryState loading={preferences.loading} error={null} />
       {preferences.settings && (

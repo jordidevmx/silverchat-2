@@ -216,6 +216,8 @@ const spanish: Record<string, string> = {
   "Search contacts": "Buscar contactos",
   "No contacts found.": "No se encontraron contactos.",
   "Profile photo": "Foto de perfil",
+  "File metadata": "Metadatos de archivos",
+  "Removed automatically": "Se eliminan automáticamente",
   "Last seen & online": "Última conexión y en línea",
   Stories: "Historias",
   "Show when I’m online and last seen": "Mostrar cuándo estoy en línea y mi última conexión",

@@ -1,11 +1,16 @@
 import imageCompression from "browser-image-compression";
 import { getAccessToken, refreshAccessToken } from "@/lib/auth";
-import {
-  classifyUploadMediaType,
-  ensureImageFileForCompression,
-  formatGifError,
-} from "@/lib/gif-core";
+import { ensureImageFileForCompression, formatGifError } from "@/lib/gif-core";
 import { inspectGifFile, processMediaGif } from "@/lib/gif-processing";
+import {
+  assertSupportedForUpload,
+  detectUploadFormat,
+  kindForFormat,
+  sanitizeMediaFile,
+  sanitizeOfficeFile,
+  sanitizePdfFile,
+  stripImageBlob,
+} from "@/lib/metadata-sanitizer";
 import { supabase } from "@/lib/supabase";
 import type { Upload } from "../types";
 import { videoThumbnail } from "./videoThumbnail";
@@ -75,6 +80,105 @@ export async function cleanupUploads(uploads: Upload[]) {
     if (!removed.error) await supabase.from("file_uploads").delete().eq("id", upload.id);
   }
 }
+export interface PreparedUpload {
+  main: File;
+  thumb?: File;
+  type: "image" | "video" | "audio" | "file";
+  width?: number;
+  height?: number;
+  duration?: number;
+}
+
+export async function prepareUploadFile(
+  file: File,
+  signal: AbortSignal,
+  options?: {
+    durationSeconds?: number;
+    maxVideoSeconds?: number;
+    onStage?: (stage: "sanitizing" | "uploading") => void;
+  },
+): Promise<PreparedUpload> {
+  const format = await detectUploadFormat(file);
+  assertSupportedForUpload(format);
+  const kind = kindForFormat(format);
+  let main = file;
+  let width: number | undefined;
+  let height: number | undefined;
+  let duration: number | undefined =
+    options?.durationSeconds === undefined
+      ? undefined
+      : Math.max(1, Math.ceil(options.durationSeconds));
+  let thumb: File | undefined;
+  let type: PreparedUpload["type"] = "file";
+
+  if (kind === "image") {
+    type = "image";
+    const gifInspection = await inspectGifFile(file);
+    signal.throwIfAborted();
+    if (gifInspection.kind === "animated-gif") {
+      const processed = await processMediaGif(file, {
+        signal,
+        inspection: gifInspection,
+      });
+      main = processed.file;
+      width = processed.width;
+      height = processed.height;
+    } else {
+      main = await imageCompression(ensureImageFileForCompression(file), {
+        maxWidthOrHeight: 2048,
+        maxSizeMB: 0.19,
+        initialQuality: 0.82,
+        fileType: "image/webp",
+        useWebWorker: true,
+        signal,
+      });
+      if (main.size >= 200000) throw new Error("Image could not be compressed below 200 KB");
+      const bitmap = await createImageBitmap(main);
+      width = bitmap.width;
+      height = bitmap.height;
+      bitmap.close();
+      main = new File([main], `${file.name.replace(/\.[^.]+$/, "")}.webp`, {
+        type: "image/webp",
+      });
+    }
+    main = (await stripImageBlob(main, { signal })) as File;
+  } else if (kind === "video" || kind === "audio") {
+    options?.onStage?.("sanitizing");
+    const sanitized = await sanitizeMediaFile(file, { signal });
+    main = sanitized.file;
+    type = sanitized.kind === "audio" ? "audio" : "video";
+    if (sanitized.durationSeconds !== undefined) {
+      duration = Math.max(1, Math.ceil(sanitized.durationSeconds));
+    }
+    if (type === "video") {
+      const preview = await videoThumbnail(main, signal);
+      width = preview.width;
+      height = preview.height;
+      duration = Math.ceil(preview.duration);
+      if (options?.maxVideoSeconds && preview.duration > options.maxVideoSeconds) {
+        throw new Error(`Video must be at most ${options.maxVideoSeconds} seconds`);
+      }
+      thumb = preview.file;
+    }
+  } else if (kind === "document") {
+    options?.onStage?.("sanitizing");
+    const sanitized =
+      format === "pdf"
+        ? await sanitizePdfFile(file, { signal })
+        : await sanitizeOfficeFile(file, format as Parameters<typeof sanitizeOfficeFile>[1], {
+            signal,
+          });
+    main = sanitized.file;
+    type = "file";
+  } else if (kind === "text") {
+    main = file;
+    type = "file";
+  }
+  options?.onStage?.("uploading");
+  signal.throwIfAborted();
+  return { main, thumb, type, width, height, duration };
+}
+
 export async function prepareAndUpload(
   file: File,
   chatId: string,
@@ -85,58 +189,14 @@ export async function prepareAndUpload(
     durationSeconds?: number;
     bucket?: "chat-media" | "channel-media" | "story-media";
     maxVideoSeconds?: number;
+    onStage?: (stage: "sanitizing" | "uploading") => void;
   },
 ) {
   const tracked: Upload[] = [];
   const bucket = options?.bucket ?? "chat-media";
   try {
-    let main = file;
-    let width: number | undefined;
-    let height: number | undefined;
-    let duration: number | undefined =
-      options?.durationSeconds === undefined
-        ? undefined
-        : Math.max(1, Math.ceil(options.durationSeconds));
-    let thumb: File | undefined;
-    const type = classifyUploadMediaType(file);
-    if (type === "image") {
-      const gifInspection = await inspectGifFile(file);
-      signal.throwIfAborted();
-      if (gifInspection.kind === "animated-gif") {
-        const processed = await processMediaGif(file, {
-          signal,
-          inspection: gifInspection,
-        });
-        main = processed.file;
-        width = processed.width;
-        height = processed.height;
-      } else {
-        main = await imageCompression(ensureImageFileForCompression(file), {
-          maxWidthOrHeight: 2048,
-          maxSizeMB: 0.19,
-          initialQuality: 0.82,
-          fileType: "image/webp",
-          useWebWorker: true,
-          signal,
-        });
-        if (main.size >= 200000) throw new Error("Image could not be compressed below 200 KB");
-        const bitmap = await createImageBitmap(main);
-        width = bitmap.width;
-        height = bitmap.height;
-        bitmap.close();
-        main = new File([main], `${file.name.replace(/\.[^.]+$/, "")}.webp`, {
-          type: "image/webp",
-        });
-      }
-    } else if (type === "video") {
-      const preview = await videoThumbnail(file, signal);
-      width = preview.width;
-      height = preview.height;
-      duration = Math.ceil(preview.duration);
-      if (options?.maxVideoSeconds && preview.duration > options.maxVideoSeconds)
-        throw new Error(`Video must be at most ${options.maxVideoSeconds} seconds`);
-      thumb = preview.file;
-    }
+    const prepared = await prepareUploadFile(file, signal, options);
+    const { main, thumb, type, width, height, duration } = prepared;
     signal.throwIfAborted();
     const uploadOne = async (blob: File, thumbnail: boolean) => {
       const id = crypto.randomUUID();

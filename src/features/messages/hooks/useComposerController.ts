@@ -8,6 +8,7 @@ import {
   formatClipboardFeedback,
   MAX_CLIPBOARD_IMAGES_DEFAULT,
 } from "@/lib/clipboard-images";
+import { preflightUploadBatch } from "@/lib/metadata-sanitizer";
 import { clampText } from "@/lib/text-length";
 import type { ComposerAttachmentItem } from "../components/ComposerAttachmentTray";
 import { useMessageText } from "../i18n";
@@ -313,6 +314,25 @@ export function useComposerController({
         return;
       }
 
+      const batch = targetIds
+        .map((id) => attachmentsRef.current.find((item) => item.id === id))
+        .filter((item): item is ComposerAttachmentItem => Boolean(item));
+      const preflight = await preflightUploadBatch(batch.map((item) => item.file));
+      if (!preflight.ok) {
+        const unsupported = new Set(preflight.unsupported.map((entry) => entry.file));
+        const message = say(
+          "Metadata can't be removed from one or more files. Remove them or convert them to a supported format.",
+          "No se pueden eliminar los metadatos de uno o más archivos. Quítalos o conviértelos a un formato compatible.",
+        );
+        for (const item of batch) {
+          if (unsupported.has(item.file)) {
+            updateAttachment(item.id, { status: "failed", progress: 0, error: message });
+          }
+        }
+        setError(message);
+        return;
+      }
+
       uploadingAttachmentsRef.current = true;
       setSendingAttachments(true);
       setError("");
@@ -336,7 +356,10 @@ export function useComposerController({
               ownerId,
               controller.signal,
               (progress) => updateAttachment(id, { progress }),
-              { bucket: chat.channelMode ? "channel-media" : "chat-media" },
+              {
+                bucket: chat.channelMode ? "channel-media" : "chat-media",
+                onStage: (stage) => updateAttachment(id, { stage }),
+              },
             );
 
             if (!attachmentsRef.current.some((item) => item.id === id)) {
@@ -395,7 +418,12 @@ export function useComposerController({
           } catch (uploadError) {
             if (uploadError instanceof DOMException && uploadError.name === "AbortError") {
               if (attachmentsRef.current.some((item) => item.id === id)) {
-                updateAttachment(id, { status: "queued", progress: 0, error: undefined });
+                updateAttachment(id, {
+                  status: "queued",
+                  progress: 0,
+                  stage: undefined,
+                  error: undefined,
+                });
               }
             } else {
               const offline = typeof navigator !== "undefined" && navigator.onLine === false;
@@ -411,7 +439,12 @@ export function useComposerController({
                         "Upload failed. Please try again.",
                         "La carga falló. Inténtalo de nuevo.",
                       )));
-              updateAttachment(id, { status: "failed", progress: 0, error: message });
+              updateAttachment(id, {
+                status: "failed",
+                progress: 0,
+                stage: undefined,
+                error: message,
+              });
               setError(message);
               break;
             }

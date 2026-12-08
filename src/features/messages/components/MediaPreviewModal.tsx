@@ -12,6 +12,7 @@ import {
 import { useClipboardImageTarget } from "@/lib/clipboard-paste";
 import { resolveFileType } from "@/lib/file-type";
 import { classifyUploadMediaType } from "@/lib/gif-core";
+import { preflightUploadBatch } from "@/lib/metadata-sanitizer";
 import { useMessageText } from "../i18n";
 import { cleanupUploads, formatGifError, prepareAndUpload } from "../lib/upload";
 import type { SendInput } from "../types";
@@ -45,6 +46,7 @@ export function MediaPreviewModal({
   const pickerRef = useRef<HTMLInputElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const itemsRef = useRef<ModalMediaItem[]>([]);
+  const filesSignatureRef = useRef("");
 
   const [items, setItems] = useState<ModalMediaItem[]>(() => {
     const initial = [file, ...extraFiles].slice(0, MAX_CLIPBOARD_IMAGES_DEFAULT).map((f) => ({
@@ -62,6 +64,30 @@ export function MediaPreviewModal({
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [stage, setStage] = useState<"idle" | "sanitizing" | "uploading">("idle");
+  const [unsupported, setUnsupported] = useState<File[]>([]);
+
+  useEffect(() => {
+    const signature = items
+      .map((item) => `${item.id}:${item.file.name}:${item.file.size}`)
+      .join("|");
+    if (signature === filesSignatureRef.current) return;
+    filesSignatureRef.current = signature;
+    let cancelled = false;
+    void preflightUploadBatch(items.map((item) => item.file)).then((result) => {
+      if (cancelled) return;
+      setUnsupported(result.unsupported.map((entry) => entry.file));
+      const message = say(
+        "Metadata can't be removed from one or more files. Remove them or convert them to a supported format.",
+        "No se pueden eliminar los metadatos de uno o más archivos. Quítalos o conviértelos a un formato compatible.",
+      );
+      if (!result.ok) setError(message);
+      else setError((current) => (current === message ? "" : current));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [items, say]);
 
   const syncItems = useCallback((updater: (prev: ModalMediaItem[]) => ModalMediaItem[]) => {
     const next = updater(itemsRef.current);
@@ -135,8 +161,20 @@ export function MediaPreviewModal({
 
   const send = async () => {
     if (sending || itemsRef.current.length === 0) return;
+    const preflight = await preflightUploadBatch(itemsRef.current.map((item) => item.file));
+    if (!preflight.ok) {
+      setUnsupported(preflight.unsupported.map((entry) => entry.file));
+      setError(
+        say(
+          "Metadata can't be removed from one or more files. Remove them or convert them to a supported format.",
+          "No se pueden eliminar los metadatos de uno o más archivos. Quítalos o conviértelos a un formato compatible.",
+        ),
+      );
+      return;
+    }
     setSending(true);
     setError("");
+    setStage("idle");
     const snapshotIds = itemsRef.current.map((item) => item.id);
     let captionPending = caption.trim();
 
@@ -159,7 +197,10 @@ export function MediaPreviewModal({
             user?.id ?? "",
             controller.signal,
             setProgress,
-            { bucket: channelMode ? "channel-media" : "chat-media" },
+            {
+              bucket: channelMode ? "channel-media" : "chat-media",
+              onStage: setStage,
+            },
           );
           if (controller.signal.aborted) {
             await cleanupUploads([result.upload, ...(result.thumbnail ? [result.thumbnail] : [])]);
@@ -340,10 +381,24 @@ export function MediaPreviewModal({
             rows={2}
           />
         </label>
+        {items.length > 0 && unsupported.length === 0 && (
+          <p className="media-preview-note" role="note">
+            {say(
+              "Metadata is removed before sending.",
+              "Los metadatos se eliminan antes de enviar.",
+            )}
+          </p>
+        )}
         {sending && (
           <div role="status">
-            <progress max={100} value={progress} />
-            <span>{uploading ? `${Math.round(progress)}%` : say("Sending…", "Enviando…")}</span>
+            {stage === "sanitizing" ? (
+              <span>{say("Removing metadata…", "Eliminando metadatos…")}</span>
+            ) : (
+              <>
+                <progress max={100} value={progress} />
+                <span>{uploading ? `${Math.round(progress)}%` : say("Sending…", "Enviando…")}</span>
+              </>
+            )}
           </div>
         )}
         {error && <p role="alert">{error}</p>}
@@ -360,7 +415,7 @@ export function MediaPreviewModal({
           <Button
             type="button"
             className="rounded-xl"
-            disabled={sending}
+            disabled={sending || unsupported.length > 0}
             onClick={() => void send()}
           >
             <ArrowUp size={18} />
