@@ -7,6 +7,12 @@
 -- the suite asserts the effective privileges of the 2c REVOKE directly, so
 -- the G3 privileges probe runs on every CI execution.
 --
+-- Round-7: 20261208000700 revokes the legacy lifecycle UPDATE path (the table
+-- grant and the six lifecycle column grants). The privilege probe asserts the
+-- revoke first; the suite then re-grants those six columns inside this
+-- transaction to simulate the old direct-write client and keep the trigger and
+-- conditional-write race coverage meaningful.
+--
 -- Round-5 correction per Guardian:
 -- - fixture labeling only: the forged-initiator case (c) now really switches
 --   to Bob's claims before inserting the row that names Alice (previously the
@@ -104,10 +110,10 @@ SELECT pg_temp.assert_true(
   'per-initiator active-call index dropped in favour of call_participants');
 
 -- ─── AUD-004: effective privileges (G3 probe on a migrated database) ───────
--- Migration section 2c revokes INSERT from authenticated. PostgreSQL revokes
--- the matching column-level grants along with the table privilege, so both
--- the table and the column checks must be false. The lifecycle UPDATE grants
--- and the RPC execute grants are asserted as the positive counterpart.
+-- Migration 20261208000700 revokes the legacy 1:1 lifecycle UPDATE path: the
+-- table grant and the six lifecycle column grants are gone, so every
+-- transition goes through the participant RPCs. The INSERT revoke from
+-- section 2c is asserted the same way.
 SELECT pg_temp.assert_true(
   NOT has_table_privilege('authenticated','public.calls','INSERT'),
   'authenticated has no table-level INSERT on calls (2c REVOKE)');
@@ -118,17 +124,30 @@ SELECT pg_temp.assert_true(
   NOT has_column_privilege('authenticated','public.calls','livekit_room_name','INSERT'),
   'authenticated has no column-level INSERT on calls.livekit_room_name (2c REVOKE)');
 SELECT pg_temp.assert_true(
-  has_column_privilege('authenticated','public.calls','decline_reason','UPDATE'),
-  'authenticated may update decline_reason (lifecycle grant)');
+  NOT has_table_privilege('authenticated','public.calls','UPDATE'),
+  'authenticated has no table-level UPDATE on calls (RPC-only lifecycle)');
 SELECT pg_temp.assert_true(
-  has_column_privilege('authenticated','public.calls','ended_reason','UPDATE'),
-  'authenticated may update ended_reason (lifecycle grant)');
+  NOT has_column_privilege('authenticated','public.calls','decline_reason','UPDATE'),
+  'authenticated cannot update decline_reason directly (RPC-only lifecycle)');
+SELECT pg_temp.assert_true(
+  NOT has_column_privilege('authenticated','public.calls','ended_reason','UPDATE'),
+  'authenticated cannot update ended_reason directly (RPC-only lifecycle)');
+SELECT pg_temp.assert_true(
+  NOT has_column_privilege('authenticated','public.calls','status','UPDATE'),
+  'authenticated cannot update status directly (RPC-only lifecycle)');
 SELECT pg_temp.assert_true(
   has_function_privilege('authenticated','public.start_call(uuid, public.call_type)','EXECUTE'),
   'authenticated may execute start_call (single supported creation path)');
 SELECT pg_temp.assert_true(
   NOT has_function_privilege('anon','public.start_call(uuid, public.call_type)','EXECUTE'),
   'anon may not execute start_call');
+
+-- The rest of this file simulates the legacy direct-write client to keep the
+-- trigger and conditional-write race coverage. The six lifecycle column grants
+-- exist only inside this transaction and roll back at the end.
+GRANT UPDATE (answered_at, decline_reason, duration_seconds, ended_at, ended_reason, status)
+  ON public.calls TO authenticated;
+
 
 -- ─── AUD-002: MFA boundary on the SECURITY DEFINER start_call ──────────────
 -- AAL1 without any verified enrolled factor is legitimate (0004 policy).
