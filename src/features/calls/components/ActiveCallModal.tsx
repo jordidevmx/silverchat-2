@@ -72,13 +72,15 @@ export function ActiveCallModal() {
   const { toggleMic, toggleCamera, toggleSpeaker, hangup } = useActiveCallControls();
   const elapsed = useCallTimer(answeredAt);
 
-  if (!call || !other) return null;
+  if (!call) return null;
+  // Direct calls always carry a peer; a group late-join may have no `other`.
+  const peer = other ?? { id: call.initiatorId ?? "peer" };
 
   const members = orderedMembers(participants);
   const isGroup = call.scope === "group";
   const title = isGroup
     ? call.title || say("Group call")
-    : other.display_name?.trim() || say("Unavailable contact");
+    : other?.display_name?.trim() || say("Unavailable contact");
   const joined = members.length + 1;
   const tiles: CallTile[] = members.map((member) => ({
     id: member.id,
@@ -113,7 +115,7 @@ export function ActiveCallModal() {
             <CallMediaGrid tiles={tiles} />
           ) : (
             <div className="grid size-full place-items-center">
-              <CallAvatar participant={other} mode="pulse" audioLevel={0} />
+              <CallAvatar participant={peer} mode="pulse" audioLevel={0} />
             </div>
           )
         ) : remoteVideo ? (
@@ -131,7 +133,7 @@ export function ActiveCallModal() {
         ) : (
           <div className="grid size-full place-items-center">
             <CallAvatar
-              participant={other}
+              participant={peer}
               mode="waveform"
               audioLevel={remoteLevel}
               remoteMuted={remoteLevel < 5}

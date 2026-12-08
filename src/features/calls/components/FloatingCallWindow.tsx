@@ -191,11 +191,12 @@ export function FloatingCallWindow() {
     };
   }, [clearCollapseTimer, expanded]);
 
-  if (!call || !other) return null;
+  if (!call) return null;
+  const peer = other ?? { id: call.initiatorId ?? "peer" };
   const name =
     call.scope === "group"
       ? call.title || say("Group call")
-      : other.display_name?.trim() || say("Unavailable contact");
+      : other?.display_name?.trim() || say("Unavailable contact");
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -342,7 +343,7 @@ export function FloatingCallWindow() {
         ) : (
           <div className="call-floating-avatar-fallback">
             <CallAvatar
-              participant={other}
+              participant={peer}
               size={56}
               mode="waveform"
               audioLevel={remoteAudioLevel}

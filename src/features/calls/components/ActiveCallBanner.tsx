@@ -33,12 +33,12 @@ export function ActiveCallBanner() {
     hasLocalVideo: isCameraEnabled,
   });
 
-  if (resolved.surface !== "banner" || !call || !other) return null;
+  if (resolved.surface !== "banner" || !call) return null;
 
   const name =
     call.scope === "group"
       ? call.title || say("Group call")
-      : other.display_name?.trim() || say("Unavailable contact");
+      : other?.display_name?.trim() || say("Unavailable contact");
   const isVideoBanner = resolved.bannerKind === "video";
   const micLabel = isMicEnabled ? say("Mute microphone") : say("Unmute microphone");
 
