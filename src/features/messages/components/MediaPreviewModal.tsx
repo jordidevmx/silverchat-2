@@ -1,5 +1,6 @@
 import { ArrowUp, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { FileIconTile } from "@/components/ui/file-icon-tile";
 import { Modal } from "@/features/auth/components";
@@ -41,6 +42,7 @@ export function MediaPreviewModal({
 }) {
   const { user } = useAuth();
   const { say, language } = useMessageText();
+  const { t } = useI18n();
   const bodyRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
@@ -282,7 +284,7 @@ export function MediaPreviewModal({
                   type="button"
                   className="media-preview-strip-remove"
                   disabled={sending}
-                  aria-label={say(`Remove ${item.file.name}`, `Quitar ${item.file.name}`)}
+                  aria-label={say("Remove {name}", "Quitar {name}", { name: item.file.name })}
                   onClick={() => removeItem(item.id)}
                 >
                   <X size={12} aria-hidden="true" />
@@ -346,7 +348,7 @@ export function MediaPreviewModal({
             <span>{uploading ? `${Math.round(progress)}%` : say("Sending…", "Enviando…")}</span>
           </div>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{t(error)}</p>}
         <div className="modal-actions">
           <Button
             type="button"
@@ -365,7 +367,7 @@ export function MediaPreviewModal({
           >
             <ArrowUp size={18} />
             {items.length > 1
-              ? say(`Send (${items.length})`, `Enviar (${items.length})`)
+              ? say("Send ({count})", "Enviar ({count})", { count: items.length })
               : say("Send", "Enviar")}
           </Button>
         </div>

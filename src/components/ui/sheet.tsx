@@ -2,6 +2,7 @@ import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import * as React from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 
 import { cn } from "@/lib/utils";
 
@@ -64,31 +65,35 @@ const SheetContent = React.forwardRef<
       side = "right",
       className,
       children,
-      closeLabel = "Close",
+      closeLabel,
       showCloseButton = true,
       portalContainer,
       ...props
     },
     ref,
-  ) => (
-    <SheetPortal container={portalContainer}>
-      <SheetOverlay />
-      <SheetPrimitive.Content
-        data-slot="sheet"
-        ref={ref}
-        className={cn(sheetVariants({ side }), className)}
-        {...props}
-      >
-        {showCloseButton && (
-          <SheetPrimitive.Close className="absolute right-2 top-2 grid size-11 place-items-center rounded-md opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
-            <X aria-hidden="true" className="h-4 w-4" />
-            <span className="sr-only">{closeLabel}</span>
-          </SheetPrimitive.Close>
-        )}
-        {children}
-      </SheetPrimitive.Content>
-    </SheetPortal>
-  ),
+  ) => {
+    const { t } = useI18n();
+    const resolvedCloseLabel = closeLabel ?? t("Close");
+    return (
+      <SheetPortal container={portalContainer}>
+        <SheetOverlay />
+        <SheetPrimitive.Content
+          data-slot="sheet"
+          ref={ref}
+          className={cn(sheetVariants({ side }), className)}
+          {...props}
+        >
+          {showCloseButton && (
+            <SheetPrimitive.Close className="absolute right-2 top-2 grid size-11 place-items-center rounded-md opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+              <X aria-hidden="true" className="h-4 w-4" />
+              <span className="sr-only">{resolvedCloseLabel}</span>
+            </SheetPrimitive.Close>
+          )}
+          {children}
+        </SheetPrimitive.Content>
+      </SheetPortal>
+    );
+  },
 );
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 

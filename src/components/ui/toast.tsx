@@ -1,8 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { reactionNotificationStore } from "@/features/chats/utils/reactionNotifications";
-import { detectDeviceLanguage, readStoredLanguage } from "@/lib/language";
 import { type ToastRecord, type ToastTone, useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -174,11 +174,11 @@ function ToastCard({
  */
 export function ToastViewport() {
   const { toasts, dismiss, pause, resume, clear } = useToast();
+  const { t } = useI18n();
   const viewportRef = useRef<HTMLDivElement>(null);
 
-  const language = readStoredLanguage() ?? detectDeviceLanguage();
-  const regionLabel = language === "es" ? "Notificaciones" : "Notifications";
-  const dismissLabel = language === "es" ? "Cerrar" : "Dismiss";
+  const regionLabel = t("Notifications");
+  const dismissLabel = t("Dismiss");
   const hasToasts = toasts.length > 0;
 
   const syncPosition = useCallback(() => {
@@ -263,7 +263,7 @@ export function ToastViewport() {
       {toasts.map((item) => (
         <ToastCard
           key={item.id}
-          toast={item}
+          toast={{ ...item, message: t(item.message) }}
           dismissLabel={dismissLabel}
           onDismiss={dismiss}
           onPause={pause}

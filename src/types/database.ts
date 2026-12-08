@@ -1538,7 +1538,7 @@ export type Database = {
           chat_background: string;
           chat_background_dim: number;
           chat_background_path: string | null;
-          language: Database["public"]["Enums"]["language_preference"];
+          language: string;
           language_explicit: boolean;
           notification_previews_enabled: boolean;
           notification_sound_enabled: boolean;
@@ -1559,7 +1559,7 @@ export type Database = {
           chat_background?: string;
           chat_background_dim?: number;
           chat_background_path?: string | null;
-          language?: Database["public"]["Enums"]["language_preference"];
+          language?: string;
           language_explicit?: boolean;
           notification_previews_enabled?: boolean;
           notification_sound_enabled?: boolean;
@@ -1579,7 +1579,7 @@ export type Database = {
           chat_background?: string;
           chat_background_dim?: number;
           chat_background_path?: string | null;
-          language?: Database["public"]["Enums"]["language_preference"];
+          language?: string;
           language_explicit?: boolean;
           notification_previews_enabled?: boolean;
           notification_sound_enabled?: boolean;
@@ -2194,7 +2194,6 @@ export type Database = {
       chat_request_status: "pending" | "accepted" | "rejected";
       chat_status: "active" | "pending_request" | "rejected";
       chat_type: "direct" | "group" | "self" | "community_chat";
-      language_preference: "en" | "es";
       message_type:
         | "text"
         | "image"
@@ -2331,7 +2330,6 @@ export const Constants = {
       chat_request_status: ["pending", "accepted", "rejected"],
       chat_status: ["active", "pending_request", "rejected"],
       chat_type: ["direct", "group", "self", "community_chat"],
-      language_preference: ["en", "es"],
       message_type: [
         "text",
         "image",

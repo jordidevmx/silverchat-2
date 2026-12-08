@@ -1,5 +1,6 @@
 import { ArrowUp, Mic, Plus, Smile, X } from "lucide-react";
 import { lazy, Suspense, useCallback } from "react";
+import { useI18n } from "@/app/providers/i18n-provider";
 import { ComposerDock } from "@/components/ui/messaging";
 import { MAX_CLIPBOARD_IMAGES_DEFAULT } from "@/lib/clipboard-images";
 import { useClipboardImageTarget } from "@/lib/clipboard-paste";
@@ -67,6 +68,7 @@ export function Composer({
     retryAttachment,
     clearAttachments,
   } = useComposerController({ chat, onSend, replyToId });
+  const { t } = useI18n();
 
   const handleClipboardFeedback = useCallback(
     (message: string) => {
@@ -284,7 +286,7 @@ export function Composer({
       )}
       {error && (
         <p className="composer-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {attach && (

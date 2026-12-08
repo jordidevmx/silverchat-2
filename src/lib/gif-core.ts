@@ -1,4 +1,5 @@
 import { decode } from "modern-gif";
+import type { TranslationParams } from "../i18n/index.ts";
 
 export type GifErrorCode =
   | "empty-file"
@@ -295,7 +296,7 @@ export function isFullFrameSquareCrop(
 
 export function formatGifError(
   error: unknown,
-  say: (en: string, es: string) => string,
+  say: (en: string, es: string, params?: TranslationParams) => string,
 ): string | null {
   if (!(error instanceof GifProcessingError)) return null;
   switch (error.code) {
@@ -303,13 +304,16 @@ export function formatGifError(
       return say("That file is empty.", "Ese archivo está vacío.");
     case "too-large": {
       const limit = error.limitMB ?? 10;
-      return say(`Choose a GIF smaller than ${limit} MB.`, `Elige un GIF menor a ${limit} MB.`);
+      return say("Choose a GIF smaller than {limit} MB.", "Elige un GIF menor a {limit} MB.", {
+        limit,
+      });
     }
     case "compression-failed": {
       const limit = error.limitMB ?? 10;
       return say(
-        `GIF could not be compressed below ${limit} MB. Try a shorter or smaller GIF.`,
-        `No se pudo comprimir el GIF por debajo de ${limit} MB. Prueba con un GIF más corto o pequeño.`,
+        "GIF could not be compressed below {limit} MB. Try a shorter or smaller GIF.",
+        "No se pudo comprimir el GIF por debajo de {limit} MB. Prueba con un GIF más corto o pequeño.",
+        { limit },
       );
     }
     case "too-many-frames":

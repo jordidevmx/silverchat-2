@@ -1,3 +1,4 @@
+import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { ChatSettingsDialog } from "@/components/ui/chat-settings-surfaces";
 import type { ChatDetails, Profile } from "@/features/messages/types";
@@ -30,6 +31,7 @@ export function AddMembersModal({
     other,
     submit,
   } = useAddMembersDialog(chat, context, onClose);
+  const { t } = useI18n();
   const row = (p: Profile) =>
     p.id && (
       <label className="member-choice" key={p.id}>
@@ -127,7 +129,7 @@ export function AddMembersModal({
               </>
             )}
           </div>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <div className="modal-actions">
             <Button type="button" variant="outline" disabled={hook.busy} onClick={dismiss}>
               {say("Cancel", "Cancelar")}
@@ -156,7 +158,7 @@ export function AddMembersModal({
               }
               onClick={submit}
             >
-              {say(`Add ${selected.length} members`, `Añadir ${selected.length} miembros`)}
+              {say("Add {count} members", "Añadir {count} miembros", { count: selected.length })}
             </Button>
           </div>
         </>

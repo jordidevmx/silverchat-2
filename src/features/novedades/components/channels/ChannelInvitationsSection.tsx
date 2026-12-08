@@ -189,7 +189,12 @@ export function ChannelInviteContactsPanel({ channelId }: { channelId: string })
       setError("");
       void cache.invalidateQueries({ queryKey: ["channel-invitations-sent", user?.id, channelId] });
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Could not send invitation"),
+    onError: (err) =>
+      setError(
+        err instanceof Error
+          ? err.message
+          : say("Could not send invitation", "No se pudo enviar la invitación"),
+      ),
   });
 
   const sentByRecipient = new Map(

@@ -56,16 +56,25 @@ export function useStoryCreator(
       if (gifCandidate && next.size > MEDIA_GIF_POLICY.maxInputBytes) {
         throw new Error(say("Choose a GIF smaller than 25 MB.", "Elige un GIF menor a 25 MB."));
       }
-      if (next.size > 50 * 1024 * 1024) throw new Error("Choose a file below 50 MB");
+      if (next.size > 50 * 1024 * 1024)
+        throw new Error(say("Choose a file below 50 MB", "Elige un archivo de menos de 50 MB"));
       if (next.type.startsWith("video/")) {
         const info = await videoThumbnail(next, c.signal);
-        if (info.duration > 15) throw new Error("Video must be at most 15 seconds");
+        if (info.duration > 15)
+          throw new Error(
+            say("Video must be at most 15 seconds", "El vídeo debe durar como máximo 15 segundos"),
+          );
       }
       c.signal.throwIfAborted();
       setFile(next);
       setReady(true);
     } catch (e) {
-      if (!c.signal.aborted) setError(e instanceof Error ? e.message : "Unable to read media");
+      if (!c.signal.aborted)
+        setError(
+          e instanceof Error
+            ? e.message
+            : say("Unable to read media", "No se pudo leer el contenido"),
+        );
     }
   };
   const publish = async () => {
@@ -99,7 +108,12 @@ export function useStoryCreator(
     } catch (e) {
       setError(
         formatGifError(e, say) ??
-          (e instanceof Error ? e.message : "Unable to publish story. Retry when connected."),
+          (e instanceof Error
+            ? e.message
+            : say(
+                "Unable to publish story. Retry when connected.",
+                "No se pudo publicar la historia. Reinténtalo cuando tengas conexión.",
+              )),
       );
     } finally {
       setBusy(false);

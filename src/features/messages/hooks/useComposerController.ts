@@ -232,10 +232,13 @@ export function useComposerController({
       const total = attachmentsRef.current.length;
       setAttachmentAnnouncement(
         accepted.length === 1
-          ? say(`Added 1 image. ${total} total.`, `Se añadió 1 imagen. ${total} en total.`)
+          ? say("Added 1 image. {total} total.", "Se añadió 1 imagen. {total} en total.", {
+              total,
+            })
           : say(
-              `Added ${accepted.length} images. ${total} total.`,
-              `Se añadieron ${accepted.length} imágenes. ${total} en total.`,
+              "Added {added} images. {total} total.",
+              "Se añadieron {added} imágenes. {total} en total.",
+              { added: accepted.length, total },
             ),
       );
     },

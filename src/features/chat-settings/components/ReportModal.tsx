@@ -240,7 +240,7 @@ export function ReportModal({ target, onClose }: { target: ReportTarget; onClose
                       <strong id={blockTitleId}>
                         {isChannel
                           ? say("Block this channel’s creator", "Bloquear al creador de este canal")
-                          : say(`Block ${target.name}`, `Bloquear a ${target.name}`)}
+                          : say("Block {name}", "Bloquear a {name}", { name: target.name })}
                       </strong>
                       <small id={blockHintId}>
                         {say(

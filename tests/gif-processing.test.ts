@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { encode } from "modern-gif";
+import { interpolate } from "../src/i18n/index.ts";
 import {
   AVATAR_GIF_POLICY,
   assertGifGuardrails,
@@ -424,8 +425,10 @@ test("processBackgroundGif fast-paths <=5 MB <=1920px and compresses larger GIFs
 });
 
 test("formatGifError maps GifProcessingError codes to localized messages and ignores non-GIF errors", () => {
-  const en = (e: string, _s: string) => e;
-  const es = (_e: string, s: string) => s;
+  const en = (e: string, _s: string, params?: Record<string, string | number>) =>
+    interpolate(e, params);
+  const es = (_e: string, s: string, params?: Record<string, string | number>) =>
+    interpolate(s, params);
 
   assert.equal(formatGifError(new Error("network"), en), null);
   assert.match(

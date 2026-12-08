@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { TopBanner } from "@/components/ui/top-banner";
+import { localize } from "@/i18n";
 import { useAuth } from "@/lib/auth-provider";
 import { getOrCreateDeviceFingerprint } from "@/lib/devices";
 import {
@@ -154,10 +155,12 @@ export function SecurityBanners() {
 
   if (newDevice) {
     const deviceLabel = t(newDevice.device_name || "Web Browser");
-    const message =
-      language === "es"
-        ? `Nuevo inicio de sesión detectado en ${deviceLabel}.`
-        : `New sign-in detected on ${deviceLabel}.`;
+    const message = localize(
+      language,
+      "New sign-in detected on {device}.",
+      "Nuevo inicio de sesión detectado en {device}.",
+      { device: deviceLabel },
+    );
     return (
       <TopBanner
         tone="warning"

@@ -10,6 +10,8 @@
  * environment where SITE_URL lives. When the production domain changes, edit
  * ORIGIN here and rebuild — nothing else has to change.
  */
+import { SUPPORTED_LANGUAGES } from "../src/lib/language-registry.ts";
+
 export const ORIGIN = "https://silverchat.online";
 
 export const SITE_NAME = "SilverChat";
@@ -134,7 +136,7 @@ export function renderSeoBlock(route: PublicRoute): string {
         price: "0",
         priceCurrency: "USD",
       },
-      inLanguage: ["en", "es"],
+      inLanguage: [...SUPPORTED_LANGUAGES],
     },
     null,
     2,
