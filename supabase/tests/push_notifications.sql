@@ -25,8 +25,11 @@ DECLARE
   v_no_device uuid := gen_random_uuid();
   v_no_preview uuid := gen_random_uuid();
   v_chat uuid := gen_random_uuid();
+  v_direct uuid := gen_random_uuid();
   v_msg public.messages;
   v_call public.calls;
+  v_group_call public.calls;
+  v_direct_call public.calls;
   v_targets_count integer;
   v_eligible_body text;
   v_no_preview_body text;
@@ -182,22 +185,55 @@ BEGIN
     'Recipient with notification_previews_enabled=false must get redacted body; got ' || COALESCE(v_no_preview_body, '<null>')
   );
 
-  -- 4. Verify call targets apply the same exclusions and ignore non-ringing calls.
+  -- 4. Call targets: one per ringing participant. Mute/preferences/device still
+  --    filter; blocks do NOT filter group calls (blocked members share the group).
   INSERT INTO public.calls (chat_id, initiator_id, type, status, livekit_room_name)
   VALUES (v_chat, v_sender, 'voice', 'ringing', 'room-push-test-' || v_chat)
-  RETURNING * INTO v_call;
+  RETURNING * INTO v_group_call;
+
+  INSERT INTO public.call_participants (call_id, user_id, state)
+  SELECT v_group_call.id, cm.user_id, 'ringing'
+  FROM public.chat_members cm
+  WHERE cm.chat_id = v_chat AND cm.user_id <> v_sender;
 
   SELECT count(*) INTO v_call_targets
-  FROM private.resolve_call_push_targets(v_call);
+  FROM private.resolve_call_push_targets(v_group_call);
 
   PERFORM pg_temp.assert_true(
-    v_call_targets = 2,
-    'Exactly 2 call recipients should match; got ' || v_call_targets
+    v_call_targets = 3,
+    'Group call targets: eligible + no_preview + blocked (blocks do not filter groups); got ' || v_call_targets
   );
 
-  v_call.status := 'ended';
+  PERFORM pg_temp.assert_true(
+    NOT EXISTS (
+      SELECT 1 FROM private.resolve_call_push_targets(v_group_call)
+      WHERE user_id IN (v_muted, v_disabled, v_no_device)
+    ),
+    'Muted, disabled and device-less members must not receive the group call push'
+  );
+
+  -- Direct calls keep the block filter.
+  INSERT INTO public.chats (id, type, status, direct_pair_key)
+  VALUES (v_direct, 'direct', 'active', v_sender::text || '::' || v_blocked::text);
+  INSERT INTO public.chat_members (chat_id, user_id) VALUES
+    (v_direct, v_sender), (v_direct, v_blocked);
+  INSERT INTO public.calls (chat_id, initiator_id, type, status, livekit_room_name)
+  VALUES (v_direct, v_sender, 'voice', 'ringing', 'room-push-direct-' || v_direct)
+  RETURNING * INTO v_direct_call;
+  INSERT INTO public.call_participants (call_id, user_id, state)
+  VALUES (v_direct_call.id, v_blocked, 'ringing');
+
   SELECT count(*) INTO v_call_targets
-  FROM private.resolve_call_push_targets(v_call);
+  FROM private.resolve_call_push_targets(v_direct_call);
+
+  PERFORM pg_temp.assert_true(
+    v_call_targets = 0,
+    'A blocked member must not receive a direct call push; got ' || v_call_targets
+  );
+
+  v_group_call.status := 'ended';
+  SELECT count(*) INTO v_call_targets
+  FROM private.resolve_call_push_targets(v_group_call);
 
   PERFORM pg_temp.assert_true(
     v_call_targets = 0,

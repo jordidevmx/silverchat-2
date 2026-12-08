@@ -475,4 +475,109 @@ SELECT pg_temp.assert_true(
 RESET ROLE;
 SELECT set_config('request.jwt.claims','', true);
 
+-- ─── ring verdict, push fan-out, event payload ────────────────────────────
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+INSERT INTO public.devices(user_id, device_fingerprint, device_name, device_type, push_subscription)
+VALUES
+ ('9a222222-2222-4222-8222-222222222222', gen_random_uuid()::text, 'Bob PC', 'web',
+  '{"endpoint":"https://push.test/bob"}'::jsonb),
+ ('9a333333-3333-4333-8333-333333333333', gen_random_uuid()::text, 'Carol PC', 'web',
+  '{"endpoint":"https://push.test/carol"}'::jsonb);
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+INSERT INTO gc_calls VALUES ('ringpush', public.start_call(
+  '9ac11111-1111-4111-8111-111111111111', 'voice', NULL));
+
+SELECT pg_temp.as_user('9a222222-2222-4222-8222-222222222222');
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM public.answerable_incoming_calls(
+     (SELECT call_id FROM gc_calls WHERE kind='ringpush'))) = 1,
+  'a ringing participant sees the call verdict');
+SELECT pg_temp.assert_true(
+  (SELECT chat_type = 'group' AND chat_name = 'GC Group'
+   FROM public.answerable_incoming_calls(
+     (SELECT call_id FROM gc_calls WHERE kind='ringpush'))) = true,
+  'the verdict carries the chat type and name');
+SELECT pg_temp.assert_true(
+  (SELECT expires_in_ms > 0 FROM public.answerable_incoming_calls(
+     (SELECT call_id FROM gc_calls WHERE kind='ringpush'))),
+  'the ring window is measured on the server clock');
+
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM public.answerable_incoming_calls(
+     (SELECT call_id FROM gc_calls WHERE kind='ringpush'))) = 0,
+  'the initiator never sees their own call');
+
+SELECT pg_temp.as_user('9a222222-2222-4222-8222-222222222222');
+SELECT public.join_call((SELECT call_id FROM gc_calls WHERE kind='ringpush'));
+SELECT pg_temp.as_user('9a333333-3333-4333-8333-333333333333');
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM public.answerable_incoming_calls(
+     (SELECT call_id FROM gc_calls WHERE kind='ringpush'))) = 0,
+  'a member whose ring stopped has no verdict');
+
+-- Push fan-out: one target per ringing participant.
+RESET ROLE;
+SELECT pg_temp.reset_calls();
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+INSERT INTO gc_calls VALUES ('push', public.start_call(
+  '9ac11111-1111-4111-8111-111111111111', 'voice', NULL));
+RESET ROLE;
+
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM private.resolve_call_push_targets(
+     (SELECT c FROM public.calls c WHERE c.id = (SELECT call_id FROM gc_calls WHERE kind='push')))) = 2,
+  'a group call pushes to both ringing participants');
+
+INSERT INTO public.user_blocks(blocker_id, blocked_id) VALUES
+  ('9a222222-2222-4222-8222-222222222222','9a111111-1111-4111-8111-111111111111');
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM private.resolve_call_push_targets(
+     (SELECT c FROM public.calls c WHERE c.id = (SELECT call_id FROM gc_calls WHERE kind='push')))) = 2,
+  'blocks do not silence a group call push');
+
+UPDATE public.user_settings SET notifications_enabled = false
+WHERE user_id = '9a333333-3333-4333-8333-333333333333';
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM private.resolve_call_push_targets(
+     (SELECT c FROM public.calls c WHERE c.id = (SELECT call_id FROM gc_calls WHERE kind='push')))) = 1,
+  'notification preferences still filter the group call push');
+
+-- Event payload: chatType and the ever-joined count.
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('9a222222-2222-4222-8222-222222222222');
+SELECT public.join_call((SELECT call_id FROM gc_calls WHERE kind='push'));
+SELECT public.leave_call((SELECT call_id FROM gc_calls WHERE kind='push'), 'hangup');
+SELECT pg_temp.as_user('9a111111-1111-4111-8111-111111111111');
+SELECT public.leave_call((SELECT call_id FROM gc_calls WHERE kind='push'), 'hangup');
+RESET ROLE;
+
+SELECT pg_temp.assert_true(
+  (SELECT substring(m.content from 9)::jsonb->>'chatType'
+   FROM public.messages m
+   WHERE m.chat_id = '9ac11111-1111-4111-8111-111111111111'
+     AND m.type = 'system'
+     AND public.extract_call_event_id(m.content) = (SELECT call_id::text FROM gc_calls WHERE kind='push')) = 'group',
+  'the terminal event carries chatType');
+SELECT pg_temp.assert_true(
+  (SELECT (substring(m.content from 9)::jsonb->>'joinedCount')::integer
+   FROM public.messages m
+   WHERE m.chat_id = '9ac11111-1111-4111-8111-111111111111'
+     AND m.type = 'system'
+     AND public.extract_call_event_id(m.content) = (SELECT call_id::text FROM gc_calls WHERE kind='push')) = 2,
+  'the terminal event counts everyone who ever joined');
+SELECT pg_temp.assert_true(
+  (SELECT count(*) FROM public.messages m
+   WHERE m.chat_id = '9ac11111-1111-4111-8111-111111111111'
+     AND m.type = 'system'
+     AND public.extract_call_event_id(m.content) = (SELECT call_id::text FROM gc_calls WHERE kind='push')) = 1,
+  'exactly one event is written per terminal call');
+
+RESET ROLE;
+SELECT set_config('request.jwt.claims','', true);
+
 ROLLBACK;
