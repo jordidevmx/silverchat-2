@@ -82,6 +82,7 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
   const pickerRef = useRef<HTMLInputElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const itemsRef = useRef<ReviewItem[]>([]);
+  const mountedRef = useRef(false);
   const filesSignatureRef = useRef("");
 
   const preview = props.mode === "preview";
@@ -111,13 +112,19 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
     return next;
   }, []);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
       controllerRef.current?.abort();
-      for (const item of itemsRef.current) revokeItem(item);
-    },
-    [],
-  );
+      // Defer revocation so a StrictMode remount can reclaim the URLs created by
+      // the state initializer before the simulated unmount cleans them up.
+      setTimeout(() => {
+        if (mountedRef.current) return;
+        for (const item of itemsRef.current) revokeItem(item);
+      }, 0);
+    };
+  }, []);
 
   useEffect(() => {
     if (preview) {
