@@ -1,3 +1,4 @@
+@import "./layers.css";
 /* Inline growth CTA card and channel invite modal. */
 @layer components {
   .chat-growth-card {

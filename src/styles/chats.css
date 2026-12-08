@@ -1,3 +1,4 @@
+@import "./layers.css";
 /* Chat-list and picker surfaces (Module 6A). Scoped classes compose shared UI primitives. */
 @layer components {
   .chats-page {

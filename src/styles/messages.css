@@ -1,3 +1,4 @@
+@import "./layers.css";
 /* Shared timeline, composer, actions and audio presentation. */
 @layer components {
   @media (max-width: 767px) {
@@ -2370,7 +2371,11 @@
   inset: 0;
   background-image:
     linear-gradient(color-mix(in oklab, var(--foreground) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--foreground) 4%, transparent) 1px, transparent 1px);
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--foreground) 4%, transparent) 1px,
+      transparent 1px
+    );
   background-size: 22px 22px;
   mask-image: radial-gradient(70% 70% at 50% 50%, #000 40%, transparent 100%);
   pointer-events: none;

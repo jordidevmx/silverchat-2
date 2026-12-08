@@ -1,3 +1,4 @@
+@import "./layers.css";
 /* Community-only presentation. Messaging and group settings keep their shared implementations. */
 @layer components {
   .communities-page {
