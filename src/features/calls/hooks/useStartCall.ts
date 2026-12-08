@@ -14,8 +14,11 @@ import type { CallParticipant, CallType } from "../types";
 /** Typed start failure so the UI can pick the right toast. Parameter
  * properties are avoided (erasableSyntaxOnly tsconfig). */
 export class CallStartError extends Error {
-  kind: "permission" | "busy" | "error" | "selection-required";
-  constructor(kind: "permission" | "busy" | "error" | "selection-required", cause?: unknown) {
+  kind: "permission" | "busy" | "error" | "selection-required" | "unavailable";
+  constructor(
+    kind: "permission" | "busy" | "error" | "selection-required" | "unavailable",
+    cause?: unknown,
+  ) {
     super(kind);
     this.kind = kind;
     this.cause = cause;
@@ -127,7 +130,12 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     p_user_ids: input.memberIds ?? null,
   });
   if (error) {
-    throw new CallStartError(isBusyError(error.message) ? "busy" : "error", error);
+    const kind = /available to call/i.test(error.message)
+      ? "unavailable"
+      : isBusyError(error.message)
+        ? "busy"
+        : "error";
+    throw new CallStartError(kind, error);
   }
 
   const { data: call, error: callError } = await supabase

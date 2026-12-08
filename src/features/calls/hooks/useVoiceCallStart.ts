@@ -21,6 +21,10 @@ export function useVoiceCallStart() {
               notifyCall(say("Choose who to call from the chat header."));
               return;
             }
+            if (error instanceof CallStartError && error.kind === "unavailable") {
+              notifyCall(say("No one in this group is available to call."));
+              return;
+            }
             if (error instanceof CallStartError && error.kind === "permission") {
               notifyCall(
                 say("Camera/microphone access is required. Enable it in your browser settings."),
