@@ -13,6 +13,7 @@ import {
   readStoredLanguage,
   storeLanguage,
 } from "@/lib/language";
+import { applyManifestLanguage } from "@/lib/manifest";
 
 const spanish: Record<string, string> = {
   Settings: "Ajustes",
@@ -379,6 +380,7 @@ export function I18nProvider({ children }: PropsWithChildren) {
   const applyLanguage = useCallback((value: Language) => setLanguageState(value), []);
   useEffect(() => {
     document.documentElement.lang = language;
+    applyManifestLanguage(language);
   }, [language]);
   // Reset to the device language on sign-out so a second account never inherits
   // the previous account's stored preference. No extra marker is needed.
