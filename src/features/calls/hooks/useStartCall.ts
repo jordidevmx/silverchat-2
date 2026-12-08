@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-provider";
 import { supabase } from "@/lib/supabase";
+import { fetchActiveCallInChat, joinActiveGroupCall } from "../lib/activeGroupCall";
 import { requestCallPermissions } from "../lib/callActions";
 import { canStartCallInPhase } from "../lib/callPresentation";
 import { GROUP_RING_ALL_LIMIT } from "../lib/groupCall";
@@ -77,12 +78,44 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     .select("type, name, avatar_url, direct_pair_key")
     .eq("id", input.chatId)
     .single();
-  if (chatRow?.type === "group" && !input.memberIds?.length) {
-    const { count } = await supabase
-      .from("chat_members")
-      .select("user_id", { count: "exact", head: true })
-      .eq("chat_id", input.chatId);
-    if ((count ?? 0) > GROUP_RING_ALL_LIMIT) throw new CallStartError("selection-required");
+
+  if (chatRow?.type === "group") {
+    // A group can only have one active call. Pressing the call button while it
+    // runs means "join", not "start another": the old flow created a doomed
+    // second call instead of letting a member who left come back.
+    const active = await fetchActiveCallInChat(input.chatId);
+    if (active) {
+      const granted = await requestCallPermissions(false);
+      if (granted !== "ok") throw new CallStartError(granted);
+      const joined = await joinActiveGroupCall(active.id);
+      if (!joined.ok) throw new CallStartError(joined.full ? "busy" : "error");
+      useCallStore.setState({
+        phase: "answered",
+        selfId: userId,
+        answeredAt: new Date().toISOString(),
+        isCameraEnabled: false,
+        isMicEnabled: true,
+        call: {
+          id: active.id,
+          chatId: input.chatId,
+          type: active.type,
+          scope: "group",
+          title: chatRow.name ?? "",
+          avatarUrl: chatRow.avatar_url ?? null,
+          roomName: "",
+          initiatorId: null,
+        },
+      });
+      return;
+    }
+
+    if (!input.memberIds?.length) {
+      const { count } = await supabase
+        .from("chat_members")
+        .select("user_id", { count: "exact", head: true })
+        .eq("chat_id", input.chatId);
+      if ((count ?? 0) > GROUP_RING_ALL_LIMIT) throw new CallStartError("selection-required");
+    }
   }
 
   const granted = await requestCallPermissions(input.type === "video");

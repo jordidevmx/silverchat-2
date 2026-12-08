@@ -3,8 +3,10 @@ import { supabase } from "@/lib/supabase";
 import { invokeHeartbeatCall } from "../lib/callRpc";
 import { useCallStore } from "../stores/callStore";
 
-/** Keeps this client's joined row fresh so the 45 s ghost sweep does not drop
- * it when the tab is alive but idle. Stops on leave. */
+/** Keeps this client's joined row fresh so the ghost sweep does not drop it
+ * while the tab is alive. Background tabs throttle timers (Chrome clamps them
+ * after a while), so the server window is 120 s and a returning tab sends one
+ * immediately. Stops on leave. */
 export function useCallHeartbeat() {
   const phase = useCallStore((state) => state.phase);
   const callId = useCallStore((state) => state.call?.id ?? null);
@@ -12,10 +14,21 @@ export function useCallHeartbeat() {
   useEffect(() => {
     if (phase !== "answered" || !callId) return;
     const send = () => {
-      void invokeHeartbeatCall(supabase, callId);
+      // `.then` is required: supabase-js rpc() is lazy and a bare `void`
+      // never attaches the terminal, so the request would never be sent.
+      void invokeHeartbeatCall(supabase, callId).then(({ error }) => {
+        if (error) console.warn("[calls] heartbeat failed", error.message);
+      });
     };
     send();
     const timer = setInterval(send, 15_000);
-    return () => clearInterval(timer);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") send();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [phase, callId]);
 }

@@ -1,5 +1,6 @@
 import { MicOff } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { useAvatarGradient } from "@/features/settings/hooks/useAvatar";
 import { getInitials } from "@/lib/avatar";
 import type { CallParticipant } from "../stores/callStore";
 
@@ -27,6 +28,8 @@ export function CallAvatar({
   remoteMuted?: boolean;
 }) {
   const level = Math.max(0, Math.min(100, audioLevel)) / 100;
+  // Same deterministic per-user gradient as every other avatar in the app.
+  const gradient = useAvatarGradient(participant.id).data;
   return (
     <div className="relative" style={{ width: size, height: size }}>
       {mode === "pulse" && (
@@ -51,7 +54,7 @@ export function CallAvatar({
       <Avatar
         src={participant.avatar_url ?? undefined}
         initials={initialsOf(participant)}
-        gradient="linear-gradient(135deg, var(--neon), var(--neon-end))"
+        gradient={gradient}
         size="xl"
         className="border-white/20 text-white"
         style={{ fontSize: size * 0.3, width: size, height: size }}

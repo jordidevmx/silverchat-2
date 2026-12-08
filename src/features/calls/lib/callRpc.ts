@@ -21,9 +21,12 @@ export function invokeCallRpc<T = null>(
   client: SupabaseClient,
   fn: string,
   args: Record<string, unknown> = {},
-): PromiseLike<CallRpcResult<T>> {
+): Promise<CallRpcResult<T>> {
   const rpc = client.rpc as unknown as RpcEntry;
-  return rpc.call(client, fn, args) as PromiseLike<CallRpcResult<T>>;
+  // supabase-js returns a lazy thenable: the request only starts when `.then`
+  // is attached. Wrapping it keeps every `void invokeX()` call actually
+  // executing (the heartbeat used to be dropped by this).
+  return Promise.resolve(rpc.call(client, fn, args)) as Promise<CallRpcResult<T>>;
 }
 
 export interface StartCallArgs {

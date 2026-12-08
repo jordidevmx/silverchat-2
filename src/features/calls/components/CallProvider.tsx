@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth-provider";
 import { useCallLifecycle } from "../hooks/useActiveCall";
 import { useCallHeartbeat } from "../hooks/useCallHeartbeat";
+import { useCallParticipantProfiles } from "../hooks/useCallParticipantProfiles";
 import { useCallSounds } from "../hooks/useCallSounds";
 import { useIncomingCall } from "../hooks/useIncomingCall";
 import { useLiveKitRoom } from "../hooks/useLiveKitRoom";
@@ -42,8 +43,12 @@ function ActiveCallSession() {
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
   const hasRemoteVideo = useCallStore((state) => Boolean(primaryRemoteVideo(state)));
 
-  useLiveKitRoom(call?.id ?? "", call?.type ?? "voice");
+  // Group calls always publish voice on entry: a late joiner must not turn
+  // their camera on because somebody else promoted the call to video.
+  const roomMode = call?.scope === "group" ? "voice" : (call?.type ?? "voice");
+  useLiveKitRoom(call?.id ?? "", roomMode);
   useCallHeartbeat();
+  useCallParticipantProfiles();
 
   useEffect(() => {
     if (

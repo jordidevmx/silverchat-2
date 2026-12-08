@@ -626,9 +626,9 @@ VALUES ('9ae66666-6666-4666-8666-666666666666',
         now() - interval '2 minutes', now() - interval '2 minutes');
 INSERT INTO public.call_participants(call_id,user_id,state,joined_at,last_seen_at) VALUES
  ('9ae66666-6666-4666-8666-666666666666','9a111111-1111-4111-8111-111111111111','joined',
-  now() - interval '2 minutes', now()),
+  now() - interval '2 minutes', now() - interval '90 seconds'),
  ('9ae66666-6666-4666-8666-666666666666','9a222222-2222-4222-8222-222222222222','joined',
-  now() - interval '2 minutes', now() - interval '60 seconds');
+  now() - interval '2 minutes', now() - interval '130 seconds');
 
 SELECT public.cleanup_ghost_call_participants();
 
@@ -636,12 +636,17 @@ SELECT pg_temp.assert_true(
   (SELECT state FROM public.call_participants
    WHERE call_id='9ae66666-6666-4666-8666-666666666666'
      AND user_id='9a222222-2222-4222-8222-222222222222') = 'left',
-  'a participant without a heartbeat for 45 s is marked left');
+  'a participant without a heartbeat for 120 s is marked left');
+SELECT pg_temp.assert_true(
+  (SELECT state FROM public.call_participants
+   WHERE call_id='9ae66666-6666-4666-8666-666666666666'
+     AND user_id='9a111111-1111-4111-8111-111111111111') = 'joined',
+  'a throttled background tab (90 s since the last heartbeat) survives the sweep');
 SELECT pg_temp.assert_true(
   (SELECT status FROM public.calls WHERE id='9ae66666-6666-4666-8666-666666666666') = 'answered',
   'the call survives while another participant is still joined');
 
-UPDATE public.call_participants SET last_seen_at = now() - interval '60 seconds'
+UPDATE public.call_participants SET last_seen_at = now() - interval '130 seconds'
 WHERE call_id='9ae66666-6666-4666-8666-666666666666'
   AND user_id='9a111111-1111-4111-8111-111111111111';
 
