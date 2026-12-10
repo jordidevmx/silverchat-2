@@ -453,6 +453,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
     Required human verification is complete.
     No unresolved blocking conditions remain.
     An accurate delivery report has been provided.
+    When the work changes user-visible presentation, the UI Definition of Done in pif-instructions.md is satisfied and recorded as evidence.
     If an obligatory condition is unmet, use a more precise status such as IMPLEMENTED, AWAITING VERIFICATION, or BLOCKED.
     11.3 Definition of Success — DoS
     The project succeeds when there is sufficient evidence that it:
@@ -509,6 +510,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
     Security checks.
     Performance checks.
     Accessibility checks.
+    UI Definition of Done checks when presentation changes are in scope (reuse, theme and accent combinations, motion tokens with reduced-motion fallback, responsive widths, translation coverage, and modern-web-guidance evidence).
     Traceability review.
     For each check, record actual results and available evidence.
     Do not claim a check passed unless it actually ran and satisfied its acceptance criteria.
@@ -646,8 +648,10 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
     If the approved workflow prohibits incomplete or WIP commits, respect that restriction.
     15.1 Push & pull requests
     Push and PR creation require their own authorization.
+    Before pushing, fetch origin and integrate origin/main: rebase while the branch is unpublished; once it has been pushed, merge origin/main into it instead, because rebasing published history would require a force-push. Resolve conflicts and rerun the affected checks.
     When authorized:
     Push the intended branch.
+    Confirm the branch is current with origin/main and that conflict resolutions preserved both intents rather than discarding another branch's work.
     Open a PR against the correct base branch.
     Include relevant requirements and decisions.
     Summarize changes.

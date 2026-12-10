@@ -20,7 +20,7 @@ This guide summarizes how the Project Intelligence Framework (PIF) operates day-
    - Engineer sends the **`[HANDOFF → PIF GUARDIAN | G1 PLAN]`** copy-paste block so you can point Guardian straight to the worktree and plan.
    - Guardian audits `G1` and returns a standardized handoff block. Product Owner approves the plan before coding starts.
 4. **Engineer implements and verifies (`G2` / `G3`):**
-   - Working in its isolated worktree under `pif-engineer.agent.md` and `pif-instructions.md`, Engineer implements the approved plan, enforces the anti-coupling rules (`pif-instructions.md` §Provider Independence & Anti-Coupling, `docs/provider-agnostic-architecture.md`), runs required technical checks (`typecheck`, unit tests, build, scoped Biome LF-clean, browser/SQL checks), updates `.pif/inbox/TASK-###-<slug>-delivery.md` with actual evidence, and creates a coherent local commit (combining plan + code + tests + delivery).
+   - Working in its isolated worktree under `pif-engineer.agent.md` and `pif-instructions.md`, Engineer implements the approved plan, enforces the anti-coupling rules (`pif-instructions.md` §Provider Independence & Anti-Coupling, `docs/provider-agnostic-architecture.md`), enforces the UI Definition of Done and the mandatory `modern-web-guidance` pass when presentation changes are in scope (`pif-instructions.md` §UI Changes: Definition of Done), runs required technical checks (`typecheck`, unit tests, build, scoped Biome LF-clean, browser/SQL checks), updates `.pif/inbox/TASK-###-<slug>-delivery.md` with actual evidence, and creates a coherent local commit (combining plan + code + tests + delivery).
    - Any decision discussed with you outside Guardian's session is tagged `REPORTED / PENDING GUARDIAN RECORD` by Engineer (never `USER_APPROVED`).
    - Engineer sends the **`[HANDOFF → PIF GUARDIAN | G2/G3 IMPLEMENTATION]`** copy-paste block with exact branch, commit SHA, worktree, and delivery path.
 5. **Guardian performs an independent audit (`AUD-###`):**
@@ -34,6 +34,7 @@ This guide summarizes how the Project Intelligence Framework (PIF) operates day-
 8. **Delivery & merge (`G5`):**
    - Remote `git push` and PR creation (each authorized separately by the Product Owner) belong strictly to **PIF Engineer** (never PIF Guardian).
    - Code (`feat/...`) and governance (`governance/...`) normally integrate as separate, non-overlapping PRs so `.pif/` updates never trigger unnecessary code CI reruns and ownership stays clean.
+   - If another agent merged to `main` first, Engineer integrates `origin/main` (rebase while the branch is unpublished; merge after it has been pushed), resolves conflicts preserving both intents, and reruns affected checks before requesting merge; Guardian verifies the resolution did not drop other branches' work.
    - Before completing the merge, both roles remind you to verify canonical `.pif/` reconciliation and clean up merged local worktrees/branches. Only the Product Owner executes `merge`.
 
 ---
@@ -98,6 +99,9 @@ Engineer and Guardian never need to check out the same branch at the same time:
 | PIF Guardian | `.worktrees/governance-task-###` | `governance/<slug>` (`.pif/` briefs, audits, ADRs, canonical state) |
 
 Because every linked worktree shares the same Git object store, Guardian can inspect Engineer's local branch and commits immediately without pushing first. Only what reaches `main` via your PR merges becomes the integrated project baseline.
+
+### What happens when another agent merges to `main` while a task is open?
+Nothing reaches `main` without your merge, but the open branch may become stale. Before pushing or opening a PR, Engineer integrates the updated `origin/main` (rebase while the branch is unpublished; merge after it has been pushed), resolves conflicts by preserving both intents, and reruns the affected checks. Guardian audits that resolution and the refreshed evidence at `G5`. Neither agent force-pushes, discards another branch's work, or merges.
 
 ### Why aren't docs-only intermediate commits allowed?
 Creating commits solely for plan drafts or minor wording updates pollutes Git history with churn. Commits should represent meaningful project milestones: code/test changes, approved package changes, migrations, or a completed dedicated governance deliverable.
