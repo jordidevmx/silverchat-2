@@ -26,14 +26,16 @@
   status = 200
   force = true
 # The retired sitemap URLs must not fall through to the SPA shell as 200 HTML.
+# Serving the existing shell with a 404 status keeps the response non-indexable
+# without adding a separate static page.
 [[redirects]]
   from = "/sitemap.xml"
-  to = "/404.html"
+  to = "/index.html"
   status = 404
   force = true
 [[redirects]]
   from = "/sitemap_index.xml"
-  to = "/404.html"
+  to = "/index.html"
   status = 404
   force = true
 [[redirects]]

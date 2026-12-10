@@ -5,7 +5,6 @@ import test from "node:test";
 
 const root = resolve(import.meta.dirname, "..");
 const netlify = readFileSync(resolve(root, "netlify.toml"), "utf8");
-const notFound = readFileSync(resolve(root, "public/404.html"), "utf8");
 
 test("the retired sitemap URLs return 404 before the SPA fallback", () => {
   const fallback = netlify.indexOf('from = "/*"');
@@ -15,7 +14,7 @@ test("the retired sitemap URLs return 404 before the SPA fallback", () => {
     assert.ok(start > -1, `missing redirect for ${path}`);
     assert.ok(start < fallback, `${path} must be matched before the SPA fallback`);
     const rule = netlify.slice(start, start + 160);
-    assert.ok(rule.includes('to = "/404.html"'), `${path} must serve the 404 page`);
+    assert.ok(rule.includes('to = "/index.html"'), `${path} must serve the app shell`);
     assert.match(rule, /status = 404/);
     assert.match(rule, /force = true/);
   }
@@ -29,11 +28,4 @@ test("the global Netlify header keeps every response non-indexable", () => {
   const values = block[1];
   assert.ok(values, "missing the global header values");
   assert.match(values, /X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet, noimageindex"/);
-});
-
-test("the 404 page is non-indexable", () => {
-  assert.match(
-    notFound,
-    /<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" \/>/,
-  );
 });
