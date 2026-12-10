@@ -4140,9 +4140,9 @@
     "semantic_hash": ""
   },
   ".pif/WORKFLOW.md": {
-    "mtime": 1796230227.039031,
-    "seen": 1796330807.8508008,
-    "ast_hash": "14c4c667f824b4ff04276f0c119558d5",
+    "mtime": 1796941267.3045518,
+    "seen": 1796941284.0212984,
+    "ast_hash": "a0bee42992dba4b35476fd64c3ee7ce7",
     "semantic_hash": ""
   },
   ".pif/decisions/ADR-001-pwa-offline-adaptation.md": {
@@ -4578,9 +4578,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796230227.0400312,
-    "seen": 1796330807.8508494,
-    "ast_hash": "aac3caa8b78fd08b07631de34065e171",
+    "mtime": 1796941267.3055527,
+    "seen": 1796941284.0213633,
+    "ast_hash": "815a1960be74f906cc79716bbb99fdf4",
     "semantic_hash": ""
   },
   "README.md": {
@@ -4590,9 +4590,9 @@
     "semantic_hash": ""
   },
   "SHARED_MEMORY_PROTOCOL.md": {
-    "mtime": 1795833989.0233495,
-    "seen": 1796330807.8508506,
-    "ast_hash": "9117b88b67b6a305d022163f10228c50",
+    "mtime": 1796941267.3055527,
+    "seen": 1796941284.0213647,
+    "ast_hash": "a831db1dfbfc172b78929c14cb7db547",
     "semantic_hash": ""
   },
   "docs/09-verification.md": {
@@ -5631,6 +5631,12 @@
     "mtime": 1796749172.489491,
     "seen": 1796757364.7679806,
     "ast_hash": "69800015c6a2ab328d206f2b35874792",
+    "semantic_hash": ""
+  },
+  "tests/deindex-contract.test.ts": {
+    "mtime": 1796941267.3065526,
+    "seen": 1796941284.0212417,
+    "ast_hash": "a6b50da9ee29857921cc8f8e30f88d02",
     "semantic_hash": ""
   }
 }
