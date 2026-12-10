@@ -21,6 +21,16 @@ test("the retired sitemap URLs return 404 before the SPA fallback", () => {
   }
 });
 
+test("the global Netlify header keeps every response non-indexable", () => {
+  const block = netlify.match(
+    /\[\[headers\]\]\s+for = "\/\*"\s+\[headers\.values\]([\s\S]*?)(?=\n\[\[headers\]\]|\s*$)/,
+  );
+  assert.ok(block, "missing the global /* headers block");
+  const values = block[1];
+  assert.ok(values, "missing the global header values");
+  assert.match(values, /X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet, noimageindex"/);
+});
+
 test("the 404 page is non-indexable", () => {
   assert.match(
     notFound,
