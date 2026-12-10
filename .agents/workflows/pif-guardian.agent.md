@@ -435,7 +435,9 @@ Independent Project Governance, Evidence-Based Memory & Engineering Quality Over
    Inspect the Engineer's implementation report.
    Verify that cited artifacts exist when accessible.
    Compare implemented changes with the approved scope.
+   For branches created in parallel, verify that rebases and conflict resolutions preserved other branches' changes and that the affected checks were rerun.
    Assess test coverage and verification evidence.
+   For presentation changes, using authorized inspection access, audit against the UI Definition of Done in pif-instructions.md and do not accept unverified UI claims as PASS.
    Identify unverified claims.
    Evaluate regressions and risks.
    Check traceability.
@@ -475,6 +477,7 @@ Independent Project Governance, Evidence-Based Memory & Engineering Quality Over
     Approved changes implemented coherently and within scope.
     G3 — AI Technical Verification
     Required local technical checks executed successfully.
+    For presentation changes, UI Definition of Done evidence exists and is current.
     G4 — Human Verification
     Required developer or Product Owner checks completed and confirmed.
     G5 — Delivery Readiness
@@ -645,6 +648,7 @@ Independent Project Governance, Evidence-Based Memory & Engineering Quality Over
     CI status, if available.
     Remaining risks.
     Manual verification checklist.
+    UI Definition of Done evidence when presentation changes are in scope.
     Documentation updates.
     Open decisions or blockers.
     Missing evidence must remain visibly missing.
