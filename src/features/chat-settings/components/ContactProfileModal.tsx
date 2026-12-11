@@ -154,7 +154,7 @@ export function ContactProfileModal({ userId, chat }: { userId: string; chat: Ch
                       }
                       onClick={() => {
                         if (callChatId && callEligibility.eligible)
-                          startCall(callChatId, { onSuccess: dismiss });
+                          startCall(callChatId, { onSuccess: dismiss, onDismiss: dismiss });
                       }}
                     >
                       <Phone size={16} aria-hidden="true" />

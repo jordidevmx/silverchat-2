@@ -1,0 +1,61 @@
+// Predial recovery: the failed start/join is resumed once the user fixes the
+// device, so the selected chat and members are never lost.
+import { useId } from "react";
+import { Modal } from "@/components/ui/modal";
+import { useAuth } from "@/lib/auth-provider";
+import { useVoiceCallStart } from "../hooks/useVoiceCallStart";
+import { useCallText } from "../i18n";
+import { enterJoinedGroupCall, joinActiveGroupCall } from "../lib/activeGroupCall";
+import { closeMediaHelp, notifyCall, setPendingCall, useCallStore } from "../stores/callStore";
+import { CallMediaGuide } from "./CallMediaGuide";
+
+export function PendingCallResume() {
+  const say = useCallText();
+  const { user } = useAuth();
+  const pending = useCallStore((state) => state.pendingCall);
+  const help = useCallStore((state) => state.media.help);
+  const phase = useCallStore((state) => state.phase);
+  const { start } = useVoiceCallStart();
+  const headingId = useId();
+
+  if (phase !== "idle" || !pending || !help) return null;
+
+  const close = () => {
+    setPendingCall(null);
+    closeMediaHelp();
+  };
+
+  const resolved = () => {
+    closeMediaHelp();
+    if (pending.kind === "start") {
+      start(pending.chatId, { memberIds: pending.memberIds });
+      return;
+    }
+    void joinActiveGroupCall(pending.callId).then((joined) => {
+      if (!joined.ok) {
+        notifyCall(say(joined.full ? "Call is full" : "Call failed. Try again."));
+        setPendingCall(null);
+        return;
+      }
+      enterJoinedGroupCall({
+        id: pending.callId,
+        chatId: pending.chatId,
+        type: pending.type,
+        title: pending.title,
+        userId: user?.id ?? null,
+      });
+    });
+  };
+
+  return (
+    <Modal title={say("Microphone access")} labelledBy={headingId} onClose={close}>
+      <CallMediaGuide
+        device={help.device}
+        inCall={false}
+        onResolved={resolved}
+        onClose={close}
+        headingId={headingId}
+      />
+    </Modal>
+  );
+}

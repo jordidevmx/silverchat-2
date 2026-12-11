@@ -2,7 +2,8 @@ import { useCallback } from "react";
 import { useCallText } from "../i18n";
 import { hangupActiveCall, markCallVideo } from "../lib/callActions";
 import { resolveCameraToggle } from "../lib/cameraPromotion";
-import { notifyCall, useCallStore } from "../stores/callStore";
+import { applyToggleFailure, applyToggleSuccess } from "../lib/mediaRecovery";
+import { notifyCall, setMediaAvailability, useCallStore } from "../stores/callStore";
 
 /** Shared media and hangup controls for fullscreen and minimized call surfaces. */
 export function useActiveCallControls() {
@@ -18,8 +19,17 @@ export function useActiveCallControls() {
     const next = !isMicEnabled;
     void room.localParticipant
       .setMicrophoneEnabled(next)
-      .then(() => useCallStore.setState({ isMicEnabled: next }))
-      .catch(() => notifyCall(say("Call failed. Try again.")));
+      .then(() => {
+        useCallStore.setState({ isMicEnabled: next });
+        applyToggleSuccess("mic", next);
+      })
+      .catch((error) => {
+        // Enable failure: tell the truth and let the notice guide the user.
+        // Disable failure: the track may still be live, so never claim muted.
+        if (applyToggleFailure("mic", next, error) === null) {
+          notifyCall(say("Call failed. Try again."));
+        }
+      });
   }, [isMicEnabled, room, say]);
 
   const toggleCamera = useCallback(() => {
@@ -49,9 +59,12 @@ export function useActiveCallControls() {
           localVideoTrack: resolution.hasTrack ? publishedTrack : null,
         });
         if (next && !resolution.hasTrack) {
+          // Enabled but nothing published: the camera is effectively missing.
+          setMediaAvailability("camera", "missing");
           notifyCall(say("Call failed. Try again."));
           return;
         }
+        if (next) applyToggleSuccess("camera", true);
         // Only a camera that actually published marks the call as video.
         // Never mutate store.call.type here: useLiveKitRoom keys its effect on
         // that value and would reconnect the room mid-call.
@@ -61,7 +74,13 @@ export function useActiveCallControls() {
           });
         }
       })
-      .catch(() => notifyCall(say("Call failed. Try again.")));
+      .catch((error) => {
+        // Same rule as the mic: a failed enable is a real cause the notice
+        // explains; a failed disable must not claim the camera is off.
+        if (applyToggleFailure("camera", next, error) === null) {
+          notifyCall(say("Call failed. Try again."));
+        }
+      });
   }, [call, isCameraEnabled, room, say]);
 
   const toggleSpeaker = useCallback(() => {

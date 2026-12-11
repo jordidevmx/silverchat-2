@@ -5,11 +5,16 @@ import type { ChatDetails } from "@/features/messages/types";
 import { useAuth } from "@/lib/auth-provider";
 import { useActiveGroupCall } from "../hooks/useActiveGroupCall";
 import { useCallText } from "../i18n";
-import { joinActiveGroupCall } from "../lib/activeGroupCall";
-import { requestCallPermissions } from "../lib/callActions";
+import { enterJoinedGroupCall, joinActiveGroupCall } from "../lib/activeGroupCall";
 import { canJoinCall } from "../lib/groupCall";
+import { detectAvailability } from "../lib/mediaAccess";
 import { formatParticipantCount } from "../lib/participantCount";
-import { notifyCall, useCallStore } from "../stores/callStore";
+import {
+  notifyCall,
+  openMediaHelp,
+  setMediaAvailability,
+  setPendingCall,
+} from "../stores/callStore";
 
 /** In-timeline affordance for a group call already in progress. Shown to
  * members who are not in a call; the server enforces the capacity. */
@@ -27,17 +32,19 @@ export function JoinCallBanner({ chat }: { chat: ChatDetails }) {
     if (busy || full) return;
     setBusy(true);
     // Same L6 rule as every other entry point: ask for the microphone before
-    // joining, so a denial gets the permission note instead of a network error.
-    const granted = await requestCallPermissions(false);
+    // joining, so a denial opens the recovery guide instead of a network error.
+    const granted = await detectAvailability("mic");
     if (granted !== "ok") {
       setBusy(false);
-      notifyCall(
-        say(
-          granted === "permission"
-            ? "Camera/microphone access is required. Enable it in your browser settings."
-            : "Call failed. Try again.",
-        ),
-      );
+      setMediaAvailability("mic", granted);
+      setPendingCall({
+        kind: "join",
+        callId: call.id,
+        chatId: chat.id,
+        type: call.type,
+        title: chat.name,
+      });
+      openMediaHelp("mic");
       return;
     }
     const result = await joinActiveGroupCall(call.id);
@@ -46,20 +53,13 @@ export function JoinCallBanner({ chat }: { chat: ChatDetails }) {
       notifyCall(say(result.full ? "Call is full" : "Call failed. Try again."));
       return;
     }
-    useCallStore.setState({
-      phase: "answered",
-      selfId: user?.id ?? null,
-      answeredAt: new Date().toISOString(),
-      isCameraEnabled: false,
-      call: {
-        id: call.id,
-        chatId: chat.id,
-        type: call.type,
-        scope: "group",
-        title: chat.name,
-        roomName: "",
-        initiatorId: null,
-      },
+    enterJoinedGroupCall({
+      id: call.id,
+      chatId: chat.id,
+      type: call.type,
+      title: chat.name,
+      userId: user?.id ?? null,
+      avatarUrl: chat.avatar,
     });
   };
 

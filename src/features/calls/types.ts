@@ -6,6 +6,28 @@ import type { RemoteAudioTrack, RemoteVideoTrack } from "livekit-client";
 
 export type CallType = "voice" | "video";
 
+/** Local capture device the recovery flow can fix. */
+export type MediaDevice = "mic" | "camera";
+
+/** Why a local capture device is (or is not) usable. "unknown" belongs to the
+ * store only: detection always resolves to a definite value. */
+export type MediaAvailability = "ok" | "blocked" | "missing" | "busy" | "unsupported" | "unknown";
+
+/** Local media truth shared by every call surface. "unknown" means the call
+ * has not resolved this device yet; the UI must not claim either state. */
+export interface CallMediaState {
+  mic: MediaAvailability;
+  camera: MediaAvailability;
+  /** Open step-by-step guide target, if any. */
+  help: { device: MediaDevice } | null;
+}
+
+/** A call the user tried to start or join but could not because of media.
+ * Kept so a successful recovery can continue without losing the selection. */
+export type PendingCall =
+  | { kind: "start"; chatId: string; type: CallType; memberIds?: string[] }
+  | { kind: "join"; callId: string; chatId: string; type: CallType; title: string };
+
 /** Chat shape of a call: direct/self calls keep the two-person flow, group
  * calls use the participant model. */
 export type CallScope = "direct" | "group" | "self";

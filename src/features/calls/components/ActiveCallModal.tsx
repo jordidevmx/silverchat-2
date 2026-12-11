@@ -8,11 +8,13 @@ import { useCallText } from "../i18n";
 import { formatDuration } from "../lib/callFormatter";
 import { buildGroupTiles, type CallTile } from "../lib/callTiles";
 import { formatParticipantCount } from "../lib/participantCount";
-import { minimizeActiveCall, useCallStore } from "../stores/callStore";
+import { closeMediaHelp, minimizeActiveCall, useCallStore } from "../stores/callStore";
 import { CallAvatar } from "./CallAvatar";
 import { CallControls } from "./CallControls";
 import { CallFocusView } from "./CallFocusView";
 import { CallMediaGrid } from "./CallMediaGrid";
+import { CallMediaGuide } from "./CallMediaGuide";
+import { CallMediaNotice } from "./CallMediaNotice";
 import { CallModalShell } from "./CallModalShell";
 import { CallRemoteAudio } from "./CallRemoteAudio";
 import { CallVideo } from "./CallVideo";
@@ -70,6 +72,7 @@ export function ActiveCallModal() {
   const isMicEnabled = useCallStore((state) => state.isMicEnabled);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
   const isSpeakerOn = useCallStore((state) => state.isSpeakerOn);
+  const media = useCallStore((state) => state.media);
   const [fit, setFit] = useState<"cover" | "contain">("cover");
   const [focusedId, setFocusedId] = useState<string | null>(null);
 
@@ -112,6 +115,7 @@ export function ActiveCallModal() {
       className="call-modal-video"
     >
       <div className="absolute inset-0">
+        <CallMediaNotice />
         <button
           type="button"
           className="call-minimize-button"
@@ -171,7 +175,13 @@ export function ActiveCallModal() {
             </span>
           </div>
           <CallControls
-            state={{ isMicEnabled, isCameraEnabled, isSpeakerOn }}
+            state={{
+              isMicEnabled,
+              isCameraEnabled,
+              isSpeakerOn,
+              micAvailability: media.mic,
+              cameraAvailability: media.camera,
+            }}
             onToggleMic={toggleMic}
             onToggleSpeaker={toggleSpeaker}
             onToggleCamera={toggleCamera}
@@ -183,10 +193,19 @@ export function ActiveCallModal() {
               speakerOff: say("Speaker off"),
               cameraOn: say("Turn camera on"),
               cameraOff: say("Turn camera off"),
+              micBlocked: say("Microphone blocked"),
+              cameraBlocked: say("Camera blocked"),
+              micPending: say("Connecting microphone…"),
+              cameraPending: say("Connecting camera…"),
               hangup: say("Hangup"),
             }}
           />
         </div>
+        {media.help && (
+          <div className="call-media-guide-panel">
+            <CallMediaGuide device={media.help.device} inCall onClose={closeMediaHelp} />
+          </div>
+        )}
       </div>
     </CallModalShell>
   );

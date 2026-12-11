@@ -1,4 +1,4 @@
-import { Maximize2, X } from "lucide-react";
+import { Maximize2, MicOff, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCallText } from "../i18n";
@@ -15,7 +15,13 @@ import {
   type SafeAreaInsets,
 } from "../lib/floatingWindowGeometry";
 import { orderedMembers } from "../lib/groupCall";
-import { closeFloatingCallWindow, maximizeActiveCall, useCallStore } from "../stores/callStore";
+import { isMediaFailure } from "../lib/mediaAccess";
+import {
+  closeFloatingCallWindow,
+  maximizeActiveCall,
+  openMediaHelp,
+  useCallStore,
+} from "../stores/callStore";
 import { CallAvatar } from "./CallAvatar";
 import { CallVideo } from "./CallVideo";
 
@@ -81,6 +87,8 @@ export function FloatingCallWindow() {
   const remoteVideoTrack = useCallStore((state) => primaryRemoteVideo(state));
   const localVideoTrack = useCallStore((state) => state.localVideoTrack);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
+  const mediaMic = useCallStore((state) => state.media.mic);
+  const micBlocked = isMediaFailure(mediaMic);
   const remoteAudioLevel = orderedMembers(participants)
     .filter((member) => member.id !== selfId)
     .reduce((max, member) => Math.max(max, member.audioLevel), 0);
@@ -376,6 +384,24 @@ export function FloatingCallWindow() {
           <Maximize2 size={15} aria-hidden="true" />
         </button>
       </div>
+
+      {micBlocked && (
+        <button
+          type="button"
+          className="call-floating-media"
+          data-call-media-control="mic"
+          aria-label={say("Microphone blocked")}
+          title={say("Microphone blocked")}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            maximizeActiveCall();
+            openMediaHelp("mic");
+          }}
+        >
+          <MicOff size={14} aria-hidden="true" />
+        </button>
+      )}
 
       <div className="sr-only" aria-live="polite">
         {announcement}

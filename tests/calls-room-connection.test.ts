@@ -39,15 +39,20 @@ class FakeRoom {
   /** Optional gates so a test can dispose between publishes and setState. */
   micGate: { promise: Promise<void>; resolve: () => void } | null = null;
   cameraGate: { promise: Promise<void>; resolve: () => void } | null = null;
+  /** Optional publish failures, thrown after the gate. */
+  micFailure: unknown = null;
+  cameraFailure: unknown = null;
   localParticipant = {
     identity: "local-user",
     setMicrophoneEnabled: async () => {
       this.micEnabledCalls++;
       if (this.micGate) await this.micGate.promise;
+      if (this.micFailure) throw this.micFailure;
     },
     setCameraEnabled: async () => {
       this.cameraEnabledCalls++;
       if (this.cameraGate) await this.cameraGate.promise;
+      if (this.cameraFailure) throw this.cameraFailure;
     },
     getTrackPublication: () => undefined,
   };
@@ -85,10 +90,10 @@ function makeHarness() {
   const lost = { count: 0 };
   return {
     lost,
-    start(prepare?: (room: FakeRoom) => void): Attempt {
+    start(prepare?: (room: FakeRoom) => void, mode: "voice" | "video" = "voice"): Attempt {
       const gate = deferred<{ token: string; url: string | null }>();
       let room: FakeRoom | undefined;
-      const dispose = startRoomConnection(CALL_ID, "voice", {
+      const dispose = startRoomConnection(CALL_ID, mode, {
         fetchToken: () => gate.promise,
         createRoom: () => {
           const created = new FakeRoom();
@@ -114,6 +119,10 @@ function makeHarness() {
 test.beforeEach(() => {
   useCallStore.setState({
     phase: "answered",
+    isMicEnabled: false,
+    isCameraEnabled: false,
+    media: { mic: "unknown", camera: "unknown", help: null },
+    pendingCall: null,
     call: {
       id: CALL_ID,
       chatId: "a1111111-1111-4111-8111-111111111111",
@@ -332,5 +341,55 @@ test("a track subscribed while the connection is still settling survives", async
   await flush();
 
   assert.equal(useCallStore.getState().participants.remote?.videoTrack, track);
+  attempt.dispose();
+});
+
+test("a blocked mic keeps the call connected in listen-only mode", async () => {
+  const h = makeHarness();
+  const attempt = h.start((room) => {
+    room.micFailure = new DOMException("blocked", "NotAllowedError");
+  });
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  const state = useCallStore.getState();
+  assert.equal(state.room, attempt.room, "the room survives a denied microphone");
+  assert.equal(state.isMicEnabled, false);
+  assert.equal(state.media.mic, "blocked");
+  assert.equal(h.lost.count, 0, "a publish failure is not a network loss");
+  attempt.dispose();
+});
+
+test("a blocked camera keeps audio working in a video call", async () => {
+  const h = makeHarness();
+  const attempt = h.start((room) => {
+    room.cameraFailure = new DOMException("blocked", "NotAllowedError");
+  }, "video");
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  const state = useCallStore.getState();
+  assert.equal(state.room, attempt.room);
+  assert.equal(state.isMicEnabled, true);
+  assert.equal(state.isCameraEnabled, false);
+  assert.equal(state.media.mic, "ok");
+  assert.equal(state.media.camera, "blocked");
+  assert.equal(h.lost.count, 0);
+  attempt.dispose();
+});
+
+test("a successful publish records the device as available", async () => {
+  const h = makeHarness();
+  const attempt = h.start();
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  const state = useCallStore.getState();
+  assert.equal(state.isMicEnabled, true);
+  assert.equal(state.media.mic, "ok");
+  assert.equal(state.media.camera, "unknown", "a voice call never touches the camera");
   attempt.dispose();
 });

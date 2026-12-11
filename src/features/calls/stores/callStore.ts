@@ -7,11 +7,15 @@ import type { LocalAudioTrack, LocalVideoTrack, Room } from "livekit-client";
 import { create } from "zustand";
 import { ringDeadlineFrom } from "../lib/callState.ts";
 import {
+  type CallMediaState,
   type CallMember,
   type CallParticipant,
   type CallPhase,
   type CallScope,
   type CallType,
+  type MediaAvailability,
+  type MediaDevice,
+  type PendingCall,
   RING_TIMEOUT_MS,
 } from "../types.ts";
 
@@ -44,6 +48,11 @@ const defaults = {
   isMicEnabled: true,
   isCameraEnabled: false,
   isSpeakerOn: true,
+  /** Local capture truth. "unknown" until the call resolves it; a failed
+   * publish sets isMicEnabled/isCameraEnabled false and the cause here. */
+  media: { mic: "unknown", camera: "unknown", help: null } as CallMediaState,
+  /** A start/join the user could not complete because of media. */
+  pendingCall: null as PendingCall | null,
   isMinimized: false,
   floatingVideoClosed: false,
   answeredAt: null as string | null,
@@ -76,6 +85,29 @@ export function resetCallStoreIfCurrent(callId: string): void {
 /** Set the transient status note. */
 export function notifyCall(note: string | null) {
   useCallStore.setState({ note });
+}
+
+/** Record how a local device is doing without disturbing the other one. */
+export function setMediaAvailability(device: MediaDevice, value: MediaAvailability) {
+  const { media } = useCallStore.getState();
+  useCallStore.setState({ media: { ...media, [device]: value } });
+}
+
+/** Open the step-by-step guide for one device. */
+export function openMediaHelp(device: MediaDevice) {
+  const { media } = useCallStore.getState();
+  useCallStore.setState({ media: { ...media, help: { device } } });
+}
+
+export function closeMediaHelp() {
+  const { media } = useCallStore.getState();
+  if (!media.help) return;
+  useCallStore.setState({ media: { ...media, help: null } });
+}
+
+/** Remember (or clear) the call a media failure interrupted. */
+export function setPendingCall(pending: PendingCall | null) {
+  useCallStore.setState({ pendingCall: pending });
 }
 
 /** Minimize the active call so the user can navigate the app freely. */
