@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PhotoEditorPanel } from "@/features/roles/components/PhotoEditorPanel";
 import { useCreateCommunityDialog } from "../hooks/useCreateCommunityDialog";
 import { CreationDialog } from "./CreationDialog";
 export function CreateCommunityModal({ onClose }: { onClose: () => void }) {
+  const [cameraOpen, setCameraOpen] = useState(false);
   const {
     say,
     name,
@@ -20,6 +22,7 @@ export function CreateCommunityModal({ onClose }: { onClose: () => void }) {
     <CreationDialog
       title={say("New community", "Nueva comunidad")}
       onClose={busy ? undefined : onClose}
+      paused={cameraOpen}
     >
       <form
         className="community-creation-form"
@@ -52,6 +55,7 @@ export function CreateCommunityModal({ onClose }: { onClose: () => void }) {
           previewAlt={say("Community photo", "Foto de la comunidad")}
           onSelectCropped={(cropped) => setFile(cropped)}
           onRemove={file ? () => setFile(null) : undefined}
+          onCameraOpenChange={setCameraOpen}
         />
         {error && <p role="alert">{error}</p>}
         <div className="modal-actions">

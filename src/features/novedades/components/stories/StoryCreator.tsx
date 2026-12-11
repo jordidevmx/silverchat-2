@@ -1,6 +1,7 @@
 import { Camera, X } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CameraCaptureDialog } from "@/components/ui/camera-capture";
 import { StoryOverlay } from "@/components/ui/story-overlay";
 import { extractDataTransferMedia, formatClipboardFeedback } from "@/lib/clipboard-images";
 import { useClipboardImageTarget } from "@/lib/clipboard-paste";
@@ -37,8 +38,18 @@ export function StoryCreator({
     cancelPending,
   } = useStoryCreator(onClose, initialMode);
   const mediaPaneRef = useRef<HTMLDivElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const [camera, setCamera] = useState(false);
   const [pasteHint, setPasteHint] = useState("");
   const [dragActive, setDragActive] = useState(false);
+
+  const openFilePicker = useCallback((capture?: "environment") => {
+    const input = galleryRef.current;
+    if (!input) return;
+    if (capture) input.setAttribute("capture", capture);
+    else input.removeAttribute("capture");
+    input.click();
+  }, []);
 
   const handleImages = useCallback(
     (files: File[]) => {
@@ -114,10 +125,7 @@ export function StoryCreator({
                 if (msg) setPasteHint(msg);
               }}
             >
-              <div
-                className="story-create-preview"
-                data-drag-active={dragActive || undefined}
-              >
+              <div className="story-create-preview" data-drag-active={dragActive || undefined}>
                 {file?.type.startsWith("video/") ? (
                   <video src={url} controls playsInline>
                     <track kind="captions" />
@@ -158,21 +166,32 @@ export function StoryCreator({
                   onChange={(e) => setCaption(e.target.value)}
                 />
               </label>
-              <label className="story-file-picker">
+              <button
+                type="button"
+                className="story-file-picker"
+                disabled={busy || locked}
+                onClick={() => {
+                  setPasteHint("");
+                  if (mode === "camera") setCamera(true);
+                  else openFilePicker();
+                }}
+              >
                 {mode === "camera"
                   ? say("Open camera", "Abrir cámara")
                   : say("Choose from gallery", "Elegir de galería")}
-                <input
-                  type="file"
-                  accept="image/*,video/*"
-                  capture={mode === "camera" ? "environment" : undefined}
-                  disabled={busy || locked}
-                  onChange={(e) => {
-                    setPasteHint("");
-                    void select(e.target.files?.[0]);
-                  }}
-                />
-              </label>
+              </button>
+              <input
+                ref={galleryRef}
+                type="file"
+                accept="image/*,video/*"
+                hidden
+                disabled={busy || locked}
+                onChange={(e) => {
+                  setPasteHint("");
+                  void select(e.target.files?.[0]);
+                  e.currentTarget.value = "";
+                }}
+              />
               {(error || pasteHint) && <p role="alert">{error || pasteHint}</p>}
               {busy && (
                 <progress
@@ -231,6 +250,21 @@ export function StoryCreator({
               </Button>
             ))}
           </nav>
+          {camera && (
+            <CameraCaptureDialog
+              facing="environment"
+              onCapture={(file) => {
+                setCamera(false);
+                setPasteHint("");
+                void select(file);
+              }}
+              onClose={() => setCamera(false)}
+              onFallback={() => {
+                setCamera(false);
+                openFilePicker("environment");
+              }}
+            />
+          )}
         </>
       )}
     </StoryOverlay>
