@@ -1,5 +1,10 @@
+# Netlify packages local Function dependencies with pnpm's virtual-store
+# symlinks, which Windows cannot follow (file symlinks to directories throw
+# EPERM). pnpm 11 ignores `node-linker` in .npmrc and reads this file instead.
+nodeLinker: hoisted
+
 minimumReleaseAgeExclude:
   - fflate@0.8.4
 permissions:
-  '@tanstack/devtools-vite':
+  "@tanstack/devtools-vite":
     skills: true

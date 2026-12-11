@@ -79,7 +79,10 @@ pnpm review --help            Print usage.
 
 ### Review worktree and state
 
-- Review worktree: `<primary>/.worktrees/review` (already gitignored).
+- Review worktree: the sibling `<primary>-review`, outside the repository. It
+  must not be nested inside the primary checkout: `netlify serve` resolves the
+  repository root with `findUp('.git', { type: 'directory' })`, ignores a
+  linked worktree's `.git` file, and would build the primary checkout instead.
 - State directory: <primary>/.tmp/review/ (already gitignored).
 - The primary worktree is resolved from `git rev-parse --git-common-dir`, so the tool behaves the same when invoked from any linked worktree.
 - State files:
@@ -97,8 +100,11 @@ Only one watcher may run per repository. A stale PID file is removed automatical
 2. Stop `netlify serve` and its process tree.
 3. Refuse to switch if the review worktree has uncommitted changes.
 4. Run `git switch --detach <ref>` in the review worktree.
-5. If `node_modules` is missing, or `pnpm-lock.yaml` changed since the last
-   install, run `pnpm install --frozen-lockfile`.
+5. If `node_modules` is missing, the installed layout is not hoisted, or
+   `pnpm-lock.yaml` changed since the last install, run
+   `pnpm install --frozen-lockfile --node-linker=hoisted`. A hoisted layout is
+   required because Netlify's local Function packaging copies pnpm's
+   virtual-store symlinks, which Windows cannot follow.
 6. Start `netlify serve --offline --port <port>` with the curated environment.
 7. Wait until `GET /` succeeds. `netlify serve` starts its proxy only after the
    production build and the Functions bundle are ready.

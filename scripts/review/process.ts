@@ -20,9 +20,12 @@ export function buildPnpmInstallCommand(platform: NodeJS.Platform): {
   args: string[];
 } {
   if (platform === "win32") {
-    return { command: "cmd.exe", args: ["/d", "/s", "/c", "pnpm install --frozen-lockfile"] };
+    return {
+      command: "cmd.exe",
+      args: ["/d", "/s", "/c", "pnpm install --frozen-lockfile --node-linker=hoisted"],
+    };
   }
-  return { command: "pnpm", args: ["install", "--frozen-lockfile"] };
+  return { command: "pnpm", args: ["install", "--frozen-lockfile", "--node-linker=hoisted"] };
 }
 
 export function buildKillCommand(
@@ -55,12 +58,22 @@ export function hashFile(file: string): string | null {
   }
 }
 
+export function readNodeLinker(modulesYaml: string | null): string | null {
+  if (!modulesYaml) return null;
+  const match = /^\s*"?nodeLinker"?\s*:\s*"?([A-Za-z-]+)"?\s*,?\s*$/m.exec(modulesYaml);
+  return match?.[1] ?? null;
+}
+
 export function shouldInstallDependencies(input: {
   hasNodeModules: boolean;
   currentHash: string | null;
   recordedHash: string | null;
+  nodeLinker: string | null;
 }): boolean {
   if (!input.hasNodeModules) return true;
+  // Netlify's local Function packaging copies pnpm's virtual-store symlinks and
+  // Windows cannot resolve them, so the review worktree must be hoisted.
+  if (input.nodeLinker !== "hoisted") return true;
   if (!input.currentHash) return true;
   return input.currentHash !== input.recordedHash;
 }

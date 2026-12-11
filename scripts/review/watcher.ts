@@ -16,6 +16,7 @@ import {
   buildChildEnv,
   buildMagicLink,
   DEFAULT_PORT,
+  defaultReviewDir,
   formatStatus,
   PRODUCTION_REF,
   parseArgs,
@@ -114,7 +115,10 @@ export function createPaths(input: {
   return {
     primaryRoot,
     envFile: resolve(input.envFile ?? process.env.REVIEW_ENV_FILE, ".env.local"),
-    reviewDir: resolve(input.reviewDir ?? process.env.REVIEW_WORKTREE, ".worktrees/review"),
+    reviewDir: resolve(
+      input.reviewDir ?? process.env.REVIEW_WORKTREE,
+      defaultReviewDir(primaryRoot),
+    ),
     stateDir: resolve(input.stateDir ?? process.env.REVIEW_STATE_DIR, ".tmp/review"),
   };
 }

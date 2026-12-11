@@ -266,12 +266,19 @@ How it works:
   secrets (`VAPID_*`, `PUSH_WEBHOOK_SECRET`, `RESEND_API_KEY`,
   `SEND_EMAIL_HOOK_SECRET`, `TURNSTILE_SECRET_KEY`) are never passed to the
   child.
-- The review worktree is `<primary>/.worktrees/review`; state and logs live in
-  `<primary>/.tmp/review/`. `REVIEW_WORKTREE`, `REVIEW_STATE_DIR`, and
+- The review worktree is the sibling `<primary>-review`, outside the
+  repository. `netlify serve` detects the repository root with
+  `findUp('.git', { type: 'directory' })`, which ignores a linked worktree's
+  `.git` file and would otherwise build the primary checkout. State and logs
+  live in `<primary>/.tmp/review/`. `REVIEW_WORKTREE`, `REVIEW_STATE_DIR`, and
   `REVIEW_ENV_FILE` override those paths for isolated smoke tests.
 - `netlify serve` does not watch. A switch stops the server, checks out the ref
-  in the review worktree, installs dependencies when `pnpm-lock.yaml` changed,
-  rebuilds, and restarts. The build wait is expected.
+  in the review worktree, recreates and installs dependencies (and clears
+  Netlify's local Function cache) when `pnpm-lock.yaml` changed or the installed
+  layout is not hoisted, rebuilds, and restarts. The build wait is expected. The review worktree is always installed with
+  `--node-linker=hoisted`: pnpm's symlinked virtual store breaks Netlify's local
+  Function packaging on Windows. `pnpm-workspace.yaml` pins the same layout for
+  every install because pnpm 11 no longer reads `node-linker` from `.npmrc`.
 - The refresh cookie is scoped to `localhost`, not the ref or port, so one
   magic link survives switches and server restarts. It expires after seven
   days; the login command generates a new single-use link only then.

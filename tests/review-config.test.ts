@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import test from "node:test";
 import {
   buildChildEnv,
   buildMagicLink,
+  defaultReviewDir,
   formatStatus,
   PRODUCTION_REF,
   parseArgs,
@@ -11,6 +13,13 @@ import {
   STAGING_REF,
   validateReviewEnv,
 } from "../scripts/review/config.ts";
+
+test("defaultReviewDir keeps the review worktree outside the primary checkout", () => {
+  assert.equal(
+    defaultReviewDir(path.join("repo", "silverchat")),
+    path.join("repo", "silverchat-review"),
+  );
+});
 
 const validValues = {
   SUPABASE_URL: `https://${STAGING_REF}.supabase.co`,

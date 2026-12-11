@@ -1,8 +1,16 @@
+import path from "node:path";
+
 export const STAGING_REF = "gffdrrtatxdiucigtwdn";
 export const PRODUCTION_REF = "lmzbaxlojgsdwgcxkmzx";
 export const DEFAULT_PORT = 8888;
-export const DEFAULT_REVIEW_DIR = ".worktrees/review";
 export const STATE_DIR = ".tmp/review";
+
+export function defaultReviewDir(primaryRoot: string): string {
+  // Netlify resolves the repository root with findUp('.git', { type: 'directory' }),
+  // which ignores a linked worktree's .git file and walks up to the primary
+  // checkout. Keeping the worktree outside the repository avoids that.
+  return path.join(path.dirname(primaryRoot), `${path.basename(primaryRoot)}-review`);
+}
 
 export const TEST_USERS = {
   a: "test-a+silverchat@example.com",

@@ -12,6 +12,7 @@ import {
   readHead,
   switchReviewRef,
 } from "../scripts/review/git.ts";
+import { hashFile } from "../scripts/review/process.ts";
 
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -35,6 +36,12 @@ const makeRepo = (t: { after: (fn: () => void) => void }): string => {
   return root;
 };
 
+const siblingReviewDir = (t: { after: (fn: () => void) => void }, root: string): string => {
+  const dir = path.join(path.dirname(root), `${path.basename(root)}-review`);
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+};
+
 test("findPrimaryRoot resolves the main worktree from a linked worktree", (t) => {
   const root = makeRepo(t);
   const linked = path.join(root, ".worktrees", "linked");
@@ -45,7 +52,7 @@ test("findPrimaryRoot resolves the main worktree from a linked worktree", (t) =>
 
 test("ensureReviewWorktree creates a detached worktree and switches refs", (t) => {
   const root = makeRepo(t);
-  const reviewDir = path.join(root, ".worktrees", "review");
+  const reviewDir = siblingReviewDir(t, root);
   ensureReviewWorktree({ primaryRoot: root, reviewDir, ref: "main" });
   const first = readHead(reviewDir);
   ensureReviewWorktree({ primaryRoot: root, reviewDir, ref: "other" });
@@ -55,7 +62,7 @@ test("ensureReviewWorktree creates a detached worktree and switches refs", (t) =
 
 test("switchReviewRef refuses a dirty review worktree", (t) => {
   const root = makeRepo(t);
-  const reviewDir = path.join(root, ".worktrees", "review");
+  const reviewDir = siblingReviewDir(t, root);
   ensureReviewWorktree({ primaryRoot: root, reviewDir, ref: "main" });
   writeFileSync(path.join(reviewDir, "dirty.txt"), "dirty");
   assert.throws(() => switchReviewRef({ reviewDir, ref: "other" }), /uncommitted changes/);
@@ -68,9 +75,28 @@ test("ensureReviewWorktree refuses a plain directory inside the primary checkout
   const before = git(root, "rev-parse", "HEAD");
   assert.throws(
     () => ensureReviewWorktree({ primaryRoot: root, reviewDir, ref: "other" }),
-    /not a worktree root|primary checkout/i,
+    /outside the primary checkout|not a worktree root|primary checkout/i,
   );
   assert.equal(git(root, "rev-parse", "HEAD"), before);
+});
+
+test("ensureReviewWorktree refuses a worktree nested inside the primary checkout", (t) => {
+  const root = makeRepo(t);
+  const reviewDir = path.join(root, ".worktrees", "nested");
+  mkdirSync(path.dirname(reviewDir), { recursive: true });
+  git(root, "worktree", "add", "--detach", reviewDir, "main");
+  t.after(() => {
+    if (!existsSync(root)) return;
+    try {
+      git(root, "worktree", "remove", "--force", reviewDir);
+    } catch {
+      rmSync(reviewDir, { recursive: true, force: true });
+    }
+  });
+  assert.throws(
+    () => ensureReviewWorktree({ primaryRoot: root, reviewDir, ref: "other" }),
+    /outside the primary checkout/,
+  );
 });
 
 test("ensureReviewWorktree refuses the primary checkout itself", (t) => {
@@ -83,7 +109,7 @@ test("ensureReviewWorktree refuses the primary checkout itself", (t) => {
 
 test("assertNoReviewEnv refuses a .env.local in the review worktree", (t) => {
   const root = makeRepo(t);
-  const reviewDir = path.join(root, ".worktrees", "review");
+  const reviewDir = siblingReviewDir(t, root);
   ensureReviewWorktree({ primaryRoot: root, reviewDir, ref: "main" });
   writeFileSync(path.join(reviewDir, ".env.local"), "SUPABASE_URL=https://example.test\n");
   assert.throws(() => assertNoReviewEnv(reviewDir), /\.env\.local/);
@@ -93,7 +119,7 @@ test("assertNoReviewEnv refuses a .env.local in the review worktree", (t) => {
 
 test("ensureDependencies installs when node_modules is missing and records the lock hash", (t) => {
   const root = makeRepo(t);
-  const reviewDir = path.join(root, ".worktrees", "review");
+  const reviewDir = siblingReviewDir(t, root);
   ensureReviewWorktree({ primaryRoot: root, reviewDir, ref: "main" });
   writeFileSync(path.join(reviewDir, "pnpm-lock.yaml"), "lock");
   const stateDir = path.join(root, ".tmp", "review");
@@ -109,4 +135,48 @@ test("ensureDependencies installs when node_modules is missing and records the l
   });
   assert.deepEqual(calls, [reviewDir]);
   assert.equal(existsSync(path.join(stateDir, "lock-hash.txt")), true);
+});
+
+test("ensureDependencies rebuilds an isolated layout as hoisted exactly once", (t) => {
+  const root = makeRepo(t);
+  const reviewDir = siblingReviewDir(t, root);
+  ensureReviewWorktree({ primaryRoot: root, reviewDir, ref: "main" });
+  const lockFile = path.join(reviewDir, "pnpm-lock.yaml");
+  writeFileSync(lockFile, "lock");
+  const stateDir = path.join(root, ".tmp", "review");
+  mkdirSync(stateDir, { recursive: true });
+  const hash = hashFile(lockFile);
+  assert.ok(hash);
+  writeFileSync(path.join(stateDir, "lock-hash.txt"), hash);
+
+  const modulesDir = path.join(reviewDir, "node_modules");
+  mkdirSync(modulesDir);
+  writeFileSync(path.join(modulesDir, ".modules.yaml"), '{\n  "nodeLinker": "isolated"\n}\n');
+  mkdirSync(path.join(reviewDir, ".netlify", "functions-serve"), { recursive: true });
+
+  const calls: string[] = [];
+  ensureDependencies({
+    reviewDir,
+    stateDir,
+    run: (_command, args) => {
+      calls.push(args.join(" "));
+      assert.equal(existsSync(modulesDir), false);
+      assert.equal(existsSync(path.join(reviewDir, ".netlify")), false);
+      mkdirSync(modulesDir, { recursive: true });
+      writeFileSync(path.join(modulesDir, ".modules.yaml"), '{\n  "nodeLinker": "hoisted"\n}\n');
+      return { status: 0 };
+    },
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.includes("--node-linker=hoisted"), true);
+
+  ensureDependencies({
+    reviewDir,
+    stateDir,
+    run: (_command, args) => {
+      calls.push(args.join(" "));
+      return { status: 0 };
+    },
+  });
+  assert.equal(calls.length, 1);
 });

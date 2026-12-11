@@ -9,6 +9,7 @@ import {
   buildPnpmInstallCommand,
   buildServeCommand,
   hashFile,
+  readNodeLinker,
   scanBuildForSecrets,
   shouldInstallDependencies,
 } from "../scripts/review/process.ts";
@@ -24,11 +25,11 @@ test("serve, install, kill, and open commands are cross-platform", () => {
   });
   assert.deepEqual(buildPnpmInstallCommand("win32"), {
     command: "cmd.exe",
-    args: ["/d", "/s", "/c", "pnpm install --frozen-lockfile"],
+    args: ["/d", "/s", "/c", "pnpm install --frozen-lockfile --node-linker=hoisted"],
   });
   assert.deepEqual(buildPnpmInstallCommand("linux"), {
     command: "pnpm",
-    args: ["install", "--frozen-lockfile"],
+    args: ["install", "--frozen-lockfile", "--node-linker=hoisted"],
   });
   assert.deepEqual(buildKillCommand("win32", 1234), {
     command: "taskkill",
@@ -56,17 +57,57 @@ test("hashFile is deterministic and returns null for a missing file", (t) => {
   assert.equal(hashFile(path.join(root, "missing")), null);
 });
 
-test("dependencies install when node_modules is missing or the lockfile changed", () => {
+test("readNodeLinker reads pnpm's modules manifest", () => {
+  assert.equal(readNodeLinker(null), null);
+  assert.equal(readNodeLinker(""), null);
+  assert.equal(readNodeLinker('{\n  "nodeLinker": "isolated"\n}'), "isolated");
+  assert.equal(readNodeLinker('{\n  "nodeLinker": "hoisted"\n}'), "hoisted");
+});
+
+test("dependencies install when node_modules is missing, misconfigured, or stale", () => {
   assert.equal(
-    shouldInstallDependencies({ hasNodeModules: false, currentHash: "a", recordedHash: "a" }),
+    shouldInstallDependencies({
+      hasNodeModules: false,
+      currentHash: "a",
+      recordedHash: "a",
+      nodeLinker: "hoisted",
+    }),
     true,
   );
   assert.equal(
-    shouldInstallDependencies({ hasNodeModules: true, currentHash: "b", recordedHash: "a" }),
+    shouldInstallDependencies({
+      hasNodeModules: true,
+      currentHash: "b",
+      recordedHash: "a",
+      nodeLinker: "hoisted",
+    }),
     true,
   );
   assert.equal(
-    shouldInstallDependencies({ hasNodeModules: true, currentHash: "a", recordedHash: "a" }),
+    shouldInstallDependencies({
+      hasNodeModules: true,
+      currentHash: "a",
+      recordedHash: "a",
+      nodeLinker: "isolated",
+    }),
+    true,
+  );
+  assert.equal(
+    shouldInstallDependencies({
+      hasNodeModules: true,
+      currentHash: "a",
+      recordedHash: "a",
+      nodeLinker: null,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldInstallDependencies({
+      hasNodeModules: true,
+      currentHash: "a",
+      recordedHash: "a",
+      nodeLinker: "hoisted",
+    }),
     false,
   );
 });

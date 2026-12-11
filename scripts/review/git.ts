@@ -1,7 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { buildPnpmInstallCommand, hashFile, shouldInstallDependencies } from "./process.ts";
+import {
+  buildPnpmInstallCommand,
+  hashFile,
+  readNodeLinker,
+  shouldInstallDependencies,
+} from "./process.ts";
 
 export type RunResult = { status: number | null; error?: Error };
 export type Run = (
@@ -50,6 +55,12 @@ export function assertReviewWorktreeRoot(input: { primaryRoot: string; reviewDir
   const review = path.resolve(input.reviewDir);
   if (primary === review) {
     throw new Error("review worktree must not be the primary checkout");
+  }
+  const relative = path.relative(primary, review);
+  if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) {
+    throw new Error(
+      `review worktree must live outside the primary checkout (${review}); netlify serve resolves nested worktrees to the primary repository`,
+    );
   }
   const top = resolveGitPath(
     input.reviewDir,
@@ -100,6 +111,14 @@ const defaultRun: Run = (command, args, options) => {
   return { status: result.status, error: result.error };
 };
 
+function readOptionalFile(file: string): string | null {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+}
+
 export function ensureDependencies(input: {
   reviewDir: string;
   stateDir: string;
@@ -109,14 +128,26 @@ export function ensureDependencies(input: {
   const recordedPath = path.join(input.stateDir, "lock-hash.txt");
   const currentHash = hashFile(lockFile);
   const recordedHash = existsSync(recordedPath) ? readFileSync(recordedPath, "utf8").trim() : null;
+  const modulesDir = path.join(input.reviewDir, "node_modules");
+  const nodeLinker = readNodeLinker(readOptionalFile(path.join(modulesDir, ".modules.yaml")));
   const shouldInstall = shouldInstallDependencies({
-    hasNodeModules: existsSync(path.join(input.reviewDir, "node_modules")),
+    hasNodeModules: existsSync(modulesDir),
     currentHash,
     recordedHash,
+    nodeLinker,
   });
   if (!shouldInstall) return;
 
   mkdirSync(input.stateDir, { recursive: true });
+  if (existsSync(modulesDir) && nodeLinker !== "hoisted") {
+    // Converting an isolated pnpm store in place makes pnpm fetch optional
+    // platform packages it does not need; a clean hoisted install is cheaper
+    // and reproducible.
+    rmSync(modulesDir, { recursive: true, force: true });
+  }
+  // Netlify caches local Function bundles; a layout or lockfile change would
+  // otherwise reuse bundles that point at the previous node_modules.
+  rmSync(path.join(input.reviewDir, ".netlify"), { recursive: true, force: true });
   const { command, args } = buildPnpmInstallCommand(process.platform);
   const result = (input.run ?? defaultRun)(command, args, {
     cwd: input.reviewDir,

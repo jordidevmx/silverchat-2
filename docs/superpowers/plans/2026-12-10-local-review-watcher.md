@@ -4,7 +4,7 @@
 
 **Goal:** Build a local `netlify serve` watcher that follows a reviewed ref, rebuilds automatically, keeps the `localhost` session, and generates Staging magic links on demand.
 
-**Architecture:** A TypeScript CLI runs a long-lived watcher in `<primary>/.worktrees/review`. The watcher polls a command file and the worktree HEAD, stops and restarts `netlify serve` on `http://localhost:8888`, and validates `.env.local` before every child process. A separate login subcommand uses the Staging secret key through `admin.auth.generateLink`.
+**Architecture:** A TypeScript CLI runs a long-lived watcher in the sibling `<primary>-review` worktree (outside the repository, because `netlify serve` resolves nested worktrees to the primary checkout). The watcher polls a command file and the worktree HEAD, stops and restarts `netlify serve` on `http://localhost:8888`, and validates `.env.local` before every child process. A separate login subcommand uses the Staging secret key through `admin.auth.generateLink`.
 
 **Tech Stack:** Node 24+ (`node --experimental-strip-types`), TypeScript, built-in `node:test`, `node:child_process`, `@supabase/supabase-js` (already a dependency), Netlify CLI (already installed globally).
 
@@ -43,7 +43,7 @@ The tests must pin these failure modes, most likely first:
 
 **Interfaces:**
 - Produces:
-  - `STAGING_REF`, `PRODUCTION_REF`, `DEFAULT_PORT`, `DEFAULT_REVIEW_DIR`, `STATE_DIR`
+  - `STAGING_REF`, `PRODUCTION_REF`, `DEFAULT_PORT`, `defaultReviewDir()`, `STATE_DIR`
   - `TEST_USERS: { a: string; b: string; c: string }`
   - `TEST_TURNSTILE_SECRETS: Set<string>`
   - `TEST_TURNSTILE_SITE_KEYS: Set<string>`
@@ -682,7 +682,7 @@ import { runCli } from "../scripts/review/watcher.ts";
 const paths = {
   primaryRoot: "/repo",
   envFile: "/repo/.env.local",
-  reviewDir: "/repo/.worktrees/review",
+  reviewDir: "/repo/silverchat-review",
   stateDir: "/repo/.tmp/review",
 };
 
