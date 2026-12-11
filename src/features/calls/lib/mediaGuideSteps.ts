@@ -53,21 +53,24 @@ const blocked: Record<PlatformInfo["recipe"], string[]> = {
   ],
 };
 
-function systemPermissionSteps(os: OsFamily): string[] {
+function systemPermissionSteps(os: OsFamily, device: MediaDevice): string[] {
+  const mic = device === "mic";
   switch (os) {
     case "windows":
       return [
         "Open the Start menu.",
         'Open "Settings".',
-        'Open "Privacy → Microphone".',
-        'Turn on "Allow apps to access your microphone" and "Allow desktop apps to access your microphone".',
+        mic ? 'Open "Privacy → Microphone".' : 'Open "Privacy → Camera".',
+        mic
+          ? 'Turn on "Allow apps to access your microphone" and "Allow desktop apps to access your microphone".'
+          : 'Turn on "Allow apps to access your camera" and "Allow desktop apps to access your camera".',
         "Restart your browser.",
       ];
     case "macos":
       return [
         "Open the Apple menu.",
         'Open "System Settings".',
-        'Open "Privacy & Security → Microphone".',
+        mic ? 'Open "Privacy & Security → Microphone".' : 'Open "Privacy & Security → Camera".',
         "Turn on your browser.",
         "Restart your browser.",
       ];
@@ -75,63 +78,92 @@ function systemPermissionSteps(os: OsFamily): string[] {
       return [
         "Open your system settings.",
         'Open "Privacy" or "Sound".',
-        "Allow your browser to use the microphone.",
+        mic ? "Allow your browser to use the microphone." : "Allow your browser to use the camera.",
         "Restart your browser.",
       ];
     case "android":
       return [
         'Open your phone\'s "Settings".',
         'Open "Apps", then your browser.',
-        'Open "Permissions", then "Microphone".',
+        mic ? 'Open "Permissions", then "Microphone".' : 'Open "Permissions", then "Camera".',
         'Choose "Allow", then come back and tap Retry.',
       ];
     case "ios":
       return [
         'Open the "Settings" app.',
         'Find your browser or "SilverChat".',
-        "Allow microphone access.",
+        mic ? "Allow microphone access." : "Allow camera access.",
         "Come back and tap Retry.",
       ];
     default:
       return [
         "Open your system privacy settings.",
-        "Allow your browser to use the microphone.",
+        mic ? "Allow your browser to use the microphone." : "Allow your browser to use the camera.",
         "Come back and tap Retry.",
       ];
   }
 }
 
-function noDeviceSteps(os: OsFamily): string[] {
+function noDeviceSteps(os: OsFamily, device: MediaDevice): string[] {
+  const mic = device === "mic";
   if (os === "windows") {
-    return [
-      "If your microphone has a mute button, tap it to turn it on.",
-      "Unplug the microphone and plug it back in. If it uses a hub, connect it directly to the PC.",
-      "Open the Start menu → Settings → System → Sound → Input and choose your microphone.",
-      "If it still does not appear, restart the computer.",
-    ];
+    return mic
+      ? [
+          "If your microphone has a mute button, tap it to turn it on.",
+          "Unplug the microphone and plug it back in. If it uses a hub, connect it directly to the PC.",
+          "Open the Start menu → Settings → System → Sound → Input and choose your microphone.",
+          "If it still does not appear, restart the computer.",
+        ]
+      : [
+          "Check that the camera is connected and is not covered or used by another app.",
+          "Unplug the camera and plug it back in. If it uses a hub, connect it directly to the PC.",
+          "Open the Start menu → Settings → Privacy → Camera and allow your browser.",
+          "If it still does not appear, restart the computer.",
+        ];
   }
   if (os === "macos") {
-    return [
-      "If your microphone has a mute button, tap it to turn it on.",
-      "Unplug the microphone and plug it back in.",
-      "Open System Settings → Sound → Input and choose your microphone.",
-      "If it still does not appear, restart the computer.",
-    ];
+    return mic
+      ? [
+          "If your microphone has a mute button, tap it to turn it on.",
+          "Unplug the microphone and plug it back in.",
+          "Open System Settings → Sound → Input and choose your microphone.",
+          "If it still does not appear, restart the computer.",
+        ]
+      : [
+          "Check that the camera is connected and is not covered or used by another app.",
+          "Unplug the camera and plug it back in.",
+          "Open System Settings → Privacy & Security → Camera and allow your browser.",
+          "If it still does not appear, restart the computer.",
+        ];
   }
   if (os === "android" || os === "ios") {
-    return [
-      "If your microphone has a mute button, tap it to turn it on.",
-      "Unplug and reconnect it if it is external.",
-      "Open your phone's settings and check the microphone permission.",
-      "Come back and tap Retry.",
-    ];
+    return mic
+      ? [
+          "If your microphone has a mute button, tap it to turn it on.",
+          "Unplug and reconnect it if it is external.",
+          "Open your phone's settings and check the microphone permission.",
+          "Come back and tap Retry.",
+        ]
+      : [
+          "Check that the camera is connected and is not covered or used by another app.",
+          "Unplug and reconnect it if it is external.",
+          "Open your phone's settings and check the camera permission.",
+          "Come back and tap Retry.",
+        ];
   }
-  return [
-    "If your microphone has a mute button, tap it to turn it on.",
-    "Unplug the microphone and plug it back in.",
-    "Open your system sound settings and choose your microphone.",
-    "If it still does not appear, restart the computer.",
-  ];
+  return mic
+    ? [
+        "If your microphone has a mute button, tap it to turn it on.",
+        "Unplug the microphone and plug it back in.",
+        "Open your system sound settings and choose your microphone.",
+        "If it still does not appear, restart the computer.",
+      ]
+    : [
+        "Check that the camera is connected and is not covered or used by another app.",
+        "Unplug the camera and plug it back in.",
+        "Open your system privacy settings and allow your browser to use the camera.",
+        "If it still does not appear, restart the computer.",
+      ];
 }
 
 function deviceMissingSteps(): string[] {
@@ -183,22 +215,39 @@ export function mediaCauseTitle(
   }
 }
 
+export function mediaSuccessSummary(
+  device: MediaDevice,
+  levelCheck: "heard" | "silent" | "unavailable",
+): string {
+  if (device === "camera") return "Done, they can see you.";
+  if (levelCheck === "unavailable") {
+    return "The device is connected. We could not test the sound on this browser.";
+  }
+  return "Done, they can hear you.";
+}
+
+/** A watcher-written ok means the device recovered while the guide was open. */
+export function watcherSuccess(diagnosis?: MediaDiagnosis | null): boolean {
+  return diagnosis?.cause === "ok";
+}
+
 export function mediaGuideSteps(
   cause: MediaDiagnosisCause,
   platform: PlatformInfo,
-  options: { permissionUnknown?: boolean } = {},
+  options: { permissionUnknown?: boolean; device?: MediaDevice } = {},
 ): string[] {
+  const device = options.device ?? "mic";
   switch (cause) {
     case "blocked": {
       const site = blocked[platform.recipe];
       return options.permissionUnknown
-        ? [...systemPermissionSteps(platform.os), ...site]
+        ? [...systemPermissionSteps(platform.os, device), ...site]
         : [...site];
     }
     case "os-blocked":
-      return systemPermissionSteps(platform.os);
+      return systemPermissionSteps(platform.os, device);
     case "no-device":
-      return noDeviceSteps(platform.os);
+      return noDeviceSteps(platform.os, device);
     case "device-missing":
       return deviceMissingSteps();
     case "busy":
@@ -240,7 +289,9 @@ export function mediaCauseSummary(
   const mic = device === "mic";
   switch (cause) {
     case "insecure":
-      return "Open this page with https:// so the browser can ask for the microphone.";
+      return mic
+        ? "Open this page with https:// so the browser can ask for the microphone."
+        : "Open this page with https:// so the browser can ask for the camera.";
     case "unsupported":
       return mic
         ? "This browser does not let the page use the microphone."

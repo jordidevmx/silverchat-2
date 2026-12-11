@@ -3,16 +3,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Room } from "livekit-client";
+import { applyToggleFailure, applyToggleSuccess } from "../src/features/calls/lib/mediaRecovery.ts";
 import { repairMedia, retryMedia } from "../src/features/calls/lib/mediaRepair.ts";
-import {
-  applyToggleFailure,
-  applyToggleSuccess,
-} from "../src/features/calls/lib/mediaRecovery.ts";
 import {
   resetCallStore,
   setMediaAvailability,
   useCallStore,
 } from "../src/features/calls/stores/callStore.ts";
+import type { MediaDiagnosis } from "../src/features/calls/types.ts";
 
 function stream(stopped: string[] = [], kind = "audio") {
   return {
@@ -36,16 +34,25 @@ interface FakePublish {
   enabled: boolean;
 }
 
-function fakeRoom(options: { failWith?: DOMException; cameraFailWith?: DOMException } = {}) {
+function fakeRoom(
+  options: { failWith?: DOMException; failFirst?: number; cameraFailWith?: DOMException } = {},
+) {
   const mic: FakePublish = { calls: 0, enabled: false };
   const camera: FakePublish = { calls: 0, enabled: false };
+  const switches: { kind: string; deviceId: string }[] = [];
+  let micAttempts = 0;
   const room = {
-    switchActiveDevice: async () => {},
+    switchActiveDevice: async (kind: string, deviceId: string) => {
+      switches.push({ kind, deviceId });
+    },
     localParticipant: {
       identity: "local",
       setMicrophoneEnabled: async (enabled: boolean) => {
         mic.calls++;
-        if (options.failWith) throw options.failWith;
+        micAttempts++;
+        if (options.failWith && micAttempts <= (options.failFirst ?? Number.POSITIVE_INFINITY)) {
+          throw options.failWith;
+        }
         mic.enabled = enabled;
       },
       setCameraEnabled: async (enabled: boolean) => {
@@ -61,7 +68,7 @@ function fakeRoom(options: { failWith?: DOMException; cameraFailWith?: DOMExcept
       }),
     },
   } as unknown as Room;
-  return { room, mic, camera };
+  return { room, mic, camera, switches };
 }
 
 const base = {
@@ -146,65 +153,105 @@ test("camera recovery publishes the video track", async () => {
   assert.ok(state.localVideoTrack);
 });
 
-test("background mode never prompts when the permission is not granted", async () => {
-  let probed = 0;
-  const outcome = await repairMedia("mic", { mode: "background" }, {
-    ...base,
-    queryPermission: async () => "prompt",
-    enumerateDevices: async () => [input()],
-    getUserMedia: async () => {
-      probed++;
-      return stream();
-    },
+test("background mode never prompts or hides a precise failure", async () => {
+  const blocked: MediaDiagnosis = {
+    device: "mic",
+    cause: "blocked",
+    permission: "prompt",
+    permissionUnknown: false,
+    secure: true,
+    supported: true,
+    inputs: 1,
+    enumerated: true,
+    labels: [],
+    browser: "safari",
+    os: "ios",
+    standalone: false,
+    active: false,
+  };
+  useCallStore.setState({
+    media: { ...useCallStore.getState().media, mic: "blocked", diagnosis: { mic: blocked } },
   });
+  let probed = 0;
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "background" },
+    {
+      ...base,
+      queryPermission: async () => "prompt",
+      enumerateDevices: async () => [input()],
+      getUserMedia: async () => {
+        probed++;
+        return stream();
+      },
+    },
+  );
   assert.equal(outcome.kind, "failed");
   if (outcome.kind === "failed") assert.equal(outcome.diagnosis.permission, "prompt");
   assert.equal(probed, 0);
+  assert.equal(useCallStore.getState().media.mic, "blocked", "the failure stays visible");
+  assert.equal(
+    useCallStore.getState().media.diagnosis.mic?.cause,
+    "blocked",
+    "the precise diagnosis is not overwritten",
+  );
 });
 
 test("no-device waits for a device and continues when one appears", async () => {
   let enumerations = 0;
-  const outcome = await repairMedia("mic", { mode: "interactive" }, {
-    ...base,
-    queryPermission: async () => "granted",
-    enumerateDevices: async () => (enumerations++ === 0 ? [] : [input()]),
-    getUserMedia: async () => stream(),
-    waitForDevice: async () => true,
-    measureLevel: async () => 0.2,
-  });
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => (enumerations++ === 0 ? [] : [input()]),
+      getUserMedia: async () => stream(),
+      waitForDevice: async () => true,
+      measureLevel: async () => 0.2,
+    },
+  );
   assert.equal(outcome.kind, "fixed");
   if (outcome.kind === "fixed") assert.equal(outcome.levelCheck, "heard");
   assert.equal(useCallStore.getState().media.mic, "ok");
 });
 
 test("no-device fails truthfully when no device appears", async () => {
-  const outcome = await repairMedia("mic", { mode: "interactive" }, {
-    ...base,
-    queryPermission: async () => "granted",
-    enumerateDevices: async () => [],
-    waitForDevice: async () => false,
-    getUserMedia: async () => {
-      throw new Error("must not probe without a device");
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [],
+      waitForDevice: async () => false,
+      getUserMedia: async () => {
+        throw new Error("must not probe without a device");
+      },
     },
-  });
+  );
   assert.equal(outcome.kind, "failed");
   if (outcome.kind === "failed") assert.equal(outcome.diagnosis.cause, "no-device");
   assert.equal(useCallStore.getState().media.mic, "missing");
 });
 
 test("the default input failing falls back to another working device", async () => {
-  const outcome = await repairMedia("mic", { mode: "interactive" }, {
-    ...base,
-    queryPermission: async () => "granted",
-    enumerateDevices: async () => [input("dev-1"), input("dev-2")],
-    getUserMedia: async (constraints) => {
-      const exact = (constraints.audio as { deviceId?: { exact?: string } } | undefined)?.deviceId
-        ?.exact;
-      if (exact === "dev-2") return stream();
-      throw new DOMException("missing default", "NotFoundError");
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input("dev-1"), input("dev-2")],
+      getUserMedia: async (constraints) => {
+        const exact = (constraints.audio as { deviceId?: { exact?: string } } | undefined)?.deviceId
+          ?.exact;
+        if (exact === "dev-2") return stream();
+        throw new DOMException("missing default", "NotFoundError");
+      },
+      measureLevel: async () => 0.2,
     },
-    measureLevel: async () => 0.2,
-  });
+  );
   assert.equal(outcome.kind, "fixed");
   if (outcome.kind === "fixed") assert.equal(outcome.deviceId, "dev-2");
   assert.equal(useCallStore.getState().media.preferred.mic, "dev-2");
@@ -213,26 +260,81 @@ test("the default input failing falls back to another working device", async () 
 test("an in-call publish failure keeps the room and records the cause", async () => {
   const { room } = fakeRoom({ failWith: new DOMException("busy", "NotReadableError") });
   useCallStore.setState({ room, phase: "answered" });
-  const outcome = await repairMedia("mic", { mode: "interactive", inCall: true }, {
-    ...base,
-    queryPermission: async () => "granted",
-    enumerateDevices: async () => [input("dev-1")],
-    getUserMedia: async () => stream(),
-  });
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", inCall: true },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input("dev-1")],
+      getUserMedia: async () => stream(),
+    },
+  );
   assert.equal(outcome.kind, "failed");
   if (outcome.kind === "failed") assert.equal(outcome.diagnosis.cause, "busy");
   assert.equal(useCallStore.getState().media.mic, "busy");
   assert.equal(useCallStore.getState().room, room);
 });
 
-test("a silent sound check is recorded as silent, never ok", async () => {
-  const outcome = await repairMedia("mic", { mode: "interactive" }, {
-    ...base,
-    queryPermission: async () => "granted",
-    enumerateDevices: async () => [input()],
-    getUserMedia: async () => stream(),
-    measureLevel: async () => 0,
+test("an in-call repair falls back to an alternate input", async () => {
+  const { room, switches } = fakeRoom({
+    failWith: new DOMException("missing", "NotFoundError"),
+    failFirst: 2,
   });
+  useCallStore.setState({ room, phase: "answered" });
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", inCall: true },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input("dev-1"), input("dev-2")],
+      getUserMedia: async () => stream(),
+      measureLevel: async () => 0.2,
+    },
+  );
+  assert.equal(outcome.kind, "fixed");
+  if (outcome.kind === "fixed") assert.equal(outcome.deviceId, "dev-2");
+  assert.deepEqual(
+    switches.map((entry) => entry.deviceId),
+    ["dev-1", "dev-2"],
+  );
+  const state = useCallStore.getState();
+  assert.equal(state.media.preferred.mic, "dev-2");
+  assert.equal(state.isMicEnabled, true);
+});
+
+test("abort during the last probe does not persist a late failure", async () => {
+  const controller = new AbortController();
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", signal: controller.signal },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input("dev-1")],
+      getUserMedia: async () => {
+        controller.abort();
+        throw new DOMException("missing", "NotFoundError");
+      },
+    },
+  );
+  assert.equal(outcome.kind, "cancelled");
+  assert.equal(useCallStore.getState().media.mic, "unknown");
+});
+
+test("a silent sound check is recorded as silent, never ok", async () => {
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input()],
+      getUserMedia: async () => stream(),
+      measureLevel: async () => 0,
+    },
+  );
   assert.equal(outcome.kind, "fixed");
   if (outcome.kind === "fixed") assert.equal(outcome.levelCheck, "silent");
   assert.equal(useCallStore.getState().media.mic, "silent");
@@ -241,13 +343,17 @@ test("a silent sound check is recorded as silent, never ok", async () => {
 test("a heard sound check records ok; an unavailable check also records ok", async () => {
   for (const level of [0.2, null]) {
     reset();
-    const outcome = await repairMedia("mic", { mode: "interactive" }, {
-      ...base,
-      queryPermission: async () => "granted",
-      enumerateDevices: async () => [input()],
-      getUserMedia: async () => stream(),
-      measureLevel: async () => level,
-    });
+    const outcome = await repairMedia(
+      "mic",
+      { mode: "interactive" },
+      {
+        ...base,
+        queryPermission: async () => "granted",
+        enumerateDevices: async () => [input()],
+        getUserMedia: async () => stream(),
+        measureLevel: async () => level,
+      },
+    );
     assert.equal(outcome.kind, "fixed");
     if (outcome.kind === "fixed") {
       assert.equal(outcome.levelCheck, level === null ? "unavailable" : "heard");
@@ -323,6 +429,32 @@ test("a failed enable records the cause; a failed disable changes nothing", () =
   assert.equal(cause, "blocked");
   assert.equal(useCallStore.getState().isMicEnabled, false);
   assert.equal(useCallStore.getState().media.mic, "blocked");
+});
+
+test("a successful toggle clears the stale diagnosis", () => {
+  reset();
+  const stale: MediaDiagnosis = {
+    device: "mic",
+    cause: "blocked",
+    permission: "denied",
+    permissionUnknown: false,
+    secure: true,
+    supported: true,
+    inputs: 1,
+    enumerated: true,
+    labels: [],
+    browser: "chrome",
+    os: "windows",
+    standalone: false,
+    active: false,
+  };
+  useCallStore.setState({
+    media: { ...useCallStore.getState().media, mic: "blocked", diagnosis: { mic: stale } },
+  });
+  applyToggleSuccess("mic", true);
+  const state = useCallStore.getState();
+  assert.equal(state.media.mic, "ok");
+  assert.equal(state.media.diagnosis.mic, undefined);
 });
 
 test("a successful enable marks the device available", () => {

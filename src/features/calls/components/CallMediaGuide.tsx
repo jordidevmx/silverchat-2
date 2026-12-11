@@ -11,6 +11,8 @@ import {
   mediaCauseSummary,
   mediaCauseTitle,
   mediaGuideSteps,
+  mediaSuccessSummary,
+  watcherSuccess,
 } from "../lib/mediaGuideSteps";
 import {
   type MediaRepairOutcome,
@@ -122,19 +124,34 @@ export function CallMediaGuide({
     };
   }, [device, diagnosis]);
 
+  // A watcher-written ok means the device recovered while the guide was open.
+  // Treat it as a success so a predial call resumes instead of being canceled.
+  const storedOk = watcherSuccess(storedDiagnosis);
+  useEffect(() => {
+    if (phase !== "idle" || !storedOk) return;
+    const deviceId = useCallStore.getState().media.preferred[device];
+    setOutcome({ kind: "fixed", deviceId, levelCheck: "unavailable" });
+    setPhase("done");
+  }, [device, phase, storedOk]);
+
+  const resolvedRef = useRef(onResolved);
+  const closeRef = useRef(onClose);
+  resolvedRef.current = onResolved;
+  closeRef.current = onClose;
+
   const finish = useCallback(() => {
     if (outcome) {
-      if (onResolved) onResolved(outcome);
-      else onClose();
+      if (resolvedRef.current) resolvedRef.current(outcome);
+      else closeRef.current();
       return;
     }
-    onClose();
-  }, [onClose, onResolved, outcome]);
+    closeRef.current();
+  }, [outcome]);
 
   const close = useCallback(() => {
     abortRef.current?.abort();
-    onClose();
-  }, [onClose]);
+    closeRef.current();
+  }, []);
 
   const startRepair = useCallback(() => {
     abortRef.current?.abort();
@@ -192,6 +209,7 @@ export function CallMediaGuide({
   const guidance = diagnosis
     ? mediaGuideSteps(diagnosis.cause, platform, {
         permissionUnknown: diagnosis.permissionUnknown,
+        device,
       })
     : [];
   const primary = diagnosis
@@ -209,13 +227,7 @@ export function CallMediaGuide({
         "The microphone is open, but no sound is arriving. Tap its mute button or raise the input volume, then try again.",
       )
     : done
-      ? say(
-          outcome?.levelCheck === "unavailable"
-            ? "The device is connected. We could not test the sound on this browser."
-            : device === "mic"
-              ? "Done, they can hear you."
-              : "Done, they can see you.",
-        )
+      ? say(mediaSuccessSummary(device, outcome?.levelCheck ?? "unavailable"))
       : diagnosis
         ? say(mediaCauseSummary(diagnosis.cause, device, diagnosis.permissionUnknown))
         : say("Checking what is available on this device.");

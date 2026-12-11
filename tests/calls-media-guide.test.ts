@@ -10,6 +10,8 @@ import {
   mediaCauseSummary,
   mediaCauseTitle,
   mediaGuideSteps,
+  mediaSuccessSummary,
+  watcherSuccess,
 } from "../src/features/calls/lib/mediaGuideSteps.ts";
 import type { MediaDiagnosis, MediaDiagnosisCause } from "../src/features/calls/types.ts";
 
@@ -179,6 +181,32 @@ test("cause summaries explain the layer without jargon", () => {
   assert.ok(mediaCauseSummary("no-device", "mic").includes("permission is fine"));
   assert.ok(mediaCauseSummary("blocked", "mic", true).includes("system"));
   assert.ok(mediaCauseSummary("os-blocked", "camera").includes("system"));
+  assert.ok(mediaCauseSummary("insecure", "camera").includes("camera"));
+});
+
+test("camera steps never instruct the microphone", () => {
+  const system = mediaGuideSteps("os-blocked", platform(), { device: "camera" });
+  assert.ok(system.some((step) => /Camera/i.test(step)));
+  assert.ok(system.every((step) => !/microphone/i.test(step)));
+
+  const missing = mediaGuideSteps("no-device", platform(), { device: "camera" });
+  assert.ok(missing.every((step) => !/microphone/i.test(step)));
+  assert.ok(missing.every((step) => !/mute button/i.test(step)));
+});
+
+test("camera success never claims a sound test", () => {
+  assert.equal(mediaSuccessSummary("camera", "unavailable"), "Done, they can see you.");
+  assert.equal(
+    mediaSuccessSummary("mic", "unavailable"),
+    "The device is connected. We could not test the sound on this browser.",
+  );
+  assert.equal(mediaSuccessSummary("mic", "heard"), "Done, they can hear you.");
+});
+
+test("a watcher-driven ok is a resumable success", () => {
+  assert.equal(watcherSuccess(diagnosis("ok")), true);
+  assert.equal(watcherSuccess(diagnosis("blocked")), false);
+  assert.equal(watcherSuccess(undefined), false);
 });
 
 test("the primary action follows the cause", () => {

@@ -393,7 +393,29 @@ test("a blocked camera keeps audio working in a video call", async () => {
   attempt.dispose();
 });
 
-test("a successful publish records the device as available", async () => {
+test("a successful publish records the device as available and clears a stale diagnosis", async () => {
+  useCallStore.setState({
+    media: {
+      ...useCallStore.getState().media,
+      diagnosis: {
+        mic: {
+          device: "mic",
+          cause: "blocked",
+          permission: "denied",
+          permissionUnknown: false,
+          secure: true,
+          supported: true,
+          inputs: 1,
+          enumerated: true,
+          labels: [],
+          browser: "chrome",
+          os: "windows",
+          standalone: false,
+          active: false,
+        },
+      },
+    },
+  });
   const h = makeHarness();
   const attempt = h.start();
 
@@ -403,6 +425,7 @@ test("a successful publish records the device as available", async () => {
   const state = useCallStore.getState();
   assert.equal(state.isMicEnabled, true);
   assert.equal(state.media.mic, "ok");
+  assert.equal(state.media.diagnosis.mic, undefined, "a successful publish clears the old cause");
   assert.equal(state.media.camera, "unknown", "a voice call never touches the camera");
   attempt.dispose();
 });

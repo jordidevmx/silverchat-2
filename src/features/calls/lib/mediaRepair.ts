@@ -173,9 +173,10 @@ async function defaultMeasureLevel(
     (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
 
-  const context = new Ctor();
+  let context: AudioContext | null = null;
   let source: MediaStreamAudioSourceNode | null = null;
   try {
+    context = new Ctor();
     await context.resume().catch(() => undefined);
     source = context.createMediaStreamSource(new MediaStream([track]));
     const analyser = context.createAnalyser();
@@ -199,7 +200,7 @@ async function defaultMeasureLevel(
     return null;
   } finally {
     source?.disconnect();
-    await context.close().catch(() => undefined);
+    if (context) await context.close().catch(() => undefined);
   }
 }
 
@@ -235,7 +236,9 @@ export async function repairMedia(
     }
     if (options.mode === "background" && passive.permission !== "granted") {
       advance("permission", "failed");
-      persistFailure(device, passive);
+      // A prompt/unknown permission is not a failure we can prove: writing it
+      // would hide the existing warning and disable the watcher on iOS.
+      if (passive.permission === "denied") persistFailure(device, passive);
       return { kind: "failed", diagnosis: passive };
     }
     if (passive.permission === "denied") {
@@ -280,6 +283,7 @@ export async function repairMedia(
       for (const candidate of candidates) {
         if (aborted()) return { kind: "cancelled" };
         const result = await publishDevice(device, candidate, deps, signal);
+        if (aborted()) return { kind: "cancelled" };
         if (result.status === "ok") {
           workingId = candidate;
           lastDiagnosis = { ...diagnosis, cause: "ok", active: true };
@@ -298,6 +302,7 @@ export async function repairMedia(
       for (const candidate of candidates) {
         if (aborted()) return { kind: "cancelled" };
         const result = await probeMedia(device, deps, { deviceId: candidate });
+        if (aborted()) return { kind: "cancelled" };
         if (result.diagnosis.cause === "ok" && result.track) {
           workingId = candidate;
           probeTrack = result.track;

@@ -11,8 +11,8 @@ import {
 import { canStartCallInPhase } from "../lib/callPresentation";
 import { CallStartError } from "../lib/callStartError";
 import { GROUP_RING_ALL_LIMIT } from "../lib/groupCall";
-import { diagnoseMedia } from "../lib/mediaDiagnosis";
 import { invokeStartCall } from "../lib/startCallRpc";
+import { checkStartMedia } from "../lib/startMedia";
 import { enterOutgoingCall, useCallStore } from "../stores/callStore";
 import type { CallParticipant, CallType } from "../types";
 
@@ -83,8 +83,10 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     // second call instead of letting a member who left come back.
     const active = await fetchActiveCallInChat(input.chatId);
     if (active) {
-      const mic = await diagnoseMedia("mic", {}, { active: true, deviceId: input.deviceId });
-      if (mic.cause !== "ok") throw new CallStartError("media", undefined, mic, "mic");
+      const media = await checkStartMedia({ type: "voice", deviceId: input.deviceId });
+      if (!media.ok) {
+        throw new CallStartError("media", undefined, media.diagnosis, media.device);
+      }
       const joined = await joinActiveGroupCall(active.id);
       if (!joined.ok) throw new CallStartError(joined.full ? "busy" : "error");
       enterJoinedGroupCall({
@@ -107,11 +109,9 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     }
   }
 
-  const mic = await diagnoseMedia("mic", {}, { active: true, deviceId: input.deviceId });
-  if (mic.cause !== "ok") throw new CallStartError("media", undefined, mic, "mic");
-  if (input.type === "video") {
-    const camera = await diagnoseMedia("camera", {}, { active: true });
-    if (camera.cause !== "ok") throw new CallStartError("media", undefined, camera, "camera");
+  const media = await checkStartMedia({ type: input.type, deviceId: input.deviceId });
+  if (!media.ok) {
+    throw new CallStartError("media", undefined, media.diagnosis, media.device);
   }
 
   const { data: callId, error } = await invokeStartCall(supabase, {

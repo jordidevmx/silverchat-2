@@ -7,6 +7,7 @@ import { useVoiceCallStart } from "../hooks/useVoiceCallStart";
 import { useCallText } from "../i18n";
 import { enterJoinedGroupCall, joinActiveGroupCall } from "../lib/activeGroupCall";
 import type { MediaRepairOutcome } from "../lib/mediaRepair";
+import { pendingStartDevice } from "../lib/pendingCall";
 import { closeMediaHelp, notifyCall, setPendingCall, useCallStore } from "../stores/callStore";
 import { CallMediaGuide } from "./CallMediaGuide";
 
@@ -31,7 +32,7 @@ export function PendingCallResume() {
     if (pending.kind === "start") {
       start(pending.chatId, {
         memberIds: pending.memberIds,
-        deviceId: outcome?.deviceId ?? pending.deviceId,
+        deviceId: pendingStartDevice(pending, outcome),
       });
       return;
     }

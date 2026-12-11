@@ -9,19 +9,27 @@ import { diagnoseMedia, type MediaDiagnosisDeps, toAvailability } from "./mediaD
 function markPublished(device: MediaDevice, room: Room) {
   if (device === "mic") {
     const track = room.localParticipant.getTrackPublication("microphone" as never)?.track ?? null;
-    useCallStore.setState((state) => ({
-      isMicEnabled: true,
-      localAudioTrack: track as LocalAudioTrack | null,
-      media: { ...state.media, mic: "ok" },
-    }));
+    useCallStore.setState((state) => {
+      const diagnosis = { ...state.media.diagnosis };
+      delete diagnosis.mic;
+      return {
+        isMicEnabled: true,
+        localAudioTrack: track as LocalAudioTrack | null,
+        media: { ...state.media, mic: "ok", diagnosis },
+      };
+    });
     return;
   }
   const track = room.localParticipant.getTrackPublication("camera" as never)?.track ?? null;
-  useCallStore.setState((state) => ({
-    isCameraEnabled: true,
-    localVideoTrack: track as LocalVideoTrack | null,
-    media: { ...state.media, camera: "ok" },
-  }));
+  useCallStore.setState((state) => {
+    const diagnosis = { ...state.media.diagnosis };
+    delete diagnosis.camera;
+    return {
+      isCameraEnabled: true,
+      localVideoTrack: track as LocalVideoTrack | null,
+      media: { ...state.media, camera: "ok", diagnosis },
+    };
+  });
 }
 
 function markUnavailable(
@@ -92,5 +100,9 @@ export function applyToggleFailure(
 /** A successful enable is the only place a toggle may claim the device is on. */
 export function applyToggleSuccess(device: MediaDevice, next: boolean) {
   if (!next) return;
-  useCallStore.setState((state) => ({ media: { ...state.media, [device]: "ok" } }));
+  useCallStore.setState((state) => {
+    const diagnosis = { ...state.media.diagnosis };
+    delete diagnosis[device];
+    return { media: { ...state.media, [device]: "ok", diagnosis } };
+  });
 }

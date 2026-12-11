@@ -305,7 +305,9 @@ export function startRoomConnection(
     useCallStore.setState((state) => {
       const diagnosis = { ...state.media.diagnosis };
       if (micResult.diagnosis) diagnosis.mic = micResult.diagnosis;
+      else if (micResult.status === "ok") delete diagnosis.mic;
       if (cameraResult?.diagnosis) diagnosis.camera = cameraResult.diagnosis;
+      else if (cameraResult?.status === "ok") delete diagnosis.camera;
       return {
         localAudioTrack:
           micResult.status === "ok"

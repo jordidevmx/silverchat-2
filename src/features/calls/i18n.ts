@@ -250,20 +250,27 @@ const es: Record<string, string> = {
   "Open the Start menu.": "Abre el menú Inicio.",
   'Open "Settings".': "Abre «Configuración».",
   'Open "Privacy → Microphone".': "Abre «Privacidad → Micrófono».",
+  'Open "Privacy → Camera".': "Abre «Privacidad → Cámara».",
   'Turn on "Allow apps to access your microphone" and "Allow desktop apps to access your microphone".':
     "Activa «Permitir que las aplicaciones accedan al micrófono» y «Permitir que las aplicaciones de escritorio accedan al micrófono».",
+  'Turn on "Allow apps to access your camera" and "Allow desktop apps to access your camera".':
+    "Activa «Permitir que las aplicaciones accedan a la cámara» y «Permitir que las aplicaciones de escritorio accedan a la cámara».",
   "Restart your browser.": "Reinicia el navegador.",
   "Open the Apple menu.": "Abre el menú Apple.",
   'Open "System Settings".': "Abre «Ajustes del Sistema».",
   'Open "Privacy & Security → Microphone".': "Abre «Privacidad y seguridad → Micrófono».",
+  'Open "Privacy & Security → Camera".': "Abre «Privacidad y seguridad → Cámara».",
   "Turn on your browser.": "Activa tu navegador.",
   "Open your system settings.": "Abre los ajustes del sistema.",
   'Open "Privacy" or "Sound".': "Abre «Privacidad» o «Sonido».",
   "Allow your browser to use the microphone.": "Permite que tu navegador use el micrófono.",
+  "Allow your browser to use the camera.": "Permite que tu navegador use la cámara.",
   'Open "Apps", then your browser.': "Abre «Aplicaciones» y luego tu navegador.",
   'Open "Permissions", then "Microphone".': "Abre «Permisos» y luego «Micrófono».",
+  'Open "Permissions", then "Camera".': "Abre «Permisos» y luego «Cámara».",
   'Find your browser or "SilverChat".': "Busca tu navegador o «SilverChat».",
   "Allow microphone access.": "Permite el acceso al micrófono.",
+  "Allow camera access.": "Permite el acceso a la cámara.",
   "Open your system privacy settings.": "Abre los ajustes de privacidad del sistema.",
   "If your microphone has a mute button, tap it to turn it on.":
     "Si tu micrófono tiene un botón de silencio, tócalo para activarlo.",
@@ -281,6 +288,18 @@ const es: Record<string, string> = {
     "Abre los ajustes de tu teléfono y revisa el permiso del micrófono.",
   "Open your system sound settings and choose your microphone.":
     "Abre los ajustes de sonido del sistema y elige tu micrófono.",
+  "Check that the camera is connected and is not covered or used by another app.":
+    "Comprueba que la cámara esté conectada y que no esté tapada ni la use otra app.",
+  "Open the Start menu → Settings → Privacy → Camera and allow your browser.":
+    "Abre Inicio → Configuración → Privacidad → Cámara y permite tu navegador.",
+  "Open System Settings → Privacy & Security → Camera and allow your browser.":
+    "Abre Ajustes del Sistema → Privacidad y seguridad → Cámara y permite tu navegador.",
+  "Open your phone's settings and check the camera permission.":
+    "Abre los ajustes de tu teléfono y revisa el permiso de la cámara.",
+  "Open your system privacy settings and allow your browser to use the camera.":
+    "Abre los ajustes de privacidad del sistema y permite que tu navegador use la cámara.",
+  "Open this page with https:// so the browser can ask for the camera.":
+    "Abre esta página con https:// para que el navegador pueda pedir la cámara.",
   'The default "{device}" is not available.': "El «{device}» predeterminado no está disponible.",
   "Make sure it is connected, then tap Retry.":
     "Asegúrate de que esté conectado y toca «Reintentar».",
