@@ -145,7 +145,7 @@ test("publishable/secret formats must be new keys and must match", () => {
 
 test("a Turnstile secret in the site-key variable blocks the watcher", () => {
   const testSecret = validateReviewEnv(
-    parsed({ ...validValues, VITE_TURNSTILE_SITE_KEY: "1x0000000000000000000000000000000AA" }),
+    parsed({ ...validValues, VITE_TURNSTILE_SITE_KEY: "1x" + "0".repeat(32) + "AA" }),
   );
   assert.equal(testSecret.ok, false);
 

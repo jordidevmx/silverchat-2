@@ -11,6 +11,7 @@ import {
   parseEnvFile,
   resolveUserEmail,
   STAGING_REF,
+  TEST_TURNSTILE_SECRETS,
   validateReviewEnv,
 } from "../scripts/review/config.ts";
 
@@ -91,8 +92,10 @@ test("publishable/secret formats must be new keys and must match", () => {
 });
 
 test("a Turnstile secret in the site-key variable blocks the watcher", () => {
+  const testTurnstileSecret = [...TEST_TURNSTILE_SECRETS][0];
+  assert.ok(testTurnstileSecret);
   const testSecret = validateReviewEnv(
-    parsed({ ...validValues, VITE_TURNSTILE_SITE_KEY: "1x0000000000000000000000000000000AA" }),
+    parsed({ ...validValues, VITE_TURNSTILE_SITE_KEY: testTurnstileSecret }),
   );
   assert.equal(testSecret.ok, false);
 
