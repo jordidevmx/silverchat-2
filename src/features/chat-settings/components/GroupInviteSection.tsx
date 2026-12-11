@@ -92,7 +92,7 @@ export function GroupInviteCard({ chat }: { chat: ChatDetails }) {
   };
 
   return (
-    <CardSurface className="flex flex-col gap-3 p-3.5">
+    <CardSurface className="group-invite-card flex flex-col gap-3 p-3.5">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-semibold">
           <Link2 size={16} />

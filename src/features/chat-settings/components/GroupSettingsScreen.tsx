@@ -1,16 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Users } from "lucide-react";
+import { Images, type LucideIcon, UserPlus, Users } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { ChatSettingsScreenSurface } from "@/components/ui/chat-settings-surfaces";
-import { CardSurface } from "@/components/ui/settings-row";
+import { CardSurface, settingsRowClassName } from "@/components/ui/settings-row";
 import { CommunitySettingsActions } from "@/features/communities/components/CommunitySettingsActions";
 import { communityApi } from "@/features/communities/lib/communityApi";
 import { useMessageText } from "@/features/messages/i18n";
 import type { ChatDetails } from "@/features/messages/types";
 import { GroupPermissionsControl } from "@/features/roles/components/GroupPermissionsControl";
 import {
+  canAddGroupMembers,
   canEditCommunityChatDescription,
   canEditCommunityChatName,
   canEditCommunityDescription,
@@ -83,6 +84,33 @@ function GroupFields({
     </>
   );
 }
+function GroupInfoActionRow({
+  icon: Icon,
+  label,
+  href,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  href?: string;
+  onClick?: () => void;
+}) {
+  const content = (
+    <>
+      <Icon size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 text-sm font-medium break-words">{label}</span>
+    </>
+  );
+  return href ? (
+    <NavLink href={href} className={settingsRowClassName}>
+      {content}
+    </NavLink>
+  ) : (
+    <button type="button" className={settingsRowClassName} onClick={onClick}>
+      {content}
+    </button>
+  );
+}
 export function GroupSettingsScreen(
   props: { context?: "group"; chatId: string } | { context: "community"; communityId: string },
 ) {
@@ -118,6 +146,7 @@ export function GroupSettingsScreen(
     onlyAdminsCanEditInfo: Boolean(chat.onlyAdminsCanEditInfo),
     requireAdminApproval: Boolean(chat.requireAdminApproval),
   };
+  const canAddMembers = canAddGroupMembers(groupRole, groupPermissions);
   const commRole =
     context === "community" && hook.community
       ? resolveCommunityRole(hook.community.role, user?.id, hook.community.owner_id)
@@ -222,15 +251,26 @@ export function GroupSettingsScreen(
       {context === "community" && hook.community ? (
         <CommunitySettingsActions community={hook.community} chat={chat} />
       ) : (
-        <>
-          <nav className="group-links settings-card">
-            <NavLink href={`/chats/${chatId}/members`}>
-              {say("View members →", "Ver miembros →")}
-            </NavLink>
-            <NavLink href={`/chats/${chatId}/media?tab=media`}>
-              {say("Shared media →", "Archivos compartidos →")}
-            </NavLink>
-          </nav>
+        <div className="group-settings-stack flex flex-col gap-5">
+          <CardSurface className="group-info-actions">
+            <GroupInfoActionRow
+              icon={Users}
+              label={say("View members", "Ver miembros")}
+              href={`/chats/${chatId}/members`}
+            />
+            {canAddMembers && (
+              <GroupInfoActionRow
+                icon={UserPlus}
+                label={say("Add members", "Añadir miembros")}
+                onClick={() => ui.open(chatId, { kind: "add" })}
+              />
+            )}
+            <GroupInfoActionRow
+              icon={Images}
+              label={say("Shared media", "Archivos compartidos")}
+              href={`/chats/${chatId}/media?tab=media`}
+            />
+          </CardSurface>
           <GroupInviteCard chat={chat} />
           <GroupJoinRequestsSection chat={chat} />
           {chat.type === "group" && admin && (
@@ -316,13 +356,14 @@ export function GroupSettingsScreen(
             </CardSurface>
           )}
           <Button
+            className="self-start"
             type="button"
             variant="destructive"
             onClick={() => ui.open(chatId, { kind: "leave" })}
           >
             {say("Leave group", "Salir del grupo")}
           </Button>
-        </>
+        </div>
       )}
       {photo && admin && (
         <AvatarPickerModal
