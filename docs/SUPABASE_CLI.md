@@ -230,26 +230,63 @@ Both scripts are idempotent, prompt-free health checks: they verify the CLI vers
 
 ### Live Staging app & Magic Link test sessions
 
-When setting up a local server for live or manual verification against Staging
-(`gffdrrtatxdiucigtwdn`):
+Use the review watcher for a production build that follows an agent ref. It
+serves `netlify serve` output (production `dist` plus the `/api/auth/*`
+Netlify Functions) on `http://localhost:8888`, always against Staging.
 
-1. **Prepare the server:** Start `netlify dev --offline` on
-   `http://localhost:8891` with the `/api/auth/*` functions active (if port
-   `5173` is already occupied, bind Vite to an isolated `--target-port` such as
-   `5191`). Configure `SITE_URL=http://localhost:8891` and
-   `ALLOWED_ORIGINS=http://localhost:8891,http://127.0.0.1:8891`. Because the
-   primary checkout's `.env.local` has previously pointed to Production
-   (`lmzbaxlojgsdwgcxkmzx`), always verify the target before loading any local
-   env file and confirm that the served app embeds
-   `https://gffdrrtatxdiucigtwdn.supabase.co` (and never
-   `lmzbaxlojgsdwgcxkmzx`).
-2. **Prepare the test accounts:** Use `test-a+silverchat@example.com` (normal
-   browser window), `test-b+silverchat@example.com` (incognito window), and,
-   for busy or three-party scenarios, `test-c+silverchat@example.com` (another
-   browser profile or browser). Generate a Staging magic link for each account
-   via the Supabase Admin API
-   (`admin.auth.admin.generateLink({ type: "magiclink", email })`) and
-   construct the single-use callback URL:
-   `http://localhost:8891/api/auth/callback?token_hash=<hashed_token>&type=magiclink`.
-   Never pre-fetch the callback URL from a script, as that consumes the
-   one-time OTP token before the browser opens it.
+```bash
+# Terminal 1: one long-lived watcher, starts at main
+pnpm review
+
+# Terminal 2: switch and rebuild automatically
+pnpm review real-camera-capture
+pnpm review backend-text-limits
+
+# Only when the refresh cookie expired
+pnpm review login a          # open in the normal window
+pnpm review login b --print  # paste into an incognito window
+```
+
+Useful commands:
+
+```bash
+pnpm review status
+pnpm review stop
+pnpm review main --port 8891 --no-open
+```
+
+How it works:
+
+- The watcher reads the primary checkout's `.env.local` and validates it before
+  every start: Staging URL, new `sb_publishable_`/`sb_secret_` keys, no legacy
+  keys or JWTs, no Production ref, and a Turnstile site key (not a secret).
+  It aborts instead of starting a child against Production.
+- `SITE_URL` and `ALLOWED_ORIGINS` are forced to the local origin, and
+  `EMAIL_PROVIDER=console` prevents accidental email delivery. Edge Function
+  secrets (`VAPID_*`, `PUSH_WEBHOOK_SECRET`, `RESEND_API_KEY`,
+  `SEND_EMAIL_HOOK_SECRET`, `TURNSTILE_SECRET_KEY`) are never passed to the
+  child.
+- The review worktree is `<primary>/.worktrees/review`; state and logs live in
+  `<primary>/.tmp/review/`. `REVIEW_WORKTREE`, `REVIEW_STATE_DIR`, and
+  `REVIEW_ENV_FILE` override those paths for isolated smoke tests.
+- `netlify serve` does not watch. A switch stops the server, checks out the ref
+  in the review worktree, installs dependencies when `pnpm-lock.yaml` changed,
+  rebuilds, and restarts. The build wait is expected.
+- The refresh cookie is scoped to `localhost`, not the ref or port, so one
+  magic link survives switches and server restarts. It expires after seven
+  days; the login command generates a new single-use link only then.
+- The built `dist` is scanned for the Production ref and the Staging secret key
+  before the preview is marked ready.
+
+Fast Vite iteration remains available with `netlify dev`, but it is not the
+production-parity review path. For that, use `pnpm review`.
+
+Test accounts:
+
+- `a` -> `test-a+silverchat@example.com` (normal window)
+- `b` -> `test-b+silverchat@example.com` (incognito window)
+- `c` -> `test-c+silverchat@example.com` (separate browser/profile)
+
+Do not pre-fetch the callback URL from a script; that consumes the one-time
+token before the browser opens it. The login command only opens or prints the
+URL.
