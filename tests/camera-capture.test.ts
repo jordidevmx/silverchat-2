@@ -8,6 +8,7 @@ import {
   fitWithin,
   hasCameraApi,
   isCameraSupported,
+  resolveFacing,
 } from "../src/lib/camera-capture.ts";
 
 test("fitWithin caps the long edge and preserves aspect ratio", () => {
@@ -43,15 +44,31 @@ test("classifyCameraError maps browser media errors to camera states", () => {
   assert.equal(classifyCameraError("NotAllowedError"), "unknown");
 });
 
-test("cameraConstraints prefers the requested facing mode and supports a device id", () => {
+test("cameraConstraints prefers the requested facing mode and asks for a high-resolution frame", () => {
   assert.deepEqual(cameraConstraints("environment"), {
     audio: false,
-    video: { facingMode: { ideal: "environment" } },
+    video: {
+      facingMode: { ideal: "environment" },
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
+    },
   });
   assert.deepEqual(cameraConstraints("user", "back-camera"), {
     audio: false,
-    video: { deviceId: { exact: "back-camera" } },
+    video: {
+      deviceId: { exact: "back-camera" },
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
+    },
   });
+});
+
+test("resolveFacing follows the active track and falls back to the requested camera", () => {
+  assert.equal(resolveFacing("user", "environment"), "environment");
+  assert.equal(resolveFacing("environment", "user"), "user");
+  assert.equal(resolveFacing("user", ""), "user");
+  assert.equal(resolveFacing("environment", undefined), "environment");
+  assert.equal(resolveFacing("user", "left"), "user");
 });
 
 test("cameraFileName produces a stable JPEG name from the capture time", () => {

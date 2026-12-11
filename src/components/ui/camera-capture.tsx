@@ -31,7 +31,7 @@ export function CameraCaptureDialog({
   const titleId = useId();
   const [capturing, setCapturing] = useState(false);
   const activeRef = useRef(true);
-  const { videoRef, status, errorKind, canSwitch, switchCamera, retry, stopCamera } =
+  const { videoRef, status, errorKind, activeFacing, canSwitch, switchCamera, retry, stopCamera } =
     useCameraStream({ open: true, facing });
   const heading = title ?? t("Take photo");
 
@@ -100,7 +100,13 @@ export function CameraCaptureDialog({
   if (typeof document === "undefined") return null;
 
   return createPortal(
-    <Modal title={heading} labelledBy={titleId} className="camera-capture-modal" onClose={close}>
+    <Modal
+      title={heading}
+      labelledBy={titleId}
+      className="camera-capture-modal"
+      onClose={close}
+      lightDismiss
+    >
       <div className="camera-capture">
         <header className="camera-capture-head">
           <h1 id={titleId}>{heading}</h1>
@@ -125,7 +131,7 @@ export function CameraCaptureDialog({
               <video
                 ref={videoRef}
                 className="camera-capture-video"
-                data-mirrored={facing === "user" || undefined}
+                data-mirrored={activeFacing === "user" || undefined}
                 autoPlay
                 playsInline
                 muted

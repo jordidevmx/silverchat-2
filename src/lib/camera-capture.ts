@@ -63,10 +63,21 @@ export function fitWithin(
 }
 
 export function cameraConstraints(facing: CameraFacing, deviceId?: string): MediaStreamConstraints {
+  const video: MediaTrackConstraints = {
+    width: { ideal: 1920 },
+    height: { ideal: 1080 },
+  };
   if (deviceId) {
-    return { audio: false, video: { deviceId: { exact: deviceId } } };
+    return { audio: false, video: { ...video, deviceId: { exact: deviceId } } };
   }
-  return { audio: false, video: { facingMode: { ideal: facing } } };
+  return { audio: false, video: { ...video, facingMode: { ideal: facing } } };
+}
+
+export function resolveFacing(
+  requested: CameraFacing,
+  settingsFacing: string | undefined,
+): CameraFacing {
+  return settingsFacing === "user" || settingsFacing === "environment" ? settingsFacing : requested;
 }
 
 export function cameraFileName(now: number): string {

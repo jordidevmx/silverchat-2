@@ -49,6 +49,8 @@ export function PhotoEditorPanel({
   const [stagedPreviewUrl, setStagedPreviewUrl] = useState("");
   const uploadRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const focusCaptureRef = useRef(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const cropControllerRef = useRef<AbortController | null>(null);
 
@@ -65,6 +67,12 @@ export function PhotoEditorPanel({
     },
     [source],
   );
+
+  useEffect(() => {
+    if (!area || !focusCaptureRef.current) return;
+    focusCaptureRef.current = false;
+    saveButtonRef.current?.focus();
+  }, [area]);
 
   useEffect(() => {
     if (!stagedFile) {
@@ -318,7 +326,12 @@ export function PhotoEditorPanel({
                 <X size={16} />
                 {t("Discard crop")}
               </Button>
-              <Button type="button" disabled={!area || disabled} onClick={() => void commitCrop()}>
+              <Button
+                ref={saveButtonRef}
+                type="button"
+                disabled={!area || disabled}
+                onClick={() => void commitCrop()}
+              >
                 <Check size={16} />
                 {applyLabel ?? t(disabled ? "Saving…" : "Apply photo")}
               </Button>
@@ -331,6 +344,7 @@ export function PhotoEditorPanel({
         <CameraCaptureDialog
           facing="user"
           onCapture={(file) => {
+            focusCaptureRef.current = true;
             setCameraOpen(false);
             selectFile(file);
           }}

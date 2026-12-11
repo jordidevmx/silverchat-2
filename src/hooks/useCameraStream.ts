@@ -5,6 +5,7 @@ import {
   cameraConstraints,
   classifyCameraError,
   isCameraSupported,
+  resolveFacing,
 } from "@/lib/camera-capture";
 
 export type CameraStatus = "requesting" | "ready" | "unsupported" | "error";
@@ -16,6 +17,7 @@ export function useCameraStream({ open, facing }: { open: boolean; facing: Camer
   const activeDeviceRef = useRef<string | undefined>(undefined);
   const [status, setStatus] = useState<CameraStatus>("requesting");
   const [errorKind, setErrorKind] = useState<CameraErrorKind>("unknown");
+  const [activeFacing, setActiveFacing] = useState<CameraFacing>(facing);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState<string | undefined>();
   const [attempt, setAttempt] = useState(0);
@@ -48,6 +50,7 @@ export function useCameraStream({ open, facing }: { open: boolean; facing: Camer
     const isCurrent = () => !cancelled && generation === generationRef.current;
     setStatus("requesting");
     setErrorKind("unknown");
+    setActiveFacing(facing);
 
     const start = async () => {
       let stream: MediaStream;
@@ -77,15 +80,22 @@ export function useCameraStream({ open, facing }: { open: boolean; facing: Camer
         try {
           await video.play();
         } catch {
-          // Autoplay can be blocked before the gesture paints; the preview stays paused.
+          if (!isCurrent()) return;
+          stopCamera();
+          setErrorKind("unknown");
+          setStatus("error");
+          return;
         }
       }
       if (!isCurrent()) {
-        stopCamera();
+        for (const track of stream.getTracks()) track.stop();
+        if (videoRef.current?.srcObject === stream) videoRef.current.srcObject = null;
         return;
       }
 
-      activeDeviceRef.current = stream.getVideoTracks()[0]?.getSettings().deviceId;
+      const settings = stream.getVideoTracks()[0]?.getSettings();
+      activeDeviceRef.current = settings?.deviceId;
+      setActiveFacing(resolveFacing(facing, settings?.facingMode));
 
       for (const track of stream.getVideoTracks()) {
         track.addEventListener("ended", () => {
@@ -148,6 +158,7 @@ export function useCameraStream({ open, facing }: { open: boolean; facing: Camer
     videoRef,
     status,
     errorKind,
+    activeFacing,
     canSwitch: status === "ready" && devices.length > 1,
     switchCamera,
     retry,

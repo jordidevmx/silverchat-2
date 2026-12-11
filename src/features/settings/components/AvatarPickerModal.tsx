@@ -62,6 +62,8 @@ export function AvatarPickerModal({
   const bodyRef = useRef<HTMLDivElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const focusCaptureRef = useRef(false);
   const dragDepthRef = useRef(0);
   const cropControllerRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(false);
@@ -151,6 +153,12 @@ export function AvatarPickerModal({
     },
     [source],
   );
+
+  useEffect(() => {
+    if (!area || !focusCaptureRef.current) return;
+    focusCaptureRef.current = false;
+    saveButtonRef.current?.focus();
+  }, [area]);
 
   const selectFile = useCallback((file?: File) => {
     if (!file) return;
@@ -513,6 +521,7 @@ export function AvatarPickerModal({
                 {t("Cancel")}
               </Button>
               <Button
+                ref={saveButtonRef}
                 className="rounded-xl"
                 type="button"
                 disabled={!area || busy}
@@ -562,6 +571,7 @@ export function AvatarPickerModal({
         <CameraCaptureDialog
           facing="user"
           onCapture={(file) => {
+            focusCaptureRef.current = true;
             setCamera(false);
             selectFile(file);
           }}
