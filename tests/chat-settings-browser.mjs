@@ -676,7 +676,7 @@ try {
   await page.getByRole("dialog", { name: "Change photo" }).waitFor({ state: "hidden" });
   assert.match(groupAvatar, new RegExp(`^chat-${groupId}/group-.*\\.webp$`));
   assert.equal(uploadBytes.at(-1).type, "image/webp");
-  await page.getByRole("link", { name: "View members →" }).click();
+  await page.getByRole("link", { name: "View members", exact: true }).click();
   await page.getByRole("heading", { name: "3 members", exact: true }).waitFor();
   contactChatAvailable = false;
   await page.getByRole("button", { name: /Alice Rivera.*Owner/ }).click();
@@ -800,6 +800,41 @@ try {
   await popup.waitForURL(/storage/);
   await popup.close();
   await goto(groupId, "/info");
+  const infoActions = page.locator(".group-info-actions");
+  assert.equal(await infoActions.getByRole("link").count(), 2);
+  assert.equal(
+    await infoActions.getByRole("button", { name: "Add members", exact: true }).count(),
+    1,
+  );
+  await page.getByRole("link", { name: "View members", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Shared media", exact: true }).waitFor();
+  assert.ok(
+    (await infoActions.getByRole("link").first().boundingBox()).height >= 44,
+    "Group info action rows keep a comfortable touch target",
+  );
+  const stack = page.locator(".group-settings-stack");
+  assert.equal(
+    await stack.evaluate((el) => getComputedStyle(el).rowGap),
+    "20px",
+    "Group info sections share one vertical gap",
+  );
+  const [inviteBox, permissionsBox, leaveBox] = await Promise.all([
+    page.locator(".group-invite-card").boundingBox(),
+    page.locator(".chat-permissions-card").boundingBox(),
+    page.getByRole("button", { name: "Leave group", exact: true }).boundingBox(),
+  ]);
+  const verticalGap = (a, b) => b.y - (a.y + a.height);
+  assert.ok(
+    inviteBox &&
+      permissionsBox &&
+      leaveBox &&
+      verticalGap(inviteBox, permissionsBox) >= 16 &&
+      verticalGap(permissionsBox, leaveBox) >= 16,
+    "Invite link, permissions and leave button are visually separated",
+  );
+  await infoActions.getByRole("button", { name: "Add members", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add members", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   const adminToggle = page.getByRole("switch", { name: /Only admins can send messages/i });
   await adminToggle.waitFor();
   assert.equal(await adminToggle.getAttribute("aria-checked"), "false");
@@ -818,6 +853,12 @@ try {
     await page.getByRole("switch", { name: /Only admins can send messages/i }).count(),
     0,
   );
+  assert.equal(
+    await page.getByRole("button", { name: "Add members", exact: true }).count(),
+    0,
+    "Members without permission do not see the add members row",
+  );
+  assert.equal(await page.getByRole("link", { name: "View members", exact: true }).count(), 1);
   await goto(groupId);
   await page.getByRole("button", { name: "Chat options", exact: true }).click();
   assert.equal(await page.getByRole("menuitem", { name: "Add members", exact: true }).count(), 0);

@@ -139,12 +139,6 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .group-links {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    padding: 24px 0;
-  }
   .group-member {
     display: flex;
     align-items: center;
@@ -435,25 +429,6 @@
     color: var(--neon);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-silver);
-  }
-  .chat-settings-panel .group-links {
-    display: grid;
-    gap: 0;
-    margin: 20px 0;
-    border-radius: 18px;
-    overflow: hidden;
-  }
-  .chat-settings-panel .group-links a {
-    color: var(--foreground);
-    padding: 16px;
-    font-size: 14px;
-    transition: background var(--duration-fast) var(--ease-out);
-  }
-  .chat-settings-panel .group-links a + a {
-    border-top: 1px solid var(--border);
-  }
-  .chat-settings-panel .group-links a:hover {
-    background: color-mix(in oklab, var(--neon) 7%, var(--card));
   }
   .chat-member-section {
     margin: 24px 0;
@@ -1218,7 +1193,6 @@
         .report-safety-option,
         .member-choice
       ),
-    .chat-settings-panel .group-links a,
     .chat-options-menu-v2 button,
     .chat-settings-panel .shared-tabs button,
     .shared-media-tile-v2 {
