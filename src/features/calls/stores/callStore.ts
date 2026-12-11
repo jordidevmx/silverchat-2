@@ -15,6 +15,7 @@ import {
   type CallType,
   type MediaAvailability,
   type MediaDevice,
+  type MediaDiagnosis,
   type PendingCall,
   RING_TIMEOUT_MS,
 } from "../types.ts";
@@ -50,7 +51,13 @@ const defaults = {
   isSpeakerOn: true,
   /** Local capture truth. "unknown" until the call resolves it; a failed
    * publish sets isMicEnabled/isCameraEnabled false and the cause here. */
-  media: { mic: "unknown", camera: "unknown", help: null } as CallMediaState,
+  media: {
+    mic: "unknown",
+    camera: "unknown",
+    diagnosis: {},
+    preferred: {},
+    help: null,
+  } as CallMediaState,
   /** A start/join the user could not complete because of media. */
   pendingCall: null as PendingCall | null,
   isMinimized: false,
@@ -91,6 +98,23 @@ export function notifyCall(note: string | null) {
 export function setMediaAvailability(device: MediaDevice, value: MediaAvailability) {
   const { media } = useCallStore.getState();
   useCallStore.setState({ media: { ...media, [device]: value } });
+}
+
+/** Store the precise cause for one device, so the guide opens with it. */
+export function setMediaDiagnosis(device: MediaDevice, value: MediaDiagnosis) {
+  const { media } = useCallStore.getState();
+  useCallStore.setState({
+    media: { ...media, diagnosis: { ...media.diagnosis, [device]: value } },
+  });
+}
+
+/** Remember (or clear) the input that actually worked, per device. */
+export function setPreferredDevice(device: MediaDevice, deviceId: string | undefined) {
+  const { media } = useCallStore.getState();
+  const preferred = { ...media.preferred };
+  if (deviceId) preferred[device] = deviceId;
+  else delete preferred[device];
+  useCallStore.setState({ media: { ...media, preferred } });
 }
 
 /** Open the step-by-step guide for one device. */
@@ -164,6 +188,7 @@ export function enterIncomingCall(
   expiresInMs: number,
   selfId: string | null = null,
 ) {
+  const { media } = useCallStore.getState();
   useCallStore.setState({
     ...defaults,
     phase: "incoming-ringing",
@@ -171,6 +196,7 @@ export function enterIncomingCall(
     other,
     selfId,
     ringDeadline: ringDeadlineFrom(expiresInMs),
+    media: { ...defaults.media, preferred: media.preferred },
   });
 }
 
@@ -180,6 +206,7 @@ export function enterOutgoingCall(
   other: CallParticipant,
   selfId: string | null = null,
 ) {
+  const { media } = useCallStore.getState();
   useCallStore.setState({
     ...defaults,
     phase: "outgoing-ringing",
@@ -187,5 +214,6 @@ export function enterOutgoingCall(
     other,
     selfId,
     ringDeadline: ringDeadlineFrom(RING_TIMEOUT_MS),
+    media: { ...defaults.media, preferred: media.preferred },
   });
 }

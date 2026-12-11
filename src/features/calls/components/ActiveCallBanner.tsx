@@ -43,14 +43,17 @@ export function ActiveCallBanner() {
       : other?.display_name?.trim() || say("Unavailable contact");
   const isVideoBanner = resolved.bannerKind === "video";
   const micBlocked = isMediaFailure(mediaMic);
+  const micSilent = mediaMic === "silent";
   const micPending = mediaMic === "unknown";
-  const micLabel = micBlocked
-    ? say("Microphone blocked")
-    : micPending
-      ? say("Connecting microphone…")
-      : isMicEnabled
-        ? say("Mute microphone")
-        : say("Unmute microphone");
+  const micLabel = micSilent
+    ? say("Microphone silent")
+    : micBlocked
+      ? say("Microphone blocked")
+      : micPending
+        ? say("Connecting microphone…")
+        : isMicEnabled
+          ? say("Mute microphone")
+          : say("Unmute microphone");
 
   return (
     <aside

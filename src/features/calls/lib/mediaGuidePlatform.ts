@@ -1,5 +1,8 @@
-// Which step recipe a user sees. Pure and injectable so the platform matrix is
-// testable without a browser; the PWA install hook stays untouched.
+// Which step recipe a user sees, plus the browser/OS families the copy needs.
+// Pure and injectable so the platform matrix is testable without a browser;
+// the PWA install hook stays untouched.
+import type { BrowserFamily, OsFamily } from "../types.ts";
+
 export type MediaGuideRecipe =
   | "android-chrome"
   | "android-pwa"
@@ -13,22 +16,61 @@ export interface PlatformInput {
   platform?: string;
   maxTouchPoints?: number;
   standalone?: boolean;
+  /** navigator.brave?.isBrave() when available; the UA is the fallback. */
+  isBrave?: boolean;
+}
+
+export interface PlatformInfo {
+  recipe: MediaGuideRecipe;
+  browser: BrowserFamily;
+  os: OsFamily;
+  standalone: boolean;
+}
+
+function detectBrowser(ua: string, isBrave: boolean): BrowserFamily {
+  if (isBrave || /Brave\//i.test(ua)) return "brave";
+  if (/Edg\//i.test(ua)) return "edge";
+  if (/SamsungBrowser\//i.test(ua)) return "samsung";
+  if (/Firefox\/|FxiOS\//i.test(ua)) return "firefox";
+  if (/Chrome\/|CriOS\//i.test(ua)) return "chrome";
+  if (/Safari\//i.test(ua)) return "safari";
+  return "other";
+}
+
+function detectOs(ua: string, platform?: string, maxTouchPoints?: number): OsFamily {
+  // iPadOS reports a desktop Mac UA; touch points are what expose it.
+  const isIPadOS = platform === "MacIntel" && (maxTouchPoints ?? 0) > 1;
+  if (/iPhone|iPad|iPod/.test(ua) || isIPadOS) return "ios";
+  if (/Android/.test(ua)) return "android";
+  if (/Windows/.test(ua)) return "windows";
+  if (/Macintosh|Mac OS X/.test(ua)) return "macos";
+  if (/Linux/.test(ua)) return "linux";
+  return "other";
+}
+
+export function detectPlatform(input: PlatformInput): PlatformInfo {
+  const ua = input.userAgent ?? "";
+  const standalone = input.standalone ?? false;
+  const browser = detectBrowser(ua, input.isBrave ?? false);
+  const os = detectOs(ua, input.platform, input.maxTouchPoints);
+
+  if (!ua) return { recipe: "generic", browser, os, standalone };
+
+  if (os === "ios") {
+    if (standalone) return { recipe: "ios-pwa", browser, os, standalone };
+    // Every iOS browser uses WebKit, but only Safari shows the "aA" menu.
+    // Keep the historical UA heuristic so iPadOS (desktop UA) stays Safari.
+    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    return { recipe: isSafari ? "ios-safari" : "generic", browser, os, standalone };
+  }
+
+  if (os === "android") {
+    return { recipe: standalone ? "android-pwa" : "android-chrome", browser, os, standalone };
+  }
+
+  return { recipe: "desktop", browser, os, standalone };
 }
 
 export function detectGuideRecipe(input: PlatformInput): MediaGuideRecipe {
-  const ua = input.userAgent ?? "";
-  if (!ua) return "generic";
-
-  // iPadOS reports a desktop Mac UA; touch points are what expose it.
-  const isIPadOS = input.platform === "MacIntel" && (input.maxTouchPoints ?? 0) > 1;
-  const isIOS = /iPhone|iPad|iPod/.test(ua) || isIPadOS;
-  if (isIOS) {
-    if (input.standalone) return "ios-pwa";
-    // Every iOS browser uses WebKit, but only Safari shows the "aA" menu.
-    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-    return isSafari ? "ios-safari" : "generic";
-  }
-
-  if (/Android/.test(ua)) return input.standalone ? "android-pwa" : "android-chrome";
-  return "desktop";
+  return detectPlatform(input).recipe;
 }

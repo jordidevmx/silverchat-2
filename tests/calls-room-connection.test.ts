@@ -36,12 +36,18 @@ class FakeRoom {
   disconnectCalls = 0;
   micEnabledCalls = 0;
   cameraEnabledCalls = 0;
+  switchCalls: { kind: string; deviceId: string }[] = [];
+  switchFailure: unknown = null;
   /** Optional gates so a test can dispose between publishes and setState. */
   micGate: { promise: Promise<void>; resolve: () => void } | null = null;
   cameraGate: { promise: Promise<void>; resolve: () => void } | null = null;
   /** Optional publish failures, thrown after the gate. */
   micFailure: unknown = null;
   cameraFailure: unknown = null;
+  switchActiveDevice = async (kind: string, deviceId: string) => {
+    this.switchCalls.push({ kind, deviceId });
+    if (this.switchFailure) throw this.switchFailure;
+  };
   localParticipant = {
     identity: "local-user",
     setMicrophoneEnabled: async () => {
@@ -121,7 +127,14 @@ test.beforeEach(() => {
     phase: "answered",
     isMicEnabled: false,
     isCameraEnabled: false,
-    media: { mic: "unknown", camera: "unknown", help: null },
+    media: {
+      ...useCallStore.getState().media,
+      mic: "unknown",
+      camera: "unknown",
+      diagnosis: {},
+      preferred: {},
+      help: null,
+    },
     pendingCall: null,
     call: {
       id: CALL_ID,
@@ -391,5 +404,67 @@ test("a successful publish records the device as available", async () => {
   assert.equal(state.isMicEnabled, true);
   assert.equal(state.media.mic, "ok");
   assert.equal(state.media.camera, "unknown", "a voice call never touches the camera");
+  attempt.dispose();
+});
+
+test("the preferred microphone is applied before publishing", async () => {
+  useCallStore.setState({
+    media: { ...useCallStore.getState().media, preferred: { mic: "dev-1" } },
+  });
+  const h = makeHarness();
+  const attempt = h.start();
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  assert.deepEqual(attempt.room?.switchCalls, [{ kind: "audioinput", deviceId: "dev-1" }]);
+  assert.equal(useCallStore.getState().isMicEnabled, true);
+  attempt.dispose();
+});
+
+test("a stale preferred microphone falls back to the default publish", async () => {
+  useCallStore.setState({
+    media: { ...useCallStore.getState().media, preferred: { mic: "stale-id" } },
+  });
+  const h = makeHarness();
+  const attempt = h.start((room) => {
+    room.switchFailure = new DOMException("gone", "NotFoundError");
+  });
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  const state = useCallStore.getState();
+  assert.deepEqual(attempt.room?.switchCalls, [{ kind: "audioinput", deviceId: "stale-id" }]);
+  assert.equal(attempt.room?.micEnabledCalls, 1);
+  assert.equal(state.isMicEnabled, true);
+  assert.deepEqual(state.media.preferred, {}, "the stale preference is cleared");
+  attempt.dispose();
+});
+
+test("without a preferred device no switch is attempted", async () => {
+  const h = makeHarness();
+  const attempt = h.start();
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  assert.deepEqual(attempt.room?.switchCalls, []);
+  attempt.dispose();
+});
+
+test("a publish failure stores the precise diagnosis", async () => {
+  const h = makeHarness();
+  const attempt = h.start((room) => {
+    room.micFailure = new DOMException("busy", "NotReadableError");
+  });
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  const state = useCallStore.getState();
+  assert.equal(state.media.mic, "busy");
+  assert.equal(state.media.diagnosis.mic?.cause, "busy");
+  assert.equal(state.room, attempt.room, "the call stays connected");
   attempt.dispose();
 });

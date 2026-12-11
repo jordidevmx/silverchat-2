@@ -89,6 +89,7 @@ export function FloatingCallWindow() {
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
   const mediaMic = useCallStore((state) => state.media.mic);
   const micBlocked = isMediaFailure(mediaMic);
+  const micSilent = mediaMic === "silent";
   const remoteAudioLevel = orderedMembers(participants)
     .filter((member) => member.id !== selfId)
     .reduce((max, member) => Math.max(max, member.audioLevel), 0);
@@ -390,8 +391,8 @@ export function FloatingCallWindow() {
           type="button"
           className="call-floating-media"
           data-call-media-control="mic"
-          aria-label={say("Microphone blocked")}
-          title={say("Microphone blocked")}
+          aria-label={micSilent ? say("Microphone silent") : say("Microphone blocked")}
+          title={micSilent ? say("Microphone silent") : say("Microphone blocked")}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();

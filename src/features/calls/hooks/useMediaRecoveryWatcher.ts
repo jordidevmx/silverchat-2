@@ -3,7 +3,7 @@
 // starts a permission prompt on its own.
 import { useEffect, useRef } from "react";
 import { isMediaFailure, watchAvailability } from "../lib/mediaAccess";
-import { retryMedia } from "../lib/mediaRecovery";
+import { repairMedia } from "../lib/mediaRepair";
 import { useCallStore } from "../stores/callStore";
 import type { MediaDevice } from "../types";
 
@@ -16,16 +16,12 @@ export function useMediaRecoveryWatcher() {
 
   // Only watch while the failure is actually on screen: an open guide, or the
   // in-call notice. A canceled predial guide must not keep probing in the
-  // background on every focus.
+  // background on every focus. `silent` has no reliable background analysis.
+  const micFailing = isMediaFailure(mic) && mic !== "silent";
+  const cameraFailing = isMediaFailure(camera) && camera !== "silent";
   const device: MediaDevice | null =
     help?.device ??
-    (phase === "answered"
-      ? isMediaFailure(mic)
-        ? "mic"
-        : isMediaFailure(camera)
-          ? "camera"
-          : null
-      : null);
+    (phase === "answered" ? (micFailing ? "mic" : cameraFailing ? "camera" : null) : null);
 
   useEffect(() => {
     if (!device) return;
@@ -35,9 +31,16 @@ export function useMediaRecoveryWatcher() {
       // nothing left to probe; avoid a redundant publish during the success
       // announcement.
       const status = useCallStore.getState().media[device];
-      if (status === "ok" || status === "unknown" || status === "unsupported") return;
+      if (
+        status === "ok" ||
+        status === "unknown" ||
+        status === "unsupported" ||
+        status === "silent"
+      ) {
+        return;
+      }
       inFlight.current = true;
-      void retryMedia(device).finally(() => {
+      void repairMedia(device, { mode: "background" }).finally(() => {
         inFlight.current = false;
       });
     };

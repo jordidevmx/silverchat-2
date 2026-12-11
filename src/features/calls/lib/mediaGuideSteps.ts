@@ -1,15 +1,21 @@
 // Recovery steps as English source keys; useCallText translates them and
 // fills {device}. Permission steps only apply to a blocked permission — a
 // missing or busy device cannot be fixed from site settings.
-import type { MediaAvailability, MediaDevice } from "../types.ts";
-import type { MediaGuideRecipe } from "./mediaGuidePlatform.ts";
+import type {
+  MediaAvailability,
+  MediaDevice,
+  MediaDiagnosis,
+  MediaDiagnosisCause,
+  OsFamily,
+} from "../types.ts";
+import type { PlatformInfo } from "./mediaGuidePlatform.ts";
 
 export const DEVICE_LABEL = {
   mic: "microphone",
   camera: "camera",
 } as const;
 
-const blocked: Record<MediaGuideRecipe, string[]> = {
+const blocked: Record<PlatformInfo["recipe"], string[]> = {
   "android-chrome": [
     "Tap the lock or site-settings icon in the address bar.",
     'Open "Permissions".',
@@ -47,45 +53,250 @@ const blocked: Record<MediaGuideRecipe, string[]> = {
   ],
 };
 
-export function mediaCauseTitle(cause: MediaAvailability, device: MediaDevice): string | null {
+function systemPermissionSteps(os: OsFamily): string[] {
+  switch (os) {
+    case "windows":
+      return [
+        "Open the Start menu.",
+        'Open "Settings".',
+        'Open "Privacy → Microphone".',
+        'Turn on "Allow apps to access your microphone" and "Allow desktop apps to access your microphone".',
+        "Restart your browser.",
+      ];
+    case "macos":
+      return [
+        "Open the Apple menu.",
+        'Open "System Settings".',
+        'Open "Privacy & Security → Microphone".',
+        "Turn on your browser.",
+        "Restart your browser.",
+      ];
+    case "linux":
+      return [
+        "Open your system settings.",
+        'Open "Privacy" or "Sound".',
+        "Allow your browser to use the microphone.",
+        "Restart your browser.",
+      ];
+    case "android":
+      return [
+        'Open your phone\'s "Settings".',
+        'Open "Apps", then your browser.',
+        'Open "Permissions", then "Microphone".',
+        'Choose "Allow", then come back and tap Retry.',
+      ];
+    case "ios":
+      return [
+        'Open the "Settings" app.',
+        'Find your browser or "SilverChat".',
+        "Allow microphone access.",
+        "Come back and tap Retry.",
+      ];
+    default:
+      return [
+        "Open your system privacy settings.",
+        "Allow your browser to use the microphone.",
+        "Come back and tap Retry.",
+      ];
+  }
+}
+
+function noDeviceSteps(os: OsFamily): string[] {
+  if (os === "windows") {
+    return [
+      "If your microphone has a mute button, tap it to turn it on.",
+      "Unplug the microphone and plug it back in. If it uses a hub, connect it directly to the PC.",
+      "Open the Start menu → Settings → System → Sound → Input and choose your microphone.",
+      "If it still does not appear, restart the computer.",
+    ];
+  }
+  if (os === "macos") {
+    return [
+      "If your microphone has a mute button, tap it to turn it on.",
+      "Unplug the microphone and plug it back in.",
+      "Open System Settings → Sound → Input and choose your microphone.",
+      "If it still does not appear, restart the computer.",
+    ];
+  }
+  if (os === "android" || os === "ios") {
+    return [
+      "If your microphone has a mute button, tap it to turn it on.",
+      "Unplug and reconnect it if it is external.",
+      "Open your phone's settings and check the microphone permission.",
+      "Come back and tap Retry.",
+    ];
+  }
+  return [
+    "If your microphone has a mute button, tap it to turn it on.",
+    "Unplug the microphone and plug it back in.",
+    "Open your system sound settings and choose your microphone.",
+    "If it still does not appear, restart the computer.",
+  ];
+}
+
+function deviceMissingSteps(): string[] {
+  return [
+    'The default "{device}" is not available.',
+    "Make sure it is connected, then tap Retry.",
+    'If it still fails, choose another "{device}" in your system settings.',
+  ];
+}
+
+export function mediaCauseTitle(
+  cause: MediaDiagnosisCause | MediaAvailability,
+  device: MediaDevice,
+): string | null {
   // Separate keys per device: Spanish adjectives and articles inflect, and a
   // single "{device}" template would produce "cámara bloqueado".
   const mic = device === "mic";
   switch (cause) {
-    case "blocked":
-      return mic ? "Your microphone is blocked" : "Your camera is blocked";
-    case "missing":
-      return mic ? "No microphone found" : "No camera found";
-    case "busy":
-      return mic ? "Your microphone is busy" : "Your camera is busy";
+    case "ok":
+      return "You are all set";
+    case "insecure":
+      return mic ? "This page cannot use the microphone" : "This page cannot use the camera";
     case "unsupported":
       return mic ? "This browser cannot use the microphone" : "This browser cannot use the camera";
+    case "blocked":
+      return mic ? "Your microphone is blocked" : "Your camera is blocked";
+    case "os-blocked":
+      return mic ? "Your system is blocking the microphone" : "Your system is blocking the camera";
+    case "no-device":
+      return mic ? "No microphone available" : "No camera available";
+    case "device-missing":
+      return mic
+        ? "The default microphone is not available"
+        : "The default camera is not available";
+    case "busy":
+      return mic ? "Your microphone is busy" : "Your camera is busy";
+    case "constraints":
+      return mic
+        ? "The microphone settings are not supported"
+        : "The camera settings are not supported";
+    case "silent":
+      return "No sound is arriving from your microphone";
+    case "missing":
+      return mic ? "No microphone found" : "No camera found";
+    case "unknown":
+      return null;
     default:
       return null;
   }
 }
 
-export function mediaGuideSteps(cause: MediaAvailability, recipe: MediaGuideRecipe): string[] {
+export function mediaGuideSteps(
+  cause: MediaDiagnosisCause,
+  platform: PlatformInfo,
+  options: { permissionUnknown?: boolean } = {},
+): string[] {
   switch (cause) {
-    case "blocked":
-      return [...blocked[recipe]];
-    case "missing":
-      return [
-        "Make sure the device is available and connected.",
-        "If it has a switch, turn it on.",
-        "Then tap Retry.",
-      ];
+    case "blocked": {
+      const site = blocked[platform.recipe];
+      return options.permissionUnknown
+        ? [...systemPermissionSteps(platform.os), ...site]
+        : [...site];
+    }
+    case "os-blocked":
+      return systemPermissionSteps(platform.os);
+    case "no-device":
+      return noDeviceSteps(platform.os);
+    case "device-missing":
+      return deviceMissingSteps();
     case "busy":
       return [
         "Close other apps that may be using it, such as another call or recording app.",
         "Then tap Retry.",
+      ];
+    case "constraints":
+      return [
+        "The browser asked for a setting this device does not support.",
+        "Tap Retry to use the default settings.",
       ];
     case "unsupported":
       return [
         "This browser cannot use it for calls.",
         "Try Chrome, Edge or Safari on this device.",
       ];
+    case "insecure":
+      return [
+        "Open this page with https:// instead of http://.",
+        "If you are testing on your own computer, http://localhost is allowed.",
+      ];
+    case "silent":
+      return [
+        "If your microphone has a mute button, tap it to turn it on.",
+        "Raise the input volume in your system sound settings.",
+        "Speak again and tap Retry.",
+      ];
     default:
       return [];
+  }
+}
+
+export function mediaCauseSummary(
+  cause: MediaDiagnosisCause,
+  device: MediaDevice,
+  permissionUnknown = false,
+): string {
+  const mic = device === "mic";
+  switch (cause) {
+    case "insecure":
+      return "Open this page with https:// so the browser can ask for the microphone.";
+    case "unsupported":
+      return mic
+        ? "This browser does not let the page use the microphone."
+        : "This browser does not let the page use the camera.";
+    case "blocked":
+      return permissionUnknown
+        ? "The browser or the system is blocking it."
+        : "The site permission is set to Block.";
+    case "os-blocked":
+      return "The browser permission is fine; the system is blocking it.";
+    case "no-device":
+      return mic
+        ? "The browser permission is fine, but the system is not giving the browser any microphone."
+        : "The browser permission is fine, but the system is not giving the browser any camera.";
+    case "device-missing":
+      return "The default device is not available; we will try the others.";
+    case "busy":
+      return "Another app or driver is holding the device.";
+    case "constraints":
+      return "The requested settings are not supported by this device.";
+    case "silent":
+      return "The device opened, but the sound check heard nothing.";
+    case "ok":
+      return "The device is ready.";
+    default:
+      return "We have not identified the cause yet.";
+  }
+}
+
+export function guidePrimaryAction(
+  diagnosis: MediaDiagnosis,
+  inCall: boolean,
+): { label: string; kind: "repair" | "close" } {
+  switch (diagnosis.cause) {
+    case "insecure":
+    case "unsupported":
+      return { label: "Close", kind: "close" };
+    case "blocked":
+    case "os-blocked":
+      return { label: "I changed it, check again", kind: "repair" };
+    case "no-device":
+    case "device-missing":
+      return {
+        label: diagnosis.device === "mic" ? "Find microphone" : "Find camera",
+        kind: "repair",
+      };
+    case "busy":
+    case "constraints":
+    case "unknown":
+    case "silent":
+      return { label: "Try again", kind: "repair" };
+    case "ok":
+      return inCall
+        ? { label: "Back to the call", kind: "close" }
+        : { label: "Continue", kind: "close" };
+    default:
+      return { label: "Close", kind: "close" };
   }
 }

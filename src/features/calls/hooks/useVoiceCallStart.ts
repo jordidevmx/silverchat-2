@@ -13,14 +13,30 @@ export function useVoiceCallStart() {
   const start = useCallback(
     (
       chatId: string,
-      options?: { onSuccess?: () => void; onDismiss?: () => void; memberIds?: string[] },
+      options?: {
+        onSuccess?: () => void;
+        onDismiss?: () => void;
+        memberIds?: string[];
+        deviceId?: string;
+      },
     ) => {
       if (startCall.isPending) return;
       // Remember the call so a media recovery can continue it without losing
       // the chat or the selected members.
-      setPendingCall({ kind: "start", chatId, type: "voice", memberIds: options?.memberIds });
+      setPendingCall({
+        kind: "start",
+        chatId,
+        type: "voice",
+        memberIds: options?.memberIds,
+        deviceId: options?.deviceId,
+      });
       startCall.mutate(
-        { chatId, type: "voice", memberIds: options?.memberIds },
+        {
+          chatId,
+          type: "voice",
+          memberIds: options?.memberIds,
+          deviceId: options?.deviceId,
+        },
         {
           onSuccess: () => {
             setPendingCall(null);

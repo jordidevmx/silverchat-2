@@ -1,19 +1,10 @@
-// Recovery: probe the device again and, inside a call, publish it into the
-// live room. Every outcome lands in the store so all surfaces stay truthful.
+// Recovery primitives: publish one device into the live room, keep the store
+// truthful, and never let a failed device end the call.
 import type { LocalAudioTrack, LocalVideoTrack, Room } from "livekit-client";
-import { useCallStore } from "../stores/callStore.ts";
-import type { MediaAvailability, MediaDevice } from "../types.ts";
-import { classifyMediaError, detectAvailability, type MediaAccessDeps } from "./mediaAccess.ts";
-
-async function publish(room: Room, device: MediaDevice): Promise<MediaAvailability> {
-  try {
-    if (device === "mic") await room.localParticipant.setMicrophoneEnabled(true);
-    else await room.localParticipant.setCameraEnabled(true);
-    return "ok";
-  } catch (error) {
-    return classifyMediaError(error);
-  }
-}
+import { setPreferredDevice, useCallStore } from "../stores/callStore.ts";
+import type { MediaAvailability, MediaDevice, MediaDiagnosis } from "../types.ts";
+import { classifyMediaError } from "./mediaAccess.ts";
+import { diagnoseMedia, type MediaDiagnosisDeps, toAvailability } from "./mediaDiagnosis.ts";
 
 function markPublished(device: MediaDevice, room: Room) {
   if (device === "mic") {
@@ -33,11 +24,54 @@ function markPublished(device: MediaDevice, room: Room) {
   }));
 }
 
-function markUnavailable(device: MediaDevice, cause: MediaAvailability) {
+function markUnavailable(
+  device: MediaDevice,
+  cause: MediaAvailability,
+  diagnosis?: MediaDiagnosis,
+) {
   useCallStore.setState((state) => ({
     ...(device === "mic" ? { isMicEnabled: false } : { isCameraEnabled: false }),
-    media: { ...state.media, [device]: cause },
+    media: {
+      ...state.media,
+      [device]: cause,
+      ...(diagnosis ? { diagnosis: { ...state.media.diagnosis, [device]: diagnosis } } : {}),
+    },
   }));
+}
+
+/** Publish one device into the live room. No room is a predial success (the
+ * caller writes the store). A stale preferred device falls back to the default
+ * instead of failing. Never throws. */
+export async function publishDevice(
+  device: MediaDevice,
+  deviceId?: string,
+  deps: MediaDiagnosisDeps = {},
+  signal?: AbortSignal,
+): Promise<{ status: MediaAvailability; diagnosis?: MediaDiagnosis }> {
+  const { room } = useCallStore.getState();
+  if (!room) return { status: "ok" };
+
+  if (deviceId && typeof room.switchActiveDevice === "function") {
+    try {
+      await room.switchActiveDevice(device === "mic" ? "audioinput" : "videoinput", deviceId);
+    } catch (error) {
+      console.warn("[call-media] preferred device is no longer available", error);
+      setPreferredDevice(device, undefined);
+    }
+  }
+
+  try {
+    if (device === "mic") await room.localParticipant.setMicrophoneEnabled(true);
+    else await room.localParticipant.setCameraEnabled(true);
+    if (signal?.aborted) return { status: "ok" };
+    markPublished(device, room);
+    return { status: "ok" };
+  } catch (error) {
+    const diagnosis = await diagnoseMedia(device, deps, { active: false, error, deviceId });
+    const status = toAvailability(diagnosis);
+    if (!signal?.aborted) markUnavailable(device, status, diagnosis);
+    return { status, diagnosis };
+  }
 }
 
 /** A failed enable means the device is still off, and the cause is truthful.
@@ -59,26 +93,4 @@ export function applyToggleFailure(
 export function applyToggleSuccess(device: MediaDevice, next: boolean) {
   if (!next) return;
   useCallStore.setState((state) => ({ media: { ...state.media, [device]: "ok" } }));
-}
-
-/** Re-check a device and publish it when a room is live. Never throws: the
- * return value is the resulting availability, already written to the store. */
-export async function retryMedia(
-  device: MediaDevice,
-  deps: MediaAccessDeps = {},
-): Promise<MediaAvailability> {
-  const detected = await detectAvailability(device, deps);
-  const { room } = useCallStore.getState();
-  if (detected !== "ok") {
-    markUnavailable(device, detected);
-    return detected;
-  }
-  if (!room) {
-    useCallStore.setState((state) => ({ media: { ...state.media, [device]: "ok" } }));
-    return "ok";
-  }
-  const result = await publish(room, device);
-  if (result === "ok") markPublished(device, room);
-  else markUnavailable(device, result);
-  return result;
 }

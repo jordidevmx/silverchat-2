@@ -96,6 +96,7 @@ export function CallControls({
     cameraOn: string;
     cameraOff: string;
     micBlocked: string;
+    micSilent: string;
     cameraBlocked: string;
     micPending: string;
     cameraPending: string;
@@ -103,6 +104,7 @@ export function CallControls({
   };
 }) {
   const micPending = state.micAvailability === "unknown";
+  const micSilent = state.micAvailability === "silent";
   const micBlocked = isMediaFailure(state.micAvailability);
   const cameraPending = state.cameraAvailability === "unknown";
   const cameraBlocked = isMediaFailure(state.cameraAvailability);
@@ -113,11 +115,13 @@ export function CallControls({
         label={
           micPending
             ? labels.micPending
-            : micBlocked
-              ? labels.micBlocked
-              : state.isMicEnabled
-                ? labels.mute
-                : labels.unmute
+            : micSilent
+              ? labels.micSilent
+              : micBlocked
+                ? labels.micBlocked
+                : state.isMicEnabled
+                  ? labels.mute
+                  : labels.unmute
         }
         active={micPending || micBlocked ? undefined : !state.isMicEnabled}
         warning={micBlocked}

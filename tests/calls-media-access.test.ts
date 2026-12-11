@@ -2,7 +2,11 @@
 // authoritative, and every probe releases its tracks.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifyMediaError, detectAvailability } from "../src/features/calls/lib/mediaAccess.ts";
+import {
+  classifyMediaError,
+  detectAvailability,
+  isMediaFailure,
+} from "../src/features/calls/lib/mediaAccess.ts";
 
 function makeStream(stopped: string[] = [], kind = "audio") {
   return {
@@ -29,6 +33,13 @@ test("classifyMediaError maps browser DOMException names", () => {
 test("an unknown error is never reported as a permission block", () => {
   assert.equal(classifyMediaError(new Error("boom")), "missing");
   assert.equal(classifyMediaError(null), "missing");
+});
+
+test("silent is a truthful failure state, not a healthy device", () => {
+  assert.equal(isMediaFailure("silent"), true);
+  assert.equal(isMediaFailure("blocked"), true);
+  assert.equal(isMediaFailure("ok"), false);
+  assert.equal(isMediaFailure("unknown"), false);
 });
 
 test("a denied permission is blocked without probing", async () => {

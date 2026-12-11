@@ -1600,7 +1600,128 @@ dialog.call-modal > h2 {
   font-size: 0.8rem;
 }
 
+.call-media-guide-summary {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.call-media-guide-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.call-media-guide-progress-text {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+
+.call-media-guide-progress progress,
+.call-media-guide-level progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0 solid;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+  overflow: clip;
+  accent-color: var(--primary);
+}
+
+.call-media-guide-progress progress::-webkit-progress-bar,
+.call-media-guide-level progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.call-media-guide-progress progress::-webkit-progress-value,
+.call-media-guide-level progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.call-media-guide-progress progress::-moz-progress-bar,
+.call-media-guide-level progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
 .call-media-guide-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.call-media-guide-steps li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding-inline-start: 2px;
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+}
+
+.call-media-guide-steps li[data-state="active"] {
+  color: var(--foreground);
+  font-weight: 550;
+}
+
+.call-media-guide-steps li[data-state="done"] {
+  color: color-mix(in oklab, var(--neon) 70%, var(--foreground));
+}
+
+.call-media-guide-steps li[data-state="failed"] {
+  color: var(--destructive);
+}
+
+.call-media-guide-step-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
+.call-media-guide-step-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.call-media-guide-level {
+  display: grid;
+  gap: 6px;
+}
+
+.call-media-guide-level p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+
+.call-media-guide-silent {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--destructive) 45%, var(--border));
+  border-radius: var(--radius-lg, 12px);
+  background: color-mix(in oklab, var(--destructive) 12%, var(--card));
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.call-media-guide-silent p {
+  margin: 0;
+}
+
+.call-media-guide-guidance {
   display: grid;
   gap: 8px;
   margin: 0;
@@ -1610,8 +1731,26 @@ dialog.call-modal > h2 {
   line-height: 1.5;
 }
 
-.call-media-guide-steps li {
+.call-media-guide-guidance li {
   padding-inline-start: 2px;
+  overflow-wrap: anywhere;
+}
+
+.call-media-guide-details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.call-media-guide-details dt {
+  color: var(--muted-foreground);
+}
+
+.call-media-guide-details dd {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 

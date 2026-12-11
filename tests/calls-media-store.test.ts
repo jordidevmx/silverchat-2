@@ -4,30 +4,79 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   closeMediaHelp,
+  enterOutgoingCall,
   openMediaHelp,
   resetCallStore,
   setMediaAvailability,
+  setMediaDiagnosis,
   setPendingCall,
+  setPreferredDevice,
   useCallStore,
 } from "../src/features/calls/stores/callStore.ts";
+import type { MediaDiagnosis } from "../src/features/calls/types.ts";
+
+const diagnosis: MediaDiagnosis = {
+  device: "mic",
+  cause: "no-device",
+  permission: "granted",
+  permissionUnknown: false,
+  secure: true,
+  supported: true,
+  inputs: 0,
+  enumerated: true,
+  labels: [],
+  browser: "brave",
+  os: "windows",
+  standalone: false,
+  active: false,
+};
 
 test.beforeEach(() => {
   resetCallStore();
   useCallStore.setState({ note: null });
 });
 
-test("media starts unknown and no guide is open", () => {
+test("media starts unknown, without a diagnosis or preference, and no guide", () => {
   const state = useCallStore.getState();
-  assert.deepEqual(state.media, { mic: "unknown", camera: "unknown", help: null });
+  assert.deepEqual(state.media, {
+    mic: "unknown",
+    camera: "unknown",
+    diagnosis: {},
+    preferred: {},
+    help: null,
+  });
   assert.equal(state.pendingCall, null);
 });
 
-test("updating one device keeps the other and the guide", () => {
+test("a precise diagnosis is stored per device without touching the other", () => {
+  setMediaDiagnosis("mic", diagnosis);
+  const { media } = useCallStore.getState();
+  assert.deepEqual(media.diagnosis, { mic: diagnosis });
+});
+
+test("the preferred device round-trips", () => {
+  setPreferredDevice("mic", "dev-1");
+  setPreferredDevice("camera", "cam-1");
+  assert.deepEqual(useCallStore.getState().media.preferred, {
+    mic: "dev-1",
+    camera: "cam-1",
+  });
+});
+
+test("updating one device keeps the other, the diagnosis and the guide", () => {
+  setMediaDiagnosis("mic", diagnosis);
   setMediaAvailability("mic", "blocked");
   openMediaHelp("mic");
   setMediaAvailability("camera", "busy");
   const { media } = useCallStore.getState();
-  assert.deepEqual(media, { mic: "blocked", camera: "busy", help: { device: "mic" } });
+  assert.deepEqual(media.diagnosis, { mic: diagnosis });
+  assert.deepEqual(media, {
+    mic: "blocked",
+    camera: "busy",
+    diagnosis: { mic: diagnosis },
+    preferred: {},
+    help: { device: "mic" },
+  });
 });
 
 test("the guide opens and closes without touching device state", () => {
@@ -39,26 +88,60 @@ test("the guide opens and closes without touching device state", () => {
   assert.equal(useCallStore.getState().media.mic, "missing");
 });
 
-test("pending calls round-trip and reset with the call", () => {
-  setPendingCall({ kind: "start", chatId: "chat-1", type: "voice", memberIds: ["a"] });
+test("starting a call preserves the preferred device and clears help/diagnosis", () => {
+  setPreferredDevice("mic", "dev-1");
+  setMediaDiagnosis("mic", diagnosis);
+  openMediaHelp("mic");
+  enterOutgoingCall(
+    {
+      id: "call-1",
+      chatId: "chat-1",
+      type: "voice",
+      scope: "direct",
+      title: "Peer",
+      roomName: "room-1",
+      initiatorId: null,
+    },
+    { id: "peer" },
+    "me",
+  );
+  const { media } = useCallStore.getState();
+  assert.deepEqual(media.preferred, { mic: "dev-1" });
+  assert.deepEqual(media.diagnosis, {});
+  assert.equal(media.help, null);
+});
+
+test("pending calls round-trip, including the repaired device, and reset", () => {
+  setPendingCall({
+    kind: "start",
+    chatId: "chat-1",
+    type: "voice",
+    memberIds: ["a"],
+    deviceId: "dev-1",
+  });
   assert.deepEqual(useCallStore.getState().pendingCall, {
     kind: "start",
     chatId: "chat-1",
     type: "voice",
     memberIds: ["a"],
+    deviceId: "dev-1",
   });
   resetCallStore();
   assert.equal(useCallStore.getState().pendingCall, null);
 });
 
-test("reset clears media but keeps the transient note", () => {
+test("reset clears the diagnosis and the preference but keeps the transient note", () => {
   setMediaAvailability("mic", "blocked");
+  setMediaDiagnosis("mic", diagnosis);
+  setPreferredDevice("mic", "dev-1");
   openMediaHelp("mic");
   useCallStore.setState({ note: "keep me" });
   resetCallStore();
   assert.deepEqual(useCallStore.getState().media, {
     mic: "unknown",
     camera: "unknown",
+    diagnosis: {},
+    preferred: {},
     help: null,
   });
   assert.equal(useCallStore.getState().note, "keep me");

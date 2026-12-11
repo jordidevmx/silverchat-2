@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-provider";
 import { useVoiceCallStart } from "../hooks/useVoiceCallStart";
 import { useCallText } from "../i18n";
 import { enterJoinedGroupCall, joinActiveGroupCall } from "../lib/activeGroupCall";
+import type { MediaRepairOutcome } from "../lib/mediaRepair";
 import { closeMediaHelp, notifyCall, setPendingCall, useCallStore } from "../stores/callStore";
 import { CallMediaGuide } from "./CallMediaGuide";
 
@@ -25,10 +26,13 @@ export function PendingCallResume() {
     closeMediaHelp();
   };
 
-  const resolved = () => {
+  const resolved = (outcome?: Extract<MediaRepairOutcome, { kind: "fixed" }>) => {
     closeMediaHelp();
     if (pending.kind === "start") {
-      start(pending.chatId, { memberIds: pending.memberIds });
+      start(pending.chatId, {
+        memberIds: pending.memberIds,
+        deviceId: outcome?.deviceId ?? pending.deviceId,
+      });
       return;
     }
     void joinActiveGroupCall(pending.callId).then((joined) => {

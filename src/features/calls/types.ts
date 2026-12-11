@@ -9,15 +9,73 @@ export type CallType = "voice" | "video";
 /** Local capture device the recovery flow can fix. */
 export type MediaDevice = "mic" | "camera";
 
+/** Browser family used to pick the permission-recovery recipe. */
+export type BrowserFamily =
+  | "chrome"
+  | "brave"
+  | "edge"
+  | "firefox"
+  | "safari"
+  | "samsung"
+  | "other";
+
+/** Operating-system family used to pick system-privacy steps. */
+export type OsFamily = "windows" | "macos" | "linux" | "android" | "ios" | "other";
+
 /** Why a local capture device is (or is not) usable. "unknown" belongs to the
- * store only: detection always resolves to a definite value. */
-export type MediaAvailability = "ok" | "blocked" | "missing" | "busy" | "unsupported" | "unknown";
+ * store only: detection always resolves to a definite value. "silent" means
+ * the device opened and published but no sound reached the analyser. */
+export type MediaAvailability =
+  | "ok"
+  | "blocked"
+  | "missing"
+  | "busy"
+  | "unsupported"
+  | "silent"
+  | "unknown";
+
+/** Precise failing layer, richer than the coarse MediaAvailability. */
+export type MediaDiagnosisCause =
+  | "ok"
+  | "insecure"
+  | "unsupported"
+  | "blocked"
+  | "os-blocked"
+  | "no-device"
+  | "device-missing"
+  | "busy"
+  | "constraints"
+  | "silent"
+  | "unknown";
+
+/** One immutable diagnosis shared by the guide, the store and support logs. */
+export interface MediaDiagnosis {
+  device: MediaDevice;
+  cause: MediaDiagnosisCause;
+  permission: PermissionState | "unknown";
+  permissionUnknown: boolean;
+  secure: boolean;
+  supported: boolean;
+  inputs: number;
+  enumerated: boolean;
+  labels: string[];
+  errorName?: string;
+  errorMessage?: string;
+  browser: BrowserFamily;
+  os: OsFamily;
+  standalone: boolean;
+  active: boolean;
+}
 
 /** Local media truth shared by every call surface. "unknown" means the call
  * has not resolved this device yet; the UI must not claim either state. */
 export interface CallMediaState {
   mic: MediaAvailability;
   camera: MediaAvailability;
+  /** Precise diagnosis per device, filled by start/publish/toggle failures. */
+  diagnosis: { mic?: MediaDiagnosis; camera?: MediaDiagnosis };
+  /** Device that actually worked last, so a resume avoids the broken default. */
+  preferred: { mic?: string; camera?: string };
   /** Open step-by-step guide target, if any. */
   help: { device: MediaDevice } | null;
 }
@@ -25,8 +83,22 @@ export interface CallMediaState {
 /** A call the user tried to start or join but could not because of media.
  * Kept so a successful recovery can continue without losing the selection. */
 export type PendingCall =
-  | { kind: "start"; chatId: string; type: CallType; memberIds?: string[] }
-  | { kind: "join"; callId: string; chatId: string; type: CallType; title: string };
+  | {
+      kind: "start";
+      chatId: string;
+      type: CallType;
+      memberIds?: string[];
+      /** Input that worked during recovery; the resume probes it first. */
+      deviceId?: string;
+    }
+  | {
+      kind: "join";
+      callId: string;
+      chatId: string;
+      type: CallType;
+      title: string;
+      deviceId?: string;
+    };
 
 /** Chat shape of a call: direct/self calls keep the two-person flow, group
  * calls use the participant model. */

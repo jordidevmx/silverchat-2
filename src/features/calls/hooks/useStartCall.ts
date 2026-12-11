@@ -11,7 +11,7 @@ import {
 import { canStartCallInPhase } from "../lib/callPresentation";
 import { CallStartError } from "../lib/callStartError";
 import { GROUP_RING_ALL_LIMIT } from "../lib/groupCall";
-import { detectAvailability } from "../lib/mediaAccess";
+import { diagnoseMedia } from "../lib/mediaDiagnosis";
 import { invokeStartCall } from "../lib/startCallRpc";
 import { enterOutgoingCall, useCallStore } from "../stores/callStore";
 import type { CallParticipant, CallType } from "../types";
@@ -35,6 +35,8 @@ interface StartCallInput {
   type: CallType;
   /** Group calls above 20 members pass the selected invitees. */
   memberIds?: string[];
+  /** Input that worked during recovery; the pre-check probes it first. */
+  deviceId?: string;
 }
 
 async function resolveParticipant(chatId: string, userId: string): Promise<CallParticipant> {
@@ -81,8 +83,8 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     // second call instead of letting a member who left come back.
     const active = await fetchActiveCallInChat(input.chatId);
     if (active) {
-      const granted = await detectAvailability("mic");
-      if (granted !== "ok") throw new CallStartError("media", undefined, granted, "mic");
+      const mic = await diagnoseMedia("mic", {}, { active: true, deviceId: input.deviceId });
+      if (mic.cause !== "ok") throw new CallStartError("media", undefined, mic, "mic");
       const joined = await joinActiveGroupCall(active.id);
       if (!joined.ok) throw new CallStartError(joined.full ? "busy" : "error");
       enterJoinedGroupCall({
@@ -105,11 +107,11 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     }
   }
 
-  const mic = await detectAvailability("mic");
-  if (mic !== "ok") throw new CallStartError("media", undefined, mic, "mic");
+  const mic = await diagnoseMedia("mic", {}, { active: true, deviceId: input.deviceId });
+  if (mic.cause !== "ok") throw new CallStartError("media", undefined, mic, "mic");
   if (input.type === "video") {
-    const camera = await detectAvailability("camera");
-    if (camera !== "ok") throw new CallStartError("media", undefined, camera, "camera");
+    const camera = await diagnoseMedia("camera", {}, { active: true });
+    if (camera.cause !== "ok") throw new CallStartError("media", undefined, camera, "camera");
   }
 
   const { data: callId, error } = await invokeStartCall(supabase, {

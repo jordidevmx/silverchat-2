@@ -1,34 +1,50 @@
 // Step-by-step recovery for a blocked or unavailable microphone/camera.
-// Presentation-only: the availability, retry engine and resume callback come
+// Presentation-only: the diagnosis, repair engine and resume callback come
 // from the store and the caller, so the same guide serves predial and in-call.
 import { AlertTriangle, CheckCircle2, Loader2, MicOff, VideoOff } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCallText } from "../i18n";
-import { isMediaFailure } from "../lib/mediaAccess";
-import { detectGuideRecipe } from "../lib/mediaGuidePlatform";
-import { mediaCauseTitle, mediaGuideSteps } from "../lib/mediaGuideSteps";
-import { retryMedia } from "../lib/mediaRecovery";
+import { diagnoseMedia } from "../lib/mediaDiagnosis";
+import { detectPlatform } from "../lib/mediaGuidePlatform";
+import {
+  guidePrimaryAction,
+  mediaCauseSummary,
+  mediaCauseTitle,
+  mediaGuideSteps,
+} from "../lib/mediaGuideSteps";
+import {
+  type MediaRepairOutcome,
+  type MediaRepairStep,
+  type MediaRepairStepId,
+  repairMedia,
+} from "../lib/mediaRepair";
 import { useCallStore } from "../stores/callStore";
-import type { MediaDevice } from "../types";
+import type { MediaDevice, MediaDiagnosis } from "../types";
 
-function readRecipe() {
-  if (typeof navigator === "undefined") return "generic" as const;
-  return detectGuideRecipe({
+type FixedOutcome = Extract<MediaRepairOutcome, { kind: "fixed" }>;
+
+const STEP_LABEL: Record<MediaRepairStepId, string> = {
+  permission: "Checking permissions",
+  scan: "Looking for devices",
+  "wait-device": "Waiting for a device",
+  activate: "Activating the device",
+  publish: "Connecting the call",
+  "test-sound": "Testing the sound",
+  done: "Done",
+};
+
+function readPlatform() {
+  if (typeof navigator === "undefined") return detectPlatform({ userAgent: "" });
+  return detectPlatform({
     userAgent: navigator.userAgent,
     platform: navigator.platform,
     maxTouchPoints: navigator.maxTouchPoints,
     standalone:
       typeof window !== "undefined" &&
       window.matchMedia?.("(display-mode: standalone)").matches === true,
+    isBrave: Boolean((navigator as { brave?: unknown }).brave),
   });
 }
-
-const CAUSE_LABEL: Record<string, string> = {
-  blocked: "permission blocked",
-  missing: "device not found",
-  busy: "device in use",
-  unsupported: "not supported",
-};
 
 export function CallMediaGuide({
   device,
@@ -39,23 +55,25 @@ export function CallMediaGuide({
 }: {
   device: MediaDevice;
   inCall: boolean;
-  onResolved?: () => void;
+  onResolved?: (outcome: FixedOutcome) => void;
   onClose: () => void;
   headingId?: string;
 }) {
   const say = useCallText();
-  const availability = useCallStore((state) => state.media[device]);
-  const recipe = useMemo(readRecipe, []);
+  const storedDiagnosis = useCallStore((state) => state.media.diagnosis[device]);
+  const platform = useMemo(readPlatform, []);
   const generatedId = useId();
   const titleId = headingId ?? generatedId;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const [retrying, setRetrying] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const runRef = useRef(0);
 
-  const cause = isMediaFailure(availability) ? availability : "blocked";
-  const steps = mediaGuideSteps(cause, recipe);
-  const deviceName = say(device === "mic" ? "microphone" : "camera");
-  const done = availability === "ok";
+  const [diagnosis, setDiagnosis] = useState<MediaDiagnosis | null>(storedDiagnosis ?? null);
+  const [phase, setPhase] = useState<"idle" | "running" | "done" | "failed">("idle");
+  const [steps, setSteps] = useState<MediaRepairStep[]>([]);
+  const [outcome, setOutcome] = useState<FixedOutcome | null>(null);
+  const [level, setLevel] = useState(0);
 
   useEffect(() => {
     returnFocus.current =
@@ -79,41 +97,139 @@ export function CallMediaGuide({
     };
   }, [device]);
 
-  // Keep the latest callbacks in refs: a parent re-render must not restart the
-  // success countdown or fire a stale resume.
-  const resolvedRef = useRef(onResolved);
-  const closeRef = useRef(onClose);
-  resolvedRef.current = onResolved;
-  closeRef.current = onClose;
-
-  // Success can come from the explicit retry or from the watcher noticing the
-  // browser setting changed while the app was in the background. Both resume.
   useEffect(() => {
-    if (!done) return;
-    const timer = setTimeout(() => (resolvedRef.current ?? closeRef.current)(), 2_000);
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  // Keep the guide in sync with the watcher / store, including a fresh silent
+  // result written by the repair engine.
+  useEffect(() => {
+    if (storedDiagnosis) setDiagnosis(storedDiagnosis);
+  }, [storedDiagnosis]);
+
+  // Open with the precise cause already known; otherwise do the passive pass
+  // only (no permission prompt on open).
+  useEffect(() => {
+    if (diagnosis) return;
+    let cancelled = false;
+    void diagnoseMedia(device, {}, { active: false }).then((next) => {
+      if (!cancelled) setDiagnosis(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [device, diagnosis]);
+
+  const finish = useCallback(() => {
+    if (outcome) {
+      if (onResolved) onResolved(outcome);
+      else onClose();
+      return;
+    }
+    onClose();
+  }, [onClose, onResolved, outcome]);
+
+  const close = useCallback(() => {
+    abortRef.current?.abort();
+    onClose();
+  }, [onClose]);
+
+  const startRepair = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const run = ++runRef.current;
+    setPhase("running");
+    setSteps([]);
+    setOutcome(null);
+    setLevel(0);
+    void repairMedia(device, {
+      mode: "interactive",
+      inCall,
+      signal: controller.signal,
+      onStep: (next) => {
+        if (runRef.current === run && !controller.signal.aborted) setSteps(next);
+      },
+      onLevel: (rms) => {
+        if (runRef.current === run && !controller.signal.aborted) {
+          setLevel(Math.min(1, rms * 8));
+        }
+      },
+    })
+      .then((result) => {
+        if (runRef.current !== run || controller.signal.aborted) return;
+        if (result.kind === "fixed") {
+          const latest = useCallStore.getState().media.diagnosis[device];
+          if (latest) setDiagnosis(latest);
+          setOutcome(result);
+          setPhase("done");
+          return;
+        }
+        if (result.kind === "failed") {
+          setDiagnosis(result.diagnosis);
+          setPhase("failed");
+        }
+      })
+      .catch(() => {
+        if (runRef.current === run) setPhase("failed");
+      });
+  }, [device, inCall]);
+
+  // Success closes/resumes after 2s, except when the device is open but the
+  // sound check heard nothing: that result must stay on screen.
+  useEffect(() => {
+    if (phase !== "done" || !outcome || outcome.levelCheck === "silent") return;
+    const timer = setTimeout(finish, 2_000);
     return () => clearTimeout(timer);
-  }, [done]);
+  }, [phase, outcome, finish]);
 
-  const retry = async () => {
-    if (retrying) return;
-    setRetrying(true);
-    await retryMedia(device);
-    setRetrying(false);
-  };
-
-  const title = done
-    ? say("You are all set")
-    : (() => {
-        const source = mediaCauseTitle(cause, device);
-        return source ? say(source) : "";
-      })();
+  const silent = phase === "done" && outcome?.levelCheck === "silent";
+  const done = phase === "done" && Boolean(outcome) && !silent;
+  const activeStep = steps.find((step) => step.state === "active") ?? null;
+  const doneSteps = steps.filter((step) => step.state === "done").length;
+  const guidance = diagnosis
+    ? mediaGuideSteps(diagnosis.cause, platform, {
+        permissionUnknown: diagnosis.permissionUnknown,
+      })
+    : [];
+  const primary = diagnosis
+    ? guidePrimaryAction(diagnosis, inCall)
+    : { label: "Try again", kind: "repair" as const };
+  const title = silent
+    ? say("No sound is arriving from your microphone")
+    : done
+      ? say("You are all set")
+      : diagnosis
+        ? say(mediaCauseTitle(diagnosis.cause, device) ?? "Check the device")
+        : say("Checking the device…");
+  const summary = silent
+    ? say(
+        "The microphone is open, but no sound is arriving. Tap its mute button or raise the input volume, then try again.",
+      )
+    : done
+      ? say(
+          outcome?.levelCheck === "unavailable"
+            ? "The device is connected. We could not test the sound on this browser."
+            : device === "mic"
+              ? "Done, they can hear you."
+              : "Done, they can see you.",
+        )
+      : diagnosis
+        ? say(mediaCauseSummary(diagnosis.cause, device, diagnosis.permissionUnknown))
+        : say("Checking what is available on this device.");
 
   return (
-    <section className="call-media-guide">
-      <div className="call-media-guide-icon" data-state={done ? "ok" : "alert"} aria-hidden="true">
+    <section className="call-media-guide" aria-labelledby={titleId}>
+      <div
+        className="call-media-guide-icon"
+        data-state={done ? "ok" : silent || phase === "failed" ? "alert" : "pending"}
+        aria-hidden="true"
+      >
         {done ? (
           <CheckCircle2 size={22} />
-        ) : cause === "unsupported" ? (
+        ) : diagnosis?.cause === "unsupported" ? (
           <AlertTriangle size={22} />
         ) : device === "mic" ? (
           <MicOff size={22} />
@@ -126,59 +242,125 @@ export function CallMediaGuide({
         {title}
       </h2>
 
-      {done ? (
-        <p className="call-media-guide-done" role="status">
-          {say(device === "mic" ? "Done, they can hear you." : "Done, they can see you.")}
-        </p>
-      ) : (
-        <>
-          <p className="call-media-guide-status" role="status" aria-live="polite">
-            {say("Status: {state}", undefined, {
-              state: say(CAUSE_LABEL[cause] ?? "not supported"),
-            })}
+      <p className="call-media-guide-summary">{summary}</p>
+
+      {phase === "running" && steps.length > 0 && (
+        <div className="call-media-guide-progress">
+          <progress value={doneSteps} max={steps.length} aria-label={say("Repair progress")} />
+          <p className="call-media-guide-progress-text" role="status" aria-live="polite">
+            {activeStep ? say(STEP_LABEL[activeStep.id]) : say("Working…")}
           </p>
+        </div>
+      )}
 
-          <ol className="call-media-guide-steps">
-            {steps.map((step) => (
-              <li key={step}>{say(step, undefined, { device: deviceName })}</li>
-            ))}
-          </ol>
-
-          {cause === "blocked" && (
-            <details className="call-media-guide-more">
-              <summary>{say("Can't find it?")}</summary>
-              <p>
-                {say(
-                  "If the setting is already allowed in the browser, check your system privacy settings and allow access to the device, then try again.",
+      {(phase === "running" || phase === "failed") && steps.length > 0 && (
+        // biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics with list-style:none + grid; the role restores them.
+        <ol className="call-media-guide-steps" role="list">
+          {steps.map((step) => (
+            <li
+              key={step.id}
+              data-state={step.state}
+              aria-current={step.state === "active" ? "step" : undefined}
+            >
+              <span className="call-media-guide-step-icon" aria-hidden="true">
+                {step.state === "done" ? (
+                  <CheckCircle2 size={15} />
+                ) : step.state === "active" ? (
+                  <Loader2 size={15} className="call-media-guide-spinner" />
+                ) : step.state === "failed" ? (
+                  <AlertTriangle size={15} />
+                ) : (
+                  <span className="call-media-guide-step-dot" />
                 )}
-              </p>
-            </details>
-          )}
-        </>
+              </span>
+              <span>{say(STEP_LABEL[step.id])}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {activeStep?.id === "test-sound" && (
+        <div className="call-media-guide-level">
+          <progress
+            value={Math.round(level * 100)}
+            max={100}
+            aria-label={say("Microphone sound level")}
+          />
+          <p>{say("Say something to test the microphone.")}</p>
+        </div>
+      )}
+
+      {silent && (
+        <div className="call-media-guide-silent" role="status">
+          <p>{say("The microphone is open, but no sound is arriving.")}</p>
+          <p>{say("If it has a mute button, tap it. Then try again.")}</p>
+        </div>
+      )}
+
+      {!silent && guidance.length > 0 && (
+        // biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics with a grid display; the role restores them.
+        <ol className="call-media-guide-guidance" role="list">
+          {guidance.map((step) => (
+            <li key={step}>
+              {say(step, undefined, { device: say(device === "mic" ? "microphone" : "camera") })}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {diagnosis && (
+        <details className="call-media-guide-more">
+          <summary>{say("See details")}</summary>
+          <dl className="call-media-guide-details">
+            <dt>{say("Permission")}</dt>
+            <dd>{diagnosis.permission === "unknown" ? say("Unknown") : diagnosis.permission}</dd>
+            <dt>{say("Inputs found")}</dt>
+            <dd>{diagnosis.enumerated ? diagnosis.inputs : say("Unknown")}</dd>
+            <dt>{say("Error")}</dt>
+            <dd>{diagnosis.errorName ?? say("None")}</dd>
+            <dt>{say("Browser")}</dt>
+            <dd>{diagnosis.browser}</dd>
+            <dt>{say("System")}</dt>
+            <dd>{diagnosis.os}</dd>
+          </dl>
+        </details>
       )}
 
       <div className="call-media-guide-actions">
-        {!done && cause !== "unsupported" && (
-          <button
-            type="button"
-            className="call-media-guide-primary"
-            onClick={() => void retry()}
-            disabled={retrying}
-            aria-busy={retrying}
-          >
-            {retrying ? (
-              <Loader2 size={16} className="call-media-guide-spinner" aria-hidden="true" />
-            ) : null}
-            {retrying ? say("Checking…") : inCall ? say("Try again") : say("Try again and call")}
+        {phase === "running" ? (
+          <button type="button" className="call-media-guide-primary" disabled aria-busy="true">
+            <Loader2 size={16} className="call-media-guide-spinner" aria-hidden="true" />
+            {say("Checking…")}
           </button>
+        ) : silent ? (
+          <>
+            <button type="button" className="call-media-guide-primary" onClick={startRepair}>
+              {say("Try again")}
+            </button>
+            <button type="button" className="call-media-guide-secondary" onClick={finish}>
+              {say("Continue anyway")}
+            </button>
+          </>
+        ) : done ? (
+          <button type="button" className="call-media-guide-primary" onClick={finish}>
+            {say(inCall ? "Back to the call" : "Continue")}
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="call-media-guide-primary"
+              onClick={primary.kind === "repair" ? startRepair : close}
+            >
+              {say(primary.label)}
+            </button>
+            {primary.kind === "repair" && (
+              <button type="button" className="call-media-guide-secondary" onClick={close}>
+                {say(inCall ? "Back to the call" : "Cancel")}
+              </button>
+            )}
+          </>
         )}
-        <button
-          type="button"
-          className="call-media-guide-secondary"
-          onClick={done ? (onResolved ?? onClose) : onClose}
-        >
-          {done ? say("Continue") : inCall ? say("Back to the call") : say("Cancel")}
-        </button>
       </div>
     </section>
   );

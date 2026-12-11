@@ -194,6 +194,7 @@ export function ActiveCallModal() {
               cameraOn: say("Turn camera on"),
               cameraOff: say("Turn camera off"),
               micBlocked: say("Microphone blocked"),
+              micSilent: say("Microphone silent"),
               cameraBlocked: say("Camera blocked"),
               micPending: say("Connecting microphone…"),
               cameraPending: say("Connecting camera…"),
