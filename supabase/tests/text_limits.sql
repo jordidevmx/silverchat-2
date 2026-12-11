@@ -48,11 +48,16 @@ SELECT pg_temp.rejects('UPDATE public.profiles SET bio=repeat(''a'',161) WHERE i
 SELECT pg_temp.rejects(format('UPDATE public.profiles SET social_links=%L::jsonb WHERE id=auth.uid()',jsonb_build_object('twitter',repeat('a',501))::text),'Social links');
 SELECT pg_temp.rejects(format('UPDATE public.profiles SET social_links=%L::jsonb WHERE id=auth.uid()',jsonb_build_object('custom',jsonb_build_array(jsonb_build_object('label',repeat('a',501),'url','https://example.test')))::text),'Social links');
 SELECT pg_temp.rejects(format('UPDATE public.profiles SET social_links=%L::jsonb WHERE id=auth.uid()',(SELECT jsonb_build_object('custom',jsonb_agg(jsonb_build_object('label','l','url','https://example.test'))) FROM generate_series(1,21))::text),'Social links');
+SELECT pg_temp.rejects(format('UPDATE public.profiles SET social_links=%L::jsonb WHERE id=auth.uid()',jsonb_build_object('custom',jsonb_build_array(jsonb_build_object('label','l','url','https://example.test','note',repeat('n',501))))::text),'Social links');
 SELECT pg_temp.rejects('UPDATE public.profiles SET social_links=''[]''::jsonb WHERE id=auth.uid()','Social links');
 UPDATE public.profiles SET display_name=repeat('a',50),first_name=repeat('b',50),last_name=repeat('c',50),bio=repeat('d',160),
  social_links='{"twitter":"https://x.com/ok","custom":[{"label":"l","url":"https://example.test"}]}'::jsonb
  WHERE id=auth.uid();
 SELECT pg_temp.assert_true((SELECT length(display_name)=50 AND length(bio)=160 AND jsonb_array_length(social_links->'custom')=1 FROM public.profiles WHERE id=auth.uid()),'Profile limits at exact values accepted');
+UPDATE public.profiles SET social_links=jsonb_build_object('twitter',repeat('t',500),'custom',
+ (SELECT jsonb_agg(jsonb_build_object('label',repeat('l',500),'url',repeat('u',500))) FROM generate_series(1,20)))
+ WHERE id=auth.uid();
+SELECT pg_temp.assert_true((SELECT length(social_links->>'twitter')=500 AND jsonb_array_length(social_links->'custom')=20 FROM public.profiles WHERE id=auth.uid()),'Social link limits at exact values accepted');
 
 -- Authenticated writes to chat, community, and channel metadata are RPC-only.
 SELECT pg_temp.rejects(format('UPDATE public.chats SET name=repeat(''a'',101) WHERE id=%L',current_setting('test.group')::uuid),'permission denied');
@@ -67,6 +72,13 @@ SELECT pg_temp.rejects(format('UPDATE public.communities SET description=repeat(
 SELECT pg_temp.rejects(format('UPDATE public.channels SET name=repeat(''a'',101) WHERE id=%L',current_setting('test.channel')::uuid),'Channel name');
 SELECT pg_temp.rejects(format('UPDATE public.channels SET slug=repeat(''a'',51) WHERE id=%L',current_setting('test.channel')::uuid),'Channel slug');
 SELECT pg_temp.rejects(format('UPDATE public.channels SET description=repeat(''a'',501) WHERE id=%L',current_setting('test.channel')::uuid),'Channel description');
+-- Exact limits remain accepted.
+UPDATE public.chats SET name=repeat('a',100),description=repeat('b',500) WHERE id=current_setting('test.group')::uuid;
+UPDATE public.communities SET name=repeat('a',100),description=repeat('b',500) WHERE id=current_setting('test.community')::uuid;
+UPDATE public.channels SET name=repeat('a',100),slug='limits-'||repeat('a',43),description=repeat('b',500) WHERE id=current_setting('test.channel')::uuid;
+SELECT pg_temp.assert_true((SELECT char_length(name)=100 AND char_length(description)=500 FROM public.chats WHERE id=current_setting('test.group')::uuid),'Chat limits at exact values accepted');
+SELECT pg_temp.assert_true((SELECT char_length(name)=100 AND char_length(description)=500 FROM public.communities WHERE id=current_setting('test.community')::uuid),'Community limits at exact values accepted');
+SELECT pg_temp.assert_true((SELECT char_length(name)=100 AND char_length(slug)=50 AND char_length(description)=500 FROM public.channels WHERE id=current_setting('test.channel')::uuid),'Channel limits at exact values accepted');
 -- A legacy over-limit row can still take unrelated updates because the trigger
 -- only validates the columns that actually change.
 SET LOCAL session_replication_role = replica;
@@ -94,5 +106,31 @@ WITH saved AS (INSERT INTO public.messages(chat_id,sender_id,type,content,reply_
 SELECT set_config('test.reply',id::text,true) FROM saved;
 SELECT pg_temp.assert_true((SELECT length(content)=500 AND reply_to_story_id=current_setting('test.story')::uuid FROM public.messages WHERE id=current_setting('test.reply')::uuid),'Story reply at 500 accepted');
 SELECT pg_temp.rejects(format('UPDATE public.messages SET content=repeat(''x'',501) WHERE id=%L',current_setting('test.reply')::uuid),'Story reply');
+WITH saved AS (INSERT INTO public.messages(chat_id,sender_id,type,content) VALUES(current_setting('test.direct')::uuid,auth.uid(),'text',repeat('x',501)) RETURNING id)
+SELECT set_config('test.long_text',id::text,true) FROM saved;
+RESET ROLE;
+SELECT pg_temp.rejects(format('UPDATE public.messages SET reply_to_story_id=%L WHERE id=%L',current_setting('test.story')::uuid,current_setting('test.long_text')::uuid),'Story reply');
+SELECT pg_temp.rejects(format('UPDATE public.messages SET type=''file'' WHERE id=%L',current_setting('test.long_text')::uuid),'File caption');
+SELECT pg_temp.rejects(format('UPDATE public.message_reactions SET emoji=repeat(''a'',33) WHERE message_id=%L AND user_id=%L',current_setting('test.reaction')::uuid,'a1111111-1111-4111-8111-111111111111'),'Reaction');
+UPDATE public.message_reactions SET emoji=repeat('a',31) WHERE message_id=current_setting('test.reaction')::uuid AND user_id='a1111111-1111-4111-8111-111111111111';
+SELECT pg_temp.assert_true((SELECT length(emoji)=31 FROM public.message_reactions WHERE message_id=current_setting('test.reaction')::uuid AND user_id='a1111111-1111-4111-8111-111111111111'),'Reaction update at 31 accepted');
+
+-- Legacy over-limit metadata must not block all-columns updates through real RPCs.
+SET LOCAL session_replication_role = replica;
+UPDATE public.chats SET name=repeat('L',150) WHERE id=current_setting('test.group')::uuid;
+UPDATE public.communities SET name=repeat('L',150) WHERE id=current_setting('test.community')::uuid;
+UPDATE public.channels SET name=repeat('L',150) WHERE id=current_setting('test.channel')::uuid;
+UPDATE public.profiles SET bio=repeat('L',300) WHERE id='a1111111-1111-4111-8111-111111111111';
+SET LOCAL session_replication_role = origin;
+SELECT set_config('request.jwt.claims','{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal1"}',true);
+SET LOCAL ROLE authenticated;
+SELECT public.update_group_info(current_setting('test.group')::uuid,NULL,'Legacy-safe group description');
+SELECT public.update_community_info(current_setting('test.community')::uuid,NULL,'Legacy-safe community description');
+SELECT public.update_channel_info(current_setting('test.channel')::uuid,NULL,NULL,'Legacy-safe channel description');
+UPDATE public.profiles SET display_name='Legacy Alice',first_name='A',last_name='B',bio=repeat('L',300),social_links='{}'::jsonb WHERE id=auth.uid();
+SELECT pg_temp.assert_true((SELECT name=repeat('L',150) AND description='Legacy-safe group description' FROM public.chats WHERE id=current_setting('test.group')::uuid),'Legacy chat name does not block description update');
+SELECT pg_temp.assert_true((SELECT name=repeat('L',150) AND description='Legacy-safe community description' FROM public.communities WHERE id=current_setting('test.community')::uuid),'Legacy community name does not block description update');
+SELECT pg_temp.assert_true((SELECT name=repeat('L',150) AND description='Legacy-safe channel description' FROM public.channels WHERE id=current_setting('test.channel')::uuid),'Legacy channel name does not block description update');
+SELECT pg_temp.assert_true((SELECT display_name='Legacy Alice' AND length(bio)=300 FROM public.profiles WHERE id=auth.uid()),'Legacy bio does not block unrelated profile update');
 RESET ROLE;
 ROLLBACK;

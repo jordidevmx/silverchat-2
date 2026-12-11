@@ -4,7 +4,7 @@
 
 **Goal:** Enforce every user-sent text limit in PostgreSQL so a direct Supabase client cannot bypass the UI or the RPCs.
 
-**Architecture:** `BEFORE INSERT OR UPDATE OF <columns>` triggers validate only the fields being written, so legacy rows stay operable for unrelated updates. A single rollback-safe SQL suite proves every limit on Staging. The existing global `messages.content <= 10000` CHECK stays as the coarse backstop.
+**Architecture:** `BEFORE INSERT OR UPDATE OF <columns>` triggers validate only the fields being written, so legacy rows stay operable for unrelated updates. The triggers use `IS DISTINCT FROM` change detection so an unchanged legacy value never blocks an all-columns RPC. A rollback-safe SQL suite proves every limit on Staging. The existing global `messages.content <= 10000` CHECK stays as the coarse backstop.
 
 **Tech Stack:** PostgreSQL/PLpgSQL, Supabase CLI, `pnpm test:db`.
 
@@ -33,27 +33,32 @@
 **Files:**
 - Create: `supabase/tests/text_limits.sql`
 
-- [ ] Write the suite with fixtures for a group chat, community, channel, story, direct chat, and message reaction.
-- [ ] Assert every over-limit direct write is rejected and every exact-limit write is accepted.
-- [ ] Run `pnpm test:db --staging supabase/tests/text_limits.sql` and confirm it fails with "Statement unexpectedly succeeded" before the migration exists.
+- [x] Write the suite with fixtures for a group chat, community, channel, story, direct chat, and message reaction.
+- [x] Assert every over-limit direct write is rejected and every exact-limit write is accepted.
+- [x] Assert legacy over-limit rows still accept unrelated updates through real RPCs.
+- [x] Run `pnpm test:db --staging supabase/tests/text_limits.sql` and confirm it fails with "Statement unexpectedly succeeded" before the migration exists.
 
 ### Task 2: Add the backend triggers
 
 **Files:**
 - Create: `supabase/migrations/20261210120000_backend_text_limits.sql`
+- Create: `supabase/migrations/20261210120001_backend_text_limits_change_detection.sql`
+- Create: `supabase/migrations/20261210120002_backend_text_limits_social_links.sql`
 
-- [ ] Add `enforce_message_text_limits()` and its trigger for `content`, `type`, and `reply_to_story_id`.
-- [ ] Add `enforce_profile_text_limits()` and its trigger for names, bio, and `social_links`.
-- [ ] Add `enforce_chat_text_limits()`, `enforce_community_text_limits()`, and `enforce_channel_text_limits()` with their triggers.
-- [ ] Add `enforce_reaction_text_limits()` and its insert trigger.
-- [ ] Update `handle_new_user()` to clamp metadata `display_name` to 50 characters.
-- [ ] Apply the migration to Staging and run the suite until it passes.
+- [x] Add `enforce_message_text_limits()` and its trigger for `content`, `type`, and `reply_to_story_id`.
+- [x] Add `enforce_profile_text_limits()` and its trigger for names, bio, and `social_links`.
+- [x] Add `enforce_chat_text_limits()`, `enforce_community_text_limits()`, and `enforce_channel_text_limits()` with their triggers.
+- [x] Add `enforce_reaction_text_limits()` and its insert/update trigger.
+- [x] Refine every trigger to validate only fields that actually change.
+- [x] Bound the full `social_links` shape, per-value lengths, entry count, and serialized size.
+- [x] Update `handle_new_user()` to clamp metadata `display_name` to 50 characters.
+- [x] Apply the migrations to Staging and run the suite until it passes.
 
 ### Task 3: Verify and deliver
 
 **Files:**
 - No additional files.
 
-- [ ] Run `pnpm exec supabase db lint --remote=gffdrrtatxdiucigtwdn`.
-- [ ] Re-run every touched suite plus `text_limits.sql` on Staging.
-- [ ] Commit the plan, migration, and suite together.
+- [x] Run `pnpm exec supabase db lint --remote=gffdrrtatxdiucigtwdn`.
+- [x] Re-run every touched suite plus `text_limits.sql` on Staging.
+- [x] Commit the plan, migrations, and suite together.
