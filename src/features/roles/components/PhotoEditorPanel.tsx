@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 import Cropper, { type Area } from "react-easy-crop";
 import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
+import { CameraCaptureDialog } from "@/components/ui/camera-capture";
 import { cropAvatar } from "@/lib/avatar-upload";
 import { useClipboardImageTarget } from "@/lib/clipboard-paste";
 import { isGifCandidate } from "@/lib/gif-core";
@@ -17,6 +18,7 @@ export interface PhotoEditorPanelProps {
   onSelectCropped: (file: File) => void | Promise<void>;
   onRemove?: () => void | Promise<void>;
   onError?: (message: string) => void;
+  onCameraOpenChange?: (open: boolean) => void;
   footerExtra?: ReactNode;
 }
 
@@ -30,10 +32,12 @@ export function PhotoEditorPanel({
   onSelectCropped,
   onRemove,
   onError,
+  onCameraOpenChange,
   footerExtra,
 }: PhotoEditorPanelProps) {
   const { t } = useI18n();
   const zoomId = useId();
+  const [camera, setCamera] = useState(false);
   const [source, setSource] = useState("");
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [viewExisting, setViewExisting] = useState(false);
@@ -45,6 +49,8 @@ export function PhotoEditorPanel({
   const [stagedPreviewUrl, setStagedPreviewUrl] = useState("");
   const uploadRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const focusCaptureRef = useRef(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const cropControllerRef = useRef<AbortController | null>(null);
 
@@ -61,6 +67,12 @@ export function PhotoEditorPanel({
     },
     [source],
   );
+
+  useEffect(() => {
+    if (!area || !focusCaptureRef.current) return;
+    focusCaptureRef.current = false;
+    saveButtonRef.current?.focus();
+  }, [area]);
 
   useEffect(() => {
     if (!stagedFile) {
@@ -133,6 +145,14 @@ export function PhotoEditorPanel({
       setCropping(false);
     }
   };
+
+  const setCameraOpen = useCallback(
+    (open: boolean) => {
+      setCamera(open);
+      onCameraOpenChange?.(open);
+    },
+    [onCameraOpenChange],
+  );
 
   const disabled = busy || cropping;
 
@@ -255,7 +275,7 @@ export function PhotoEditorPanel({
             variant="outline"
             type="button"
             disabled={disabled}
-            onClick={() => cameraRef.current?.click()}
+            onClick={() => setCameraOpen(true)}
           >
             <Camera size={20} />
             {t("Take photo")}
@@ -306,13 +326,34 @@ export function PhotoEditorPanel({
                 <X size={16} />
                 {t("Discard crop")}
               </Button>
-              <Button type="button" disabled={!area || disabled} onClick={() => void commitCrop()}>
+              <Button
+                ref={saveButtonRef}
+                type="button"
+                disabled={!area || disabled}
+                onClick={() => void commitCrop()}
+              >
                 <Check size={16} />
                 {applyLabel ?? t(disabled ? "Saving…" : "Apply photo")}
               </Button>
             </>
           )}
         </div>
+      )}
+
+      {camera && (
+        <CameraCaptureDialog
+          facing="user"
+          onCapture={(file) => {
+            focusCaptureRef.current = true;
+            setCameraOpen(false);
+            selectFile(file);
+          }}
+          onClose={() => setCameraOpen(false)}
+          onFallback={() => {
+            setCameraOpen(false);
+            cameraRef.current?.click();
+          }}
+        />
       )}
     </div>
   );

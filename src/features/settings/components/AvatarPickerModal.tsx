@@ -14,6 +14,7 @@ import { type CSSProperties, useCallback, useEffect, useId, useRef, useState } f
 import Cropper, { type Area } from "react-easy-crop";
 import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
+import { CameraCaptureDialog } from "@/components/ui/camera-capture";
 import { cropAvatar, saveAvatar } from "@/lib/avatar-upload";
 import { useClipboardImageTarget } from "@/lib/clipboard-paste";
 import { isGifCandidate } from "@/lib/gif-core";
@@ -48,6 +49,7 @@ export function AvatarPickerModal({
   const [source, setSource] = useState("");
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [viewExisting, setViewExisting] = useState(false);
+  const [camera, setCamera] = useState(false);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(MIN_ZOOM);
   const [area, setArea] = useState<Area>();
@@ -60,6 +62,8 @@ export function AvatarPickerModal({
   const bodyRef = useRef<HTMLDivElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const focusCaptureRef = useRef(false);
   const dragDepthRef = useRef(0);
   const cropControllerRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(false);
@@ -149,6 +153,12 @@ export function AvatarPickerModal({
     },
     [source],
   );
+
+  useEffect(() => {
+    if (!area || !focusCaptureRef.current) return;
+    focusCaptureRef.current = false;
+    saveButtonRef.current?.focus();
+  }, [area]);
 
   const selectFile = useCallback((file?: File) => {
     if (!file) return;
@@ -435,7 +445,7 @@ export function AvatarPickerModal({
                 type="button"
                 className="avatar-studio-tile"
                 disabled={busy}
-                onClick={() => cameraRef.current?.click()}
+                onClick={() => setCamera(true)}
               >
                 <span className="avatar-studio-tile-icon" aria-hidden="true">
                   <Camera size={19} strokeWidth={2} />
@@ -511,6 +521,7 @@ export function AvatarPickerModal({
                 {t("Cancel")}
               </Button>
               <Button
+                ref={saveButtonRef}
                 className="rounded-xl"
                 type="button"
                 disabled={!area || busy}
@@ -555,6 +566,22 @@ export function AvatarPickerModal({
           </Button>
         )}
       </footer>
+
+      {camera && (
+        <CameraCaptureDialog
+          facing="user"
+          onCapture={(file) => {
+            focusCaptureRef.current = true;
+            setCamera(false);
+            selectFile(file);
+          }}
+          onClose={() => setCamera(false)}
+          onFallback={() => {
+            setCamera(false);
+            cameraRef.current?.click();
+          }}
+        />
+      )}
     </dialog>
   );
 }
