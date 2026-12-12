@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { defaultKey } from "../_shared/keys.ts";
+import { classifySigningFailure } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -119,7 +120,8 @@ Deno.serve(async (req) => {
       .createSignedUrl(row.path, ttlSeconds, downloadOpt);
 
     if (signError || !signed?.signedUrl) {
-      return json({ error: signError?.message ?? "signing_failed" }, 500);
+      const failure = classifySigningFailure(signError);
+      return json({ error: failure.error }, failure.status);
     }
 
     return json({ signedUrl: signed.signedUrl, expiresIn: ttlSeconds }, 200);

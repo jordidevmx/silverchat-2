@@ -158,6 +158,31 @@ try {
   });
   assert.equal(avStale.status, 403, "Stale channel avatar path must return 403");
 
+  const missingAvatarPath = `chat-${chId}/channel-missing.webp`;
+  const missingUp = await admin.storage
+    .from("avatars")
+    .upload(missingAvatarPath, tinyBytes, { contentType: "image/webp", upsert: true });
+  assert.ifError(missingUp.error);
+  cleanupObjects.push(["avatars", missingAvatarPath]);
+
+  const infoMissing = await uOwner.client.rpc("update_channel_info", {
+    p_channel_id: chId,
+    p_avatar_url: missingAvatarPath,
+  });
+  assert.ifError(infoMissing.error);
+
+  // Reproduce the orphan state: the channel points at an object that Storage no longer has.
+  const removed = await admin.storage.from("avatars").remove([missingAvatarPath]);
+  assert.ifError(removed.error);
+
+  const avMissing = await callSign(uViewer.token, {
+    kind: "channel_avatar",
+    channelId: chId,
+    path: missingAvatarPath,
+  });
+  assert.equal(avMissing.status, 404, "Missing channel avatar object must return 404");
+  assert.equal(avMissing.data?.error, "not_found", "Missing channel avatar must report not_found");
+
   const postOk = await callSign(uViewer.token, {
     kind: "channel_post_media",
     uploadId,
@@ -208,7 +233,7 @@ try {
 
   primaryPassed = true;
 } finally {
-  await cleanup.cleanupAndVerifyChannel(admin, uOwner?.client, chId);
+  const channelAbsent = await cleanup.cleanupAndVerifyChannel(admin, uOwner?.client, chId);
   if (grpId) {
     await cleanup.runStep("delete_chat", () => admin.from("chats").delete().eq("id", grpId));
   }
@@ -217,18 +242,22 @@ try {
       admin.from("file_uploads").delete().eq("id", uploadId),
     );
   }
-  for (const [bucket, objPath] of cleanupObjects) {
-    await cleanup.runStep(`storage_remove:${bucket}/${objPath}`, () =>
-      admin.storage.from(bucket).remove([objPath]),
-    );
-  }
-  for (const bucket of createdBuckets) {
-    await cleanup.runStep(`storage_delete_bucket:${bucket}`, () =>
-      admin.storage.deleteBucket(bucket),
-    );
-  }
-  for (const uid of registeredUserIds) {
-    await cleanup.runStep(`delete_user:${uid}`, () => admin.auth.admin.deleteUser(uid));
+  // A channel that survived cleanup must keep its avatar object and owner so the
+  // leftover fixture stays coherent and can be removed manually.
+  if (channelAbsent) {
+    for (const [bucket, objPath] of cleanupObjects) {
+      await cleanup.runStep(`storage_remove:${bucket}/${objPath}`, () =>
+        admin.storage.from(bucket).remove([objPath]),
+      );
+    }
+    for (const bucket of createdBuckets) {
+      await cleanup.runStep(`storage_delete_bucket:${bucket}`, () =>
+        admin.storage.deleteBucket(bucket),
+      );
+    }
+    for (const uid of registeredUserIds) {
+      await cleanup.runStep(`delete_user:${uid}`, () => admin.auth.admin.deleteUser(uid));
+    }
   }
 
   await cleanup.verifyRowAbsent(admin, "chats", grpId, "chats");
@@ -248,7 +277,7 @@ try {
       suite: "sign-channel-media-live",
       origin: url,
       passed: primaryPassed,
-      metrics: { checksVerified: 8 },
+      metrics: { checksVerified: 10 },
     });
     if (summary.passed) {
       console.log("ALL STAGING EDGE SIGNING CONTRACT CHECKS PASSED!");
