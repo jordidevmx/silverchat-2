@@ -1,23 +1,23 @@
-# Graph Report - silverchat  (2026-12-10)
+# Graph Report - silverchat  (2026-12-11)
 
 ## Corpus Check
-- 906 files · ~757,766 words
+- 931 files · ~780,055 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 34 file(s) not represented in the graph (top: .css 15, .avif 8, (none) 7)
+- Unclassified: 35 file(s) not represented in the graph (top: .css 16, .avif 8, (none) 7)
 
 ## Summary
-- 5753 nodes · 15709 edges · 302 communities (221 shown, 81 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1186 edges (avg confidence: 0.95)
+- 5983 nodes · 16241 edges · 328 communities (243 shown, 85 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1238 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `eba7b101`
+- Built from commit: `eb8caf62`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- message-cache.ts
-- useMessageText
+- database.ts
+- media.ts
 - clipboard-paste.tsx
 - 0001_initial_schema.sql
 - main
@@ -25,7 +25,7 @@
 - auth-bff.test.ts
 - callStore.ts
 - ChatSettingsLayer.tsx
-- useI18n
+- QueryState
 - computeChatDisplay.ts
 - ref_node_assert
 - communityApi
@@ -39,7 +39,7 @@
 - ChatDetails
 - Avatar
 - verify-migrations.mjs
-- messages/i18n.ts
+- CommunityChatSidebar.tsx
 - security-summary-browser.mjs
 - ChatListItemSurface.tsx
 - 0003_business_logic.sql
@@ -57,8 +57,8 @@
 - chat-settings-browser.mjs
 - react
 - novedades-browser.mjs
-- CallProvider
-- useEmailForm.ts
+- ActiveCallBanner.tsx
+- watcher.ts
 - useStartCall.ts
 - package.json
 - 20261126171911_secure_privacy_views.sql
@@ -69,7 +69,7 @@
 - 3. Verified current state (source-level)
 - swipeToReply.ts
 - security-banners.tsx
-- Button
+- PhotoEditorPanel
 - callEvent.ts
 - gif-support-browser.mjs
 - usePushSubscription.ts
@@ -82,28 +82,28 @@
 - 0014_communities.sql
 - block-identity-browser.mjs
 - swipe-to-reply-browser.mjs
-- Modal
+- AttachmentReviewDialog.tsx
 - Supabase API key migration implementation plan
 - calls-room-connection.test.ts
 - toast.tsx
 - rollback.sql
 - auth-surfaces.tsx
 - language.ts
-- ADR-001 — Adapted PWA, Offline and Web Push Scope
+- InstallPwaButton.tsx
 - ReportModal
 - hooks.ts
 - story-navigation-browser.mjs
-- useContactProfileActions.ts
+- GroupSettingsScreen.tsx
 - media-bytes.ts
 - conversation-shell-browser.mjs
 - compilerOptions
-- generate-og-image.mjs
+- callStore.ts
 - Guardian → Engineer Task Brief — TASK-014 (G1)
 - TASK-015 — Implementation Plan: i18n (`en`/`es`) & Theme/Accent Hardening (ADR-002 adaptation)
 - 0012_stories_channels.sql
 - SilverChat authentication
-- useChatUIStore
-- TASK-016 — Privacy & Security wiring gaps (G1 plan, revised after AUD-029)
+- react
+- Message
 - FloatingCallWindow.tsx
 - chats-browser.mjs
 - providers/index.ts
@@ -112,11 +112,11 @@
 - outboxSync.ts
 - clipboard-paste-browser.mjs
 - communities-browser.mjs
-- shared-roles-permissions-browser.mjs
+- useMessageText
 - lib/auth-provider.tsx
 - Engineer → Guardian Delivery Submission — TASK-015 (G1 corrections + G2/G3)
 - metadata-sanitizer.test.ts
-- ref_node_assert
+- pwa-sw.test.ts
 - 16-deployment-metadata.md
 - site-metadata.ts
 - Animated GIF Support Design
@@ -128,7 +128,7 @@
 - Security-definer views: investigation and correction design
 - 20261206120000_user_settings_language_explicit.sql
 - devDependencies
-- useChats.ts
+- reactionNotifications.ts
 - Provider-Agnostic Architecture & Migration Blueprint
 - Review Focus
 - public/manifest.json
@@ -148,22 +148,22 @@
 - Message Length Limit Design
 - Engineer → Guardian Delivery Submission
 - 6.3 Sanitizers
-- useMessages.ts
+- messages/types.ts
 - 0010_message_actions.sql
 - 20261111103000_backfill_profile_settings.sql
 - public.chats
 - toast-browser.mjs
 - Supabase CLI Setup
-- Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner`
-- MessageList.tsx
+- useI18n
+- messages.test.ts
 - Auth CAPTCHA and search de-indexing design
 - ADR-003 — Privacy & Security Wiring Scope Adaptation
 - 3. Frequently Asked Questions (FAQ)
 - SilverChat
-- ref_node_child_process
+- message-actions-concurrency.mjs
 - MetadataUnsupportedError
 - PIF Shared Memory — Operating Protocol v1.0
-- Profile and settings (Prompt 06)
+- git.ts
 - 0005_profile_settings.sql
 - useIsIOS
 - Mandatory Engineer corrections (owner-approved G4 feedback)
@@ -172,15 +172,15 @@
 - pwa-offline-browser.mjs
 - Agent Instructions
 - Prompt 09 verification report
-- gif-bytes.ts
+- camera-capture.tsx
 - Calls Page Responsive Fluid Grid — Implementation Plan
 - TASK-016 — Corrected G1 Review (AUD-029)
-- SILVERCHAT — PROMPT #15: PRIVACY & SECURITY (WIRING PASS)
-- Phase 1 — baseline audit (code-derived)
+- settings.test.ts
+- shared.tsx
 - 20261127040628_push_notifications_triggers.sql
 - Prompt 08b — Message Actions Verification Report
 - New Chat & New Group Flows (Prompt 07 Gap Fix)
-- Chat background selection — design
+- ConversationShell
 - Guardian Audit — TASK-014 G1 Delivery
 - Owner-approved corrective instructions
 - pg_temp.assert_true
@@ -188,10 +188,13 @@
 - 0008_messages_enhancements.sql
 - Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner`
 - TASK-016 — G1 Plan Audit (AUD-028)
-- chat-background-upload.ts
+- TopBanner
 - Project Baseline
+- Design
 - public.channels
 - Migration equivalence report — 2026-11-11
+- 20261210120000_backend_text_limits.sql
+- EditMessageModal.tsx
 - Supabase API key migration design
 - PIF Session Handoff
 - Guardian Audit — TASK-014 Implementation Delivery
@@ -205,10 +208,13 @@
 - 0004_auth_backup_codes.sql
 - pg_temp.assert_true
 - Chats list — Prompt 07
+- settings.tsx
+- pwa-install.ts
 - Guardian Audit — TASK-014 Staging G3 Evidence
 - Guardian Audit — TASK-014 Deferred-Minors Delta
 - TASK-016 — Corrected Plan Readiness Audit (AUD-030)
 - Engineer → Guardian Delivery Submission
+- GroupPermissionsControl.tsx
 - SILVERCHAT — PROMPT #1: FOUNDATIONS & BACKEND INFRASTRUCTURE
 - 2. BFF ARCHITECTURE
 - 0007_chat_delete_adjustments.sql
@@ -218,9 +224,12 @@
 - pg_temp.assert_true
 - Review Focus
 - Edit Profile Photo Trigger Layout & SilverChat Polish
+- Composer.tsx
 - Shared roles and permissions | Guardian handoff to Engineer
 - TASK-016 — D01–D04 Audit and Owner G4 Confirmation (AUD-035)
 - Engineer → Guardian Delivery Submission — `RISK-009` Production LiveKit Secrets
+- callRpc.ts
+- computeChatDisplay
 - Migration equivalence verification
 - public.get_story_viewers
 - 20261120220000_block_identity_visibility.sql
@@ -266,53 +275,68 @@
 - inbox/README.md
 - 20261208000500_group_calls_push_and_locks.sql
 - _authenticated.tsx
+- Minimizable Active Call (Voice Top Banner & Draggable Floating Video)
+- Engineer → Guardian Delivery Submission
 - public.call_participants
 - 20261208000600_group_calls_ghost_window.sql
 - group_calls.sql
+- pdf-bytes.ts
+- Review Focus
+- Real camera capture — design
 - public.active_call_in_chat
 - 20261207120000_language_preference_text.sql
 - 20261208000400_group_calls_cleanup.sql
+- SilverChat UI foundation
+- registerSW.ts
+- Message actions and voice notes (Prompt 08b)
+- Decisions
+- captionLimits.ts
+- pwa-banners.test.ts
+- novedades-concurrency.mjs
+- 20261210120002_backend_text_limits_social_links.sql
+- 4. Visual Design, Responsiveness & Copy System
+- Evidence Index
 
 ## God Nodes (most connected - your core abstractions)
 1. `useAuth()` - 265 edges
-2. `react` - 237 edges
+2. `react` - 240 edges
 3. `useMessageText()` - 193 edges
-4. `Button` - 175 edges
-5. `useI18n()` - 168 edges
-6. `lucide-react` - 115 edges
+4. `Button` - 177 edges
+5. `useI18n()` - 171 edges
+6. `lucide-react` - 116 edges
 7. `cn()` - 100 edges
-8. `supabase` - 98 edges
-9. `main()` - 97 edges
+8. `main()` - 99 edges
+9. `supabase` - 98 edges
 10. `@tanstack/react-query` - 92 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Task 1: SQL Migration & Database Types` --references--> `authenticated()`  [INFERRED]
+  docs/superpowers/plans/2026-11-19-chat-leave-and-write-permissions.md → netlify/functions/_lib/supabase-admin.ts
 - `Task 1: Database Schema, Privacy Views, Backfill & Serialized RPCs (TDD SQL First)` --references--> `authenticated()`  [INFERRED]
   docs/superpowers/plans/2026-11-20-shared-roles-permissions-plan.md → netlify/functions/_lib/supabase-admin.ts
+- `Global Constraints` --references--> `authenticated()`  [INFERRED]
+  docs/superpowers/plans/2026-12-10-backend-text-limits.md → netlify/functions/_lib/supabase-admin.ts
 - `1. Database Migration (`supabase/migrations/20261119210000_public_reports.sql`)` --references--> `authenticated()`  [INFERRED]
   docs/superpowers/specs/2026-11-19-public-reports-modal-design.md → netlify/functions/_lib/supabase-admin.ts
 - `4.3 Channel Invitations — Channel-Attributed Delivery & Separate Projections (`OC-04`)` --references--> `authenticated()`  [INFERRED]
   docs/superpowers/specs/2026-11-20-shared-roles-permissions-design.md → netlify/functions/_lib/supabase-admin.ts
-- `5.1 Database, Edge Functions & Types` --references--> `authenticated()`  [INFERRED]
-  docs/superpowers/specs/2026-11-20-shared-roles-permissions-design.md → netlify/functions/_lib/supabase-admin.ts
-- `Critical findings` --references--> `authenticated()`  [INFERRED]
-  docs/superpowers/specs/2026-11-26-security-definer-views-design.md → netlify/functions/_lib/supabase-admin.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (302 total, 81 thin omitted)
+## Communities (328 total, 85 thin omitted)
 
-### Community 0 - "message-cache.ts"
-Cohesion: 0.05
-Nodes (37): idb, clearOfflineSessionHint(), clearUserOfflineCache(), indexedDbBackend, MAX_CACHED_CHATS, MAX_CACHED_MESSAGES, OfflineStoreBackend, readOfflineSessionHint() (+29 more)
+### Community 0 - "database.ts"
+Cohesion: 0.10
+Nodes (23): idb, OfflineStoreBackend, CachedChatDetailsRecord, CachedChatsRecord, CachedMessagesRecord, CachedViewRecord, clearOfflineSessionRecord(), getDB() (+15 more)
 
-### Community 1 - "useMessageText"
-Cohesion: 0.07
-Nodes (70): 1. Root cause analysis, 2. Phase 1 audit findings, 3. Explanation of fixes (A, B, C, D, E), Fix B — Lazy signing via `IntersectionObserver` (`src/hooks/useInView.ts`), Fix C — Optimize `get_story_viewers` RPC (`supabase/migrations/0013_optimize_story_viewers.sql`), Fix D — Circuit breaker for Storage 5xx failures (`src/lib/storage-health.ts`), Fix E — 10-minute `staleTime` + 1-hour TTL per bucket (`src/features/messages/lib/media.ts`), 4.2 Channel Avatars, Post Attachments & Forwarded Media Contract (+62 more)
+### Community 1 - "media.ts"
+Cohesion: 0.08
+Nodes (51): B2 audit — `mark_story_viewed`, B3 audit — `expiresIn`, B5 audit — `from("profiles")`, E2 audit — server-side video duration, E4 audit — discover LIMIT 20, Phase 1 — baseline audit (code-derived), 1. Root cause analysis, 2. Phase 1 audit findings (+43 more)
 
 ### Community 2 - "clipboard-paste.tsx"
-Cohesion: 0.09
-Nodes (34): clearMemoryDraftMedia(), registerBeforeSignOut(), ClipboardReasonHint, ClipboardRejectionReason, DataTransferExtractionResult, DataTransferItemLike, DataTransferLike, decodeHtmlDataUrlImage() (+26 more)
+Cohesion: 0.08
+Nodes (38): I18nProvider(), clearMemoryDraftMedia(), registerBeforeSignOut(), ClipboardReasonHint, ClipboardRejectionReason, DataTransferExtractionResult, DataTransferItemLike, decodeHtmlDataUrlImage() (+30 more)
 
 ### Community 3 - "0001_initial_schema.sql"
 Cohesion: 0.07
@@ -320,111 +344,111 @@ Nodes (64): app_config_set_updated_at, channels_set_updated_at, chats_set_update
 
 ### Community 4 - "main"
 Cohesion: 0.04
-Nodes (61): Developer checklist (required before merge — 13 items), Novedades query storm — fix report, Result, Verification, 4. Before / after performance numbers, 5. Verification status, 6. Manual migration application required, Story media signed URL burst & slow `get_story_viewers` — fix report (+53 more)
+Nodes (61): Developer checklist (required before merge — 13 items), Novedades query storm — fix report, Result, Verification, Global Constraints, Local review watcher implementation plan, 1. Independent Inspection Summary (`EVID-014`), 2. Audit Findings (`AUD-015`–`AUD-018`) (+53 more)
 
 ### Community 5 - "Button"
 Cohesion: 0.09
-Nodes (44): Task 5: Signup Language Propagation, Callback Partial Email Change & `/auth/email-change-pending`, Client, AuthenticatedRouter(), RouteErrorState(), authenticated, AuthenticatedDestination(), AuthErrorPage, CheckEmailPage (+36 more)
+Nodes (48): Task 5: Signup Language Propagation, Callback Partial Email Change & `/auth/email-change-pending`, Client, Existing contracts, @marsidev/react-turnstile, RouteErrorState(), authenticated, AuthenticatedDestination(), AuthErrorPage (+40 more)
 
 ### Community 6 - "auth-bff.test.ts"
-Cohesion: 0.14
-Nodes (41): Task 1: SQL Migration & Database Types, Task 4 — Browser and Netlify Functions env rename, allowAttempt(), attempts, handler(), schema, handler(), handler() (+33 more)
+Cohesion: 0.16
+Nodes (38): Task 4 — Browser and Netlify Functions env rename, allowAttempt(), attempts, handler(), schema, handler(), handler(), handler() (+30 more)
 
 ### Community 7 - "callStore.ts"
-Cohesion: 0.11
-Nodes (36): Task 12: Group ring, busy decline and the late-join banner, Task 7: Move the direct client onto the RPCs, ActionButton(), IncomingCallModal(), useCallLifecycle(), useIncomingCall(), acceptIncomingCall(), busyRejectCall() (+28 more)
+Cohesion: 0.13
+Nodes (35): Global Constraints, Minimizable Active Call Implementation Plan, Task 12: Group ring, busy decline and the late-join banner, Task 7: Move the direct client onto the RPCs, Approach 1 (Selected): Active-Call Session Controller in `CallProvider` + Sticky Shell Banner + Fixed Draggable Floating Window, ActiveCallSession(), CallNotice(), CallProvider() (+27 more)
 
 ### Community 8 - "ChatSettingsLayer.tsx"
 Cohesion: 0.09
-Nodes (45): Review Focus, Task 2: Chat Options Menu Actions for Reopening Growth Dialog (TDD), Task 4: Wire Integration Across Views, Menus, and Info Screens, Task 5: Full Verification (Build, Lint, Unit Tests, Browser Suites Desktop & Mobile), Task 2: Public-Only Action Matrix & Report Submission Contracts (TDD), Task 3: Fix Radio CSS Bug & Rebuild `ReportModal` From Scratch, BackButtonProps, ChatMenuSurface() (+37 more)
+Nodes (37): Chat Growth Dialog Implementation Plan, Global Constraints, Review Focus, Task 2: Chat Options Menu Actions for Reopening Growth Dialog (TDD), Task 4: Wire Integration Across Views, Menus, and Info Screens, Task 5: Full Verification (Build, Lint, Unit Tests, Browser Suites Desktop & Mobile), Task 2: Public-Only Action Matrix & Report Submission Contracts (TDD), Task 3: Fix Radio CSS Bug & Rebuild `ReportModal` From Scratch (+29 more)
 
-### Community 9 - "useI18n"
-Cohesion: 0.08
-Nodes (61): Global Constraints, 12. Follow-up G4 corrections (`AUD-033`, R01–R05), 1. Problem, scope and decision provenance, 5. Proposed changes, Updated G4 reconfirmation steps (R01–R05), I18nContext, spanish, useI18n() (+53 more)
+### Community 9 - "QueryState"
+Cohesion: 0.07
+Nodes (55): 3. Verified current state (source-level), 10. Gates, 11. Owner-approved G4 correction scope (`AUD-032`, F01–F06), 14. Narrow assurance correction (`AUD-035`, C3), 1. Problem, scope and decision provenance, 4. R2 — assurance-aware counts (RLS-filtered zero ≠ success), 5. Proposed changes, 6. R3 — integration coverage and completed G4 procedures (+47 more)
 
 ### Community 10 - "computeChatDisplay.ts"
-Cohesion: 0.17
-Nodes (22): AppNavigation(), deleteDraftMediaForChat(), cleanupDrafts(), createDraftWriter(), draftEvent, readDrafts(), writeDraft(), useAppNavigation() (+14 more)
+Cohesion: 0.14
+Nodes (28): cleanupExpiredDraftMedia(), deleteDraftMediaForChat(), openDraftMediaDb(), cleanupDrafts(), draftEvent, readDrafts(), writeDraft(), useAppNavigation() (+20 more)
 
 ### Community 11 - "ref_node_assert"
-Cohesion: 0.05
-Nodes (28): requests, responses, failures, fulfill(), jwt(), session(), storedHashes, user() (+20 more)
+Cohesion: 0.04
+Nodes (40): requests, responses, jsqr, failures, fulfill(), jwt(), session(), storedHashes (+32 more)
 
 ### Community 13 - "communityApi"
-Cohesion: 0.11
-Nodes (39): 3. Current Behavior (Recon), @supabase/supabase-js, @tanstack/react-router, useDestinationActions(), useAddMembers(), useAddMembersDialog(), useChatSettingsLayer(), useClearChat() (+31 more)
+Cohesion: 0.13
+Nodes (27): @supabase/supabase-js, @tanstack/react-query, ParticipantClient, ParticipantRow, useAddMembers(), useClearChat(), useGroupMembers(), GroupSettingsPatch (+19 more)
 
 ### Community 14 - "useChats.ts"
-Cohesion: 0.11
-Nodes (39): Fixes (commits), Fix A — Jitter the media URL refresh timer (`src/features/messages/lib/media.ts`), 5.5 Account switch and offline preservation, 4.1 Channel Metadata, Messages & Realtime Privacy, 3. Approved decisions (`USER_APPROVED`, 2026-11-27 — `ADR-002` / `CHG-014`), callsKey(), fetchCalls(), MembershipRow (+31 more)
+Cohesion: 0.06
+Nodes (65): Fix A — Jitter the media URL refresh timer (`src/features/messages/lib/media.ts`), Task 2: IndexedDB Offline Cache (`idb@8.0.4`), `useChats` / `useMessages` Fallback & Logout Clearing, 2. Scope, 5.5 Account switch and offline preservation, 4.3 Write-Permission Model & UI, 4.1 Channel Metadata, Messages & Realtime Privacy, 4. Scope, 3. Approved decisions (`USER_APPROVED`, 2026-11-27 — `ADR-002` / `CHG-014`) (+57 more)
 
 ### Community 15 - "gif-core.ts"
-Cohesion: 0.11
-Nodes (45): Task 1: Install `modern-gif@2.1.0`, add attribution, and build pure GIF core (`src/lib/gif-core.ts`), Task 2: Browser GIF worker adapter and frame-by-frame processor (`src/lib/gif-worker.ts`, `src/lib/gif-processing.ts`), Task 3: Wire animated GIF support into chats, channels, and stories, modern-gif, AnimatedGifInspection, assertGifGuardrails(), AVATAR_GIF_POLICY, BACKGROUND_GIF_POLICY (+37 more)
+Cohesion: 0.10
+Nodes (49): Review Focus, Task 1: Install `modern-gif@2.1.0`, add attribution, and build pure GIF core (`src/lib/gif-core.ts`), Task 2: Browser GIF worker adapter and frame-by-frame processor (`src/lib/gif-worker.ts`, `src/lib/gif-processing.ts`), Task 3: Wire animated GIF support into chats, channels, and stories, Task 4: Wire animated GIF cropping and upload into avatars (profile, group, channel, community), Task 6: Database migration, Storage bucket updates, and live Staging SQL verification, modern-gif, AnimatedGifInspection (+41 more)
 
 ### Community 16 - "react"
-Cohesion: 0.12
-Nodes (20): react-dom, ChatMenuItem, quickReactionEmoji, ReplySurface(), VoiceWaveform(), VoicePlayer(), VoiceRecorder(), useVoicePlayback() (+12 more)
+Cohesion: 0.17
+Nodes (15): quickReactionEmoji, VoiceWaveform(), VoicePlayer(), VoiceRecorder(), useVoicePlayback(), Recording, useVoiceRecorder(), audioExtension() (+7 more)
 
 ### Community 17 - "callEvent.ts"
-Cohesion: 0.09
-Nodes (38): 5.3 Domain adoption (public signatures unchanged), Task 13: History, timeline labels and bilingual copy, Anti-Goals, Approaches Considered, Calls Page Responsive Fluid Grid Design, Goals, Goals, Non-Goals & Anti-Goals, Implementation Decisions (+30 more)
+Cohesion: 0.08
+Nodes (36): Task 13: History, timeline labels and bilingual copy, Anti-Goals, Approaches Considered, Calls Page Responsive Fluid Grid Design, Goals, Goals, Non-Goals & Anti-Goals, Implementation Decisions, Intent & Problem (+28 more)
 
 ### Community 18 - "chat-background-provider.tsx"
 Cohesion: 0.12
-Nodes (39): ChatBackgroundProvider(), ChatBackgroundValue, Context, readOwnerDim(), readOwnerSelection(), SETTINGS_ACCENTS, BackgroundRecord, CachedBackgroundRecord (+31 more)
+Nodes (42): Task 5: Wire animated GIF support into custom chat backgrounds, 6. Verification Strategy, ChatBackgroundProvider(), ChatBackgroundValue, Context, readOwnerDim(), readOwnerSelection(), BackgroundRecord (+34 more)
 
 ### Community 19 - "cn"
-Cohesion: 0.06
-Nodes (56): Task 4: iOS Safari Detection & Install UX Adaptation, Data model, class-variance-authority, @radix-ui/react-dialog, @radix-ui/react-dropdown-menu, react, BubbleSurface(), CardContent (+48 more)
+Cohesion: 0.08
+Nodes (39): clsx, @radix-ui/react-hover-card, @radix-ui/react-popover, @radix-ui/react-separator, tailwind-merge, BubbleSurface(), CardContent, CardDescription (+31 more)
 
 ### Community 20 - "README.md"
 Cohesion: 0.06
-Nodes (29): Behavior and boundaries, Contact profiles and chat settings (Prompt 09), Deployment, Reproducible checks, Verification status and manual release checklist, FASE-2 — Deferred items, RESOLVED (2026-11-11, later the same day): Production was missing the content of 0005 and 0006, RESOLVED (2026-11-11): remote migration history tracking for 0001–0014 (+21 more)
+Nodes (31): Behavior and boundaries, Contact profiles and chat settings (Prompt 09), Deployment, Reproducible checks, Verification status and manual release checklist, FASE-2 — Deferred items, RESOLVED (2026-11-11, later the same day): Production was missing the content of 0005 and 0006, RESOLVED (2026-11-11): remote migration history tracking for 0001–0014 (+23 more)
 
 ### Community 21 - "ChatDetails"
-Cohesion: 0.11
-Nodes (32): File Structure, Review Focus, Task 3: Write-Permission Model, Actions, Outbox & Forward Target Filtering, Task 4: Conversation Restricted Footer, Realtime `chats` Sync & Group Settings Toggle, Task 5: Full Verification & Final Commit, 4.3 Write-Permission Model & UI, 4.4 Decisions & What's Left to the Builder, 4. Architecture & Detailed Design (+24 more)
+Cohesion: 0.14
+Nodes (26): File Structure, Review Focus, Task 1: SQL Migration & Database Types, Task 3: Write-Permission Model, Actions, Outbox & Forward Target Filtering, Task 4: Conversation Restricted Footer, Realtime `chats` Sync & Group Settings Toggle, Task 5: Full Verification & Final Commit, 5. Verification Plan, QuickReactions() (+18 more)
 
 ### Community 22 - "Avatar"
-Cohesion: 0.09
-Nodes (51): Global Constraints, Review Focus, Task 1: Create `BackButton` primitive and forward `aria-label` on `NavLink`, Task 2: Migrate chat-settings, communities, and `ChatHeader` screens, Task 3: Migrate channels/novedades screens and remove `ChannelHeader` from `ChannelInfoScreen`, Task 4: Migrate settings, public profile, new chat, and new group routes + full verification, Unified Icon-Only Back Button Implementation Plan, Approaches Considered (+43 more)
+Cohesion: 0.10
+Nodes (44): Global Constraints, Public-Only Reporting & Rebuilt Report Modal Implementation Plan, Review Focus, Task 4: Wire Public Entry Points & Remove Private Chat Report Paths, Task 5: Browser & Unit Test Verification Across Private Chats, Channels & Public Profiles, Task 1: Redesign `ContactProfileModal` Markup and Styles, Global Constraints, Review Focus (+36 more)
 
 ### Community 23 - "verify-migrations.mjs"
 Cohesion: 0.10
 Nodes (38): canonExpr(), canonExprLoose(), intervalSeconds(), LITERAL_PATTERN, matchParen(), relNames(), DUMP_JSON, DUMP_SQL (+30 more)
 
-### Community 24 - "messages/i18n.ts"
-Cohesion: 0.10
-Nodes (26): lucide-react, Badge, BadgeProps, badgeVariants, CommunityCardSurface(), CommunityChatRowContent(), FloatingActionButton(), icons (+18 more)
+### Community 24 - "CommunityChatSidebar.tsx"
+Cohesion: 0.14
+Nodes (19): CommunityCardSurface(), CommunityChatRowContent(), FloatingActionButton(), icons, CommunitiesList(), CommunityCard(), CommunityChatListItem(), CommunityAction (+11 more)
 
 ### Community 25 - "security-summary-browser.mjs"
 Cohesion: 0.05
 Nodes (36): backupWrites, blockCalls, check, danger, darkDisabled, deleteButton, deleteDialog, deviceBadge (+28 more)
 
 ### Community 26 - "ChatListItemSurface.tsx"
-Cohesion: 0.20
-Nodes (13): Task 2: System Message Localization & Chat-List Preview, 4.2 Localization & Display of System Messages, ChatListItem(), ChatListItemSurface(), mediaIcons, SwipeActions(), SwipeActionsSurface(), ChatAction (+5 more)
+Cohesion: 0.39
+Nodes (6): ChatListItemSurface(), mediaIcons, SwipeActions(), SwipeActionsSurface(), badgeText(), formatChatTimestamp()
 
 ### Community 27 - "0003_business_logic.sql"
 Cohesion: 0.07
 Nodes (20): channel_followers_after_delete, channel_followers_after_insert, chat_members_after_delete, community_members_after_delete, community_members_after_insert, idx_channels_last_message, messages_after_insert, messages_after_update (+12 more)
 
 ### Community 28 - "metadata-sanitizer/index.ts"
-Cohesion: 0.12
-Nodes (30): Task 3: Mediabunny video/audio remux, 7. Error Model, Unit tests (Node, `pnpm test`), Say, asciiAt(), attribute(), checkAbort(), imageFormat() (+22 more)
+Cohesion: 0.13
+Nodes (25): Task 3: Mediabunny video/audio remux, Say, asciiAt(), attribute(), checkAbort(), imageFormat(), normalizeTarget(), OFFICE_MIME (+17 more)
 
 ### Community 29 - "useAuth"
-Cohesion: 0.09
-Nodes (38): @tanstack/react-query, StoryReplySurface(), StoriesRow(), SlidePlaybackReport, StoryReplyInput(), EMPTY_USER_IDS, StoryViewer(), ViewerStage() (+30 more)
+Cohesion: 0.08
+Nodes (45): Fixes (commits), StoryReplySurface(), useDestinationActions(), ChannelInvitationsBanner(), ChannelsSection(), StoriesRow(), StoryReplyInput(), EMPTY_USER_IDS (+37 more)
 
 ### Community 30 - "shared-roles-concurrency.mjs"
 Cohesion: 0.07
 Nodes (27): Task 6 — Test helper and documentation, AUTHORIZED_STAGING_REF, createStagingTestUser(), isMissingResourceError(), parseAuthorizedStagingOrigin(), parseLockObservationRows(), resolveAuthorizedStagingConfig(), runCommunityLockIsolationScenario() (+19 more)
 
 ### Community 31 - "upload.ts"
-Cohesion: 0.20
-Nodes (13): `prepareAndUpload` (`src/features/messages/lib/upload.ts`), browser-image-compression, prepareUploadFile(), safeFilename(), videoThumbnail(), ensureImageFileForCompression(), canStripImageMetadata(), preflightUploadBatch() (+5 more)
+Cohesion: 0.18
+Nodes (19): Task 3: Prefilled `StoryCreator` & `StoryTextEditor` + `ChatGrowthDialog` + `ChannelInviteAdminModal` + Styles, Task 7: End-to-end Playwright browser verification & final quality gates, Task 6: Integrate sanitization into upload pipelines, 3. Current Behavior (Recon), `prepareAndUpload` (`src/features/messages/lib/upload.ts`), browser-image-compression, UploadStage, cleanupUploads() (+11 more)
 
 ### Community 32 - "message-actions-browser.mjs"
 Cohesion: 0.07
@@ -447,8 +471,8 @@ Cohesion: 0.06
 Nodes (35): addedMembersCalls, adminEmptyGroupId, avatarBytes, carol, channelFollows, channels, chatMembers, chats (+27 more)
 
 ### Community 37 - "group"
-Cohesion: 0.05
-Nodes (44): Global Constraints, Pending PO Confirmation Included in This Plan, Review Focus, Shared Roles, Permissions & Configurable Dialogs Implementation Plan, Task 1: Database Schema, Privacy Views, Backfill & Serialized RPCs (TDD SQL First), Task 2: `sign-channel-media` Edge Function & Client Media/Avatar Routing (TDD), Task 3: Shared Capabilities Engine, `MultiStepDialog` & Inline `PhotoEditorPanel` (TDD), Task 6: Communities — Enable Routes (`OC-08`), Roles, Moderation, Announcements & Audit Log (+36 more)
+Cohesion: 0.07
+Nodes (30): Chat Growth Card Design, Goal, Lifecycle & Visibility Rules, 1. Executive Summary & Architectural Approach, 3.1 Group Matrix (`chats.type = 'group'`), 3.2 Channel Matrix (`channels`), 3.3 Community Matrix (`communities`), 3.4 Community Chat Writing Matrix (`chats.type = 'community_chat'`) (+22 more)
 
 ### Community 38 - "dependencies"
 Cohesion: 0.05
@@ -459,68 +483,68 @@ Cohesion: 0.06
 Nodes (39): Auth CAPTCHA and Search De-indexing Implementation Plan, Global Constraints, Manual follow-up after merge (owner), Review Focus, Task 1: Forward the CAPTCHA token to Supabase, Task 4: Whole-branch verification and commit, ago(), channels (+31 more)
 
 ### Community 40 - "react"
-Cohesion: 0.15
-Nodes (24): ChatContextMenu(), ChatFilters(), ChatFiltersSurface(), ChatList(), ChatSearchBar(), ChatsEmptyState(), ChatsEmptyStateSurface(), states (+16 more)
+Cohesion: 0.14
+Nodes (24): ChatContextMenu(), ChatFilters(), ChatFiltersSurface(), ChatList(), ChatListItem(), ChatSearchBar(), ChatsEmptyState(), ChatsEmptyStateSurface() (+16 more)
 
 ### Community 41 - "novedades-browser.mjs"
 Cohesion: 0.07
 Nodes (31): blocks, channels, direct, errors, followed, follows, goto(), longClip (+23 more)
 
-### Community 42 - "CallProvider"
-Cohesion: 0.09
-Nodes (36): Global Constraints, Minimizable Active Call Implementation Plan, Review Focus, Task 2: Lift LiveKit Session, Extract Shared Active-Call Hooks/Video & Update `ActiveCallModal` / `CallProvider`, Task 3: Sticky In-Flow `ActiveCallBanner` & Shell Mount Points, Task 5: Responsive & Theme-Dynamic CSS, Task 6: Verification, Playwright Browser Suite, Whole-Branch Review & Final Commit, 1. Intent & Why (+28 more)
+### Community 42 - "ActiveCallBanner.tsx"
+Cohesion: 0.19
+Nodes (16): Review Focus, Task 2: Lift LiveKit Session, Extract Shared Active-Call Hooks/Video & Update `ActiveCallModal` / `CallProvider`, Task 3: Sticky In-Flow `ActiveCallBanner` & Shell Mount Points, Task 5: Responsive & Theme-Dynamic CSS, Task 6: Verification, Playwright Browser Suite, Whole-Branch Review & Final Commit, 5.1 LiveKit Lifecycle & Shared Controls, 5.4 Minimized Top Banner (`ActiveCallBanner`), ActiveCallBanner() (+8 more)
 
-### Community 43 - "useEmailForm.ts"
-Cohesion: 0.17
-Nodes (21): Task 2: Render Turnstile for login, signup and resend, Locale Resolution (`en` | `es`), @hookform/resolvers, @marsidev/react-turnstile, react-hook-form, captchaMode, CaptchaModeInput, useCheckEmail() (+13 more)
+### Community 43 - "watcher.ts"
+Cohesion: 0.06
+Nodes (74): Review Focus, Task 1: Environment parsing, validation, and child environment, Task 2: CLI arguments, test users, magic link, and status formatting, Task 5: Watcher state, lifecycle, and CLI dispatch, buildChildEnv(), buildMagicLink(), DEFAULT_PORT, defaultReviewDir() (+66 more)
 
 ### Community 44 - "useStartCall.ts"
-Cohesion: 0.10
-Nodes (32): Task 11: Start a group call from the chat header, JoinCallBanner(), useActiveGroupCall(), CallStartError, isBusyError(), resolveParticipant(), startCall(), StartCallInput (+24 more)
+Cohesion: 0.19
+Nodes (19): Task 1: Pure Presentation Resolver, Floating Geometry, Store State & Busy Guard (TDD), 3. Constraints, JoinCallBanner(), useActiveGroupCall(), isBusyError(), resolveParticipant(), startCall(), ActiveChatCall (+11 more)
 
 ### Community 45 - "package.json"
-Cohesion: 0.07
-Nodes (28): name, private, type, version, @biomejs/biome, clsx, linkify-react, linkifyjs (+20 more)
+Cohesion: 0.08
+Nodes (28): name, private, type, version, @biomejs/biome, linkifyjs, @livekit/components-react, playwright-core (+20 more)
 
 ### Community 46 - "20261126171911_secure_privacy_views.sql"
 Cohesion: 0.08
 Nodes (17): private.blocked_either_way(), private.privacy_viewer(), private.read_channel_invitations_received(), private.read_channel_invitations_sent(), private.read_channels_public(), private.read_message_media_public(), private.read_profiles_blocked(), private.read_profiles_visible() (+9 more)
 
 ### Community 47 - "SharedFilesTab.tsx"
-Cohesion: 0.24
-Nodes (12): SharedFileRowSurface(), FileIconTile(), icons, FileRow(), useSharedFileDownload(), FileMessage(), formatBytes(), extensionFamilies (+4 more)
+Cohesion: 0.19
+Nodes (15): SharedFileRowSurface(), FileIconTile(), icons, FileRow(), SharedFilesTab(), useSharedFileDownload(), FileMessage(), useAttachmentDownload() (+7 more)
 
 ### Community 48 - "biome.json"
 Cohesion: 0.06
 Nodes (30): source, assist, actions, noUnusedImports, noUnusedVariables, css, parser, files (+22 more)
 
 ### Community 49 - "Authentication Emails & Provider-Agnostic Delivery Design"
-Cohesion: 0.09
-Nodes (23): 1. Intent & Architectural Alignment, 2. Scope, 3. Architecture & File Layout, 4. Visual Design, Responsiveness & Copy System, 5. Auth Hook Flow, Token Mapping & Locale Resolution, 6. Environment Configuration & Provider Switching, 7. Error Handling & Security, 8. Verification Strategy (+15 more)
+Cohesion: 0.10
+Nodes (19): 1. Intent & Architectural Alignment, 2. Scope, 3. Architecture & File Layout, 5. Auth Hook Flow, Token Mapping & Locale Resolution, 6. Environment Configuration & Provider Switching, 7. Error Handling & Security, 8. Verification Strategy, 9. Decisions Made on Your Behalf (Review Checklist) (+11 more)
 
 ### Community 50 - "run-db-tests.mjs"
-Cohesion: 0.08
-Nodes (30): Task 1: Supabase Public-Reports Migration, Types & SQL Test Coverage, evaluate(), findCrlfMigrations(), KNOWN_REFS, parseArgs(), PRODUCTION_REF, readProjectRef(), repoRoot() (+22 more)
+Cohesion: 0.04
+Nodes (54): Task 1: Supabase Public-Reports Migration, Types & SQL Test Coverage, evaluate(), findCrlfMigrations(), KNOWN_REFS, parseArgs(), PRODUCTION_REF, readProjectRef(), repoRoot() (+46 more)
 
 ### Community 51 - "3. Verified current state (source-level)"
-Cohesion: 0.05
-Nodes (49): 10. Verification strategy, 11. Git and delivery strategy, 12. Decisions and remaining questions, 1. Problem understanding, 2. Scope, 3. Verified current state (source-level), 4. Verified gap matrix (`FR-014` × `ADR-002` × brief §4), 6. Alternatives considered (+41 more)
+Cohesion: 0.06
+Nodes (38): 10. Verification strategy, 11. Git and delivery strategy, 12. Decisions and remaining questions, 1. Problem understanding, 4. Verified gap matrix (`FR-014` × `ADR-002` × brief §4), 6. Alternatives considered, 7. Impact analysis, 8. Risks and mitigations (+30 more)
 
 ### Community 52 - "swipeToReply.ts"
 Cohesion: 0.13
 Nodes (27): ActivePointerGesture, computeReleaseVelocity(), isInteractiveSwipeExclusion(), isMouseTargetOverSelectableText(), prefersReducedMotion(), SwipePhase, triggerArmHaptic(), useSwipeToReply() (+19 more)
 
 ### Community 53 - "security-banners.tsx"
-Cohesion: 0.13
-Nodes (35): Global Constraints, Review Focus, Self-Review Check, Task 1: Reusable `TopBanner` Component & `ConnectionBanner` Refactor, Task 2: Pure Security Banner Logic & Persistence (`src/lib/security-banners.ts`), Task 3: `SecurityBanners` Integration, Polling Hook & Duplicate Cleanup, Task 4: Browser End-to-End Verification, TopBanner & In-App Security Alerts Implementation Plan (+27 more)
+Cohesion: 0.18
+Nodes (22): Self-Review Check, Task 2: Pure Security Banner Logic & Persistence (`src/lib/security-banners.ts`), getStorage(), SecurityBanners(), TopBannerProps, TopBannerTone, deviceAlertKey(), DeviceAlertState (+14 more)
 
-### Community 54 - "Button"
-Cohesion: 0.11
-Nodes (24): Task 5: Channels — 3-Step Creation Dialog, Privacy Views, Invitations & Admin Reporting, focus-trap-react, Button, ButtonProps, buttonVariants, modalStack, StoryProgressSurface(), NewChatDialogSurface() (+16 more)
+### Community 54 - "PhotoEditorPanel"
+Cohesion: 0.12
+Nodes (23): Global Constraints, Pending PO Confirmation Included in This Plan, Review Focus, Shared Roles, Permissions & Configurable Dialogs Implementation Plan, Task 1: Database Schema, Privacy Views, Backfill & Serialized RPCs (TDD SQL First), Task 2: `sign-channel-media` Edge Function & Client Media/Avatar Routing (TDD), Task 3: Shared Capabilities Engine, `MultiStepDialog` & Inline `PhotoEditorPanel` (TDD), Task 5: Channels — 3-Step Creation Dialog, Privacy Views, Invitations & Admin Reporting (+15 more)
 
 ### Community 55 - "callEvent.ts"
-Cohesion: 0.11
-Nodes (32): 4.1 Database Migration (`supabase/migrations/20261119160000_leave_system_messages_and_write_permissions.sql`), A. Leave System Messages, B. Admin-Only Write Permission (`only_admins_can_send`), CallEventCardProps, CallsQueryRow, CALL_EVENT_PREFIX, CallEventDirection, callEventFromLog() (+24 more)
+Cohesion: 0.15
+Nodes (26): CALL_EVENT_PREFIX, CallEventDirection, callEventFromLog(), CallOutcome, deriveOutcome(), DurationFormatConstructor, encodeCallEvent(), format() (+18 more)
 
 ### Community 56 - "gif-support-browser.mjs"
 Cohesion: 0.18
@@ -531,8 +555,8 @@ Cohesion: 0.15
 Nodes (27): Task 5: Web Push Client, One-Time Permission Prompt & Settings Notifications UI, Commit `a8bc376f2192e749ef7f3995da16d6e1219dc5ae` (`fix(pwa): address 6 deferred review minors across SW, banners, push, cache, and SQL grants`, 16 files, `+340 / -54`), NotificationPermissionPrompt(), persistDismissed(), readDismissed(), getDeviceName(), getOrCreateDeviceFingerprint(), applicationServerKeysMatch() (+19 more)
 
 ### Community 58 - "GroupSettingsScreen.tsx"
-Cohesion: 0.07
-Nodes (61): Task 4: Groups — Permissions Control, Invite Link/QR, Admin Approval & Owner Protection, 2.1 Groups (`chats.type = 'group'`), CardSurface(), extractPermissions(), GroupInviteCard(), GroupJoinRequestsSection(), GroupFields(), GroupSettingsScreen() (+53 more)
+Cohesion: 0.10
+Nodes (42): Modal(), AUDIT_ACTION_LABELS, auditActionLabel(), CommunityAuditLogModal(), CommunityBansModal(), CommunityMembersModerationModal(), SILENCE_PRESETS, TransferCommunityOwnershipModal() (+34 more)
 
 ### Community 59 - "messages-browser.mjs"
 Cohesion: 0.09
@@ -566,17 +590,17 @@ Nodes (22): assertCircular(), assertNoOverflow(), chatRow, chatRow2, errors, ful
 Cohesion: 0.09
 Nodes (22): ago(), audioUpload, chatId, errors, fileUpload, filler, imgUpload, makeMsg() (+14 more)
 
-### Community 67 - "Modal"
-Cohesion: 0.06
-Nodes (57): Task 3: Prefilled `StoryCreator` & `StoryTextEditor` + `ChatGrowthDialog` + `ChannelInviteAdminModal` + Styles, Global Constraints, Message Length Limit Implementation Plan, Review Focus, Task 1: Shared 10,000-character helper and UI defaults, Task 2: Clamp the in-chat composer and edit dialog, Task 3: Enforce the limit in Postgres, Task 4: Final verification and commit (+49 more)
+### Community 67 - "AttachmentReviewDialog.tsx"
+Cohesion: 0.14
+Nodes (24): createDraftWriter(), AttachmentReviewDialog(), AttachmentReviewDialogProps, createReviewItem(), ReviewBaseProps, ReviewItem, ReviewPreviewProps, ReviewSendProps (+16 more)
 
 ### Community 68 - "Supabase API key migration implementation plan"
 Cohesion: 0.07
-Nodes (30): Supabase API key migration implementation plan, Task 10 — Production key shutdown (explicit approval required), Task 1 — Edge Function key dictionary helper, Task 2 — `send-push` uses the webhook secret, Task 3 — `livekit-token` and `sign-channel-media` key dictionaries, Task 5 — Push trigger migration, Task 7 — Local verification, Task 8 — Staging rollout (pre-authorized) (+22 more)
+Nodes (31): Supabase API key migration implementation plan, Task 10 — Production key shutdown (explicit approval required), Task 1 — Edge Function key dictionary helper, Task 2 — `send-push` uses the webhook secret, Task 3 — `livekit-token` and `sign-channel-media` key dictionaries, Task 5 — Push trigger migration, Task 7 — Local verification, Task 8 — Staging rollout (pre-authorized) (+23 more)
 
 ### Community 69 - "calls-room-connection.test.ts"
-Cohesion: 0.07
-Nodes (35): ActiveCallSession(), CallNotice(), OutgoingCallModal(), useCallHeartbeat(), fetchVisibleProfiles(), useCallParticipantProfiles(), useCallSounds(), invokeHeartbeatCall() (+27 more)
+Cohesion: 0.09
+Nodes (21): fetchVisibleProfiles(), useCallParticipantProfiles(), missingProfileIds(), ProfileHolder, getTrackPublication(), ParticipantLike, PublicationLike, RoomConnectionDeps (+13 more)
 
 ### Community 70 - "toast.tsx"
 Cohesion: 0.15
@@ -587,32 +611,32 @@ Cohesion: 0.10
 Nodes (10): public.channel_invitations_received, public.channel_invitations_sent, public.channels_public, public.get_channel_staff(), public.get_story_viewers(), public.is_blocked(), public.is_blocked_either_way(), public.message_media_public (+2 more)
 
 ### Community 72 - "auth-surfaces.tsx"
-Cohesion: 0.27
-Nodes (11): LandingPage, AuthCard(), AuthSurface(), AuthSurfaceCopy, LandingSurface(), LandingSurfaceCopy, lines(), PublicBrand() (+3 more)
+Cohesion: 0.16
+Nodes (18): class-variance-authority, AuthCard(), AuthSurface(), AuthSurfaceCopy, LandingSurface(), LandingSurfaceCopy, lines(), PublicBrand() (+10 more)
 
 ### Community 73 - "language.ts"
-Cohesion: 0.15
-Nodes (21): 5.4 DOM + storage contract for the inline script and provider, frimousse, I18nProvider(), resolveLanguage(), resolveEmojiData(), AccountLanguageSync(), detectDeviceLanguage(), matchDeviceLanguage() (+13 more)
+Cohesion: 0.14
+Nodes (22): 5.4 DOM + storage contract for the inline script and provider, frimousse, resolveLanguage(), EmojiPanel(), pickerComponents, resolveEmojiData(), AccountLanguageSync(), detectDeviceLanguage() (+14 more)
 
-### Community 74 - "ADR-001 — Adapted PWA, Offline and Web Push Scope"
-Cohesion: 0.25
-Nodes (7): ADR-001 — Adapted PWA, Offline and Web Push Scope, Alternatives considered, Amendment (`2026-11-27` — Commit `4ad2372` / PR `#82` & Production Backend Verification, `EVID-015`), Decision, Problem, Source, Trade-offs and consequences
+### Community 74 - "InstallPwaButton.tsx"
+Cohesion: 0.13
+Nodes (15): ADR-001 — Adapted PWA, Offline and Web Push Scope, Alternatives considered, Amendment (`2026-11-27` — Commit `4ad2372` / PR `#82` & Production Backend Verification, `EVID-015`), Decision, Problem, Source, Trade-offs and consequences, @radix-ui/react-dialog (+7 more)
 
 ### Community 75 - "ReportModal"
-Cohesion: 0.07
-Nodes (42): Public-Only Reporting & Rebuilt Report Modal Implementation Plan, Review Focus, Task 4: Wire Public Entry Points & Remove Private Chat Report Paths, Task 5: Browser & Unit Test Verification Across Private Chats, Channels & Public Profiles, Contact Profile Modal Redesign Implementation Plan, Global Constraints, Review Focus, Task 1: Redesign `ContactProfileModal` Markup and Styles (+34 more)
+Cohesion: 0.14
+Nodes (17): 1. Database Migration (`supabase/migrations/20261119210000_public_reports.sql`), 2. Visibility & Entry Points, 3. Rebuilt `ReportModal` UI & Behavior, Anti-Goals, Approaches Considered, Architecture & Detailed Design, Component API (`src/features/chat-settings/components/ReportModal.tsx` or `src/components/ui/` + feature adapter), Constraints (+9 more)
 
 ### Community 76 - "hooks.ts"
-Cohesion: 0.09
-Nodes (41): Animated GIF Support Implementation Plan, Review Focus, Task 4: Wire animated GIF cropping and upload into avatars (profile, group, channel, community), Task 6: Database migration, Storage bucket updates, and live Staging SQL verification, Task 7: End-to-end Playwright browser verification & final quality gates, Architecture & Visual Design, Intent, Preserved Contracts (+33 more)
+Cohesion: 0.08
+Nodes (41): Architecture & Visual Design, Intent, Preserved Contracts, SilverChat Photo Studio Modal (`AvatarPickerModal`) Redesign, 1. Intent & Problem Statement, B. Avatars — Profile, Group, Channel, Community, react-easy-crop, useContactProfile() (+33 more)
 
 ### Community 77 - "story-navigation-browser.mjs"
 Cohesion: 0.08
 Nodes (19): attachMocks(), baseTs, clara, clipBytes, consoleErrors, diego, future, me (+11 more)
 
-### Community 78 - "useContactProfileActions.ts"
-Cohesion: 0.35
-Nodes (9): useContactProfile(), useContactProfileActions(), formatDirectChatError(), useAvatarGradient(), usePublicProfile(), getCSSGradient(), getGradientForUser(), FIXED_PLATFORMS (+1 more)
+### Community 78 - "GroupSettingsScreen.tsx"
+Cohesion: 0.13
+Nodes (31): Task 4: Groups — Permissions Control, Invite Link/QR, Admin Approval & Owner Protection, ChannelInfoSurface(), ChatSettingsScreenSurface(), MemberRowSurface(), CardSurface(), ChatSettingsLayer(), ChatSettingsLoading(), extractPermissions() (+23 more)
 
 ### Community 79 - "media-bytes.ts"
 Cohesion: 0.12
@@ -626,49 +650,49 @@ Nodes (23): channelPosts, channels, chatMessages, chats, creator, daysAgo(), dir
 Cohesion: 0.08
 Nodes (23): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, jsx, lib, module, moduleDetection (+15 more)
 
-### Community 82 - "generate-og-image.mjs"
-Cohesion: 0.20
-Nodes (9): BADGE, buildHtml(), chrome, CHROME_CANDIDATES, FONT, OUTPUT, ROOT, toDataUri() (+1 more)
+### Community 82 - "callStore.ts"
+Cohesion: 0.12
+Nodes (28): CallEventCardProps, CallsQueryRow, useIncomingCall(), StartCallInput, ActiveCallRow, CallEventModel, CallEventPayload, ActiveCallSurfaceInput (+20 more)
 
 ### Community 83 - "Guardian → Engineer Task Brief — TASK-014 (G1)"
 Cohesion: 0.11
-Nodes (18): 10. Blocking issues / pending approvals, 11. Next authorized action, 12. G1 re-assessment (2026-11-26), 13. G1 PASS (2026-11-26), 14. Implementation audit (2026-11-26), 15. Staging G3 audit (2026-11-27), 16. G4 confirmation and canonical reconciliation (2026-11-27), 17. Deferred-minors delta audit (2026-11-27) (+10 more)
+Nodes (17): 10. Blocking issues / pending approvals, 11. Next authorized action, 12. G1 re-assessment (2026-11-26), 13. G1 PASS (2026-11-26), 14. Implementation audit (2026-11-26), 15. Staging G3 audit (2026-11-27), 16. G4 confirmation and canonical reconciliation (2026-11-27), 17. Deferred-minors delta audit (2026-11-27) (+9 more)
 
 ### Community 84 - "TASK-015 — Implementation Plan: i18n (`en`/`es`) & Theme/Accent Hardening (ADR-002 adaptation)"
-Cohesion: 0.20
-Nodes (5): 5.1 Pure `Intl` core — `src/lib/formatters.ts`, 5.2 Hook — `src/hooks/useFormatters.ts`, 5. Proposed solution, 4. Scope & Engineer Discovery Responsibilities, Formatters
+Cohesion: 0.18
+Nodes (7): 5.1 Pure `Intl` core — `src/lib/formatters.ts`, 5.2 Hook — `src/hooks/useFormatters.ts`, 5.3 Domain adoption (public signatures unchanged), 5. Proposed solution, 4. Scope & Engineer Discovery Responsibilities, DayLabels, Formatters
 
 ### Community 85 - "0012_stories_channels.sql"
 Cohesion: 0.11
 Nodes (8): idx_messages_channel_cursor, idx_messages_reply_to_story, idx_stories_active, idx_stories_thumbnail, messages_validate_novedades, public.get_story_viewers(), public.set_message_reaction(), public.update_channel_info()
 
 ### Community 86 - "SilverChat authentication"
-Cohesion: 0.10
-Nodes (19): AAL2 contract — supersedes the roadmap workaround, Deliberate corrections to inconsistent examples, Dependencies and local workflow, Deployment status, Endpoint contract, Environment checklist, Manual deployment verification, Pitfalls and limitations (+11 more)
+Cohesion: 0.09
+Nodes (20): AAL2 contract — supersedes the roadmap workaround, Deliberate corrections to inconsistent examples, Dependencies and local workflow, Deployment status, Endpoint contract, Environment checklist, Manual deployment verification, Pitfalls and limitations (+12 more)
 
-### Community 87 - "useChatUIStore"
-Cohesion: 0.16
-Nodes (24): Summary, 2.2 Channels (`channels`), Decisions and contracts, ChannelInviteAdminModal(), LeaveGroupModal(), NoticeAction, useChatUIStore, CreateDirectChatInput (+16 more)
-
-### Community 88 - "TASK-016 — Privacy & Security wiring gaps (G1 plan, revised after AUD-029)"
+### Community 87 - "react"
 Cohesion: 0.13
-Nodes (14): 10. Gates, 11. Owner-approved G4 correction scope (`AUD-032`, F01–F06), 14. Narrow assurance correction (`AUD-035`, C3), 4. R2 — assurance-aware counts (RLS-filtered zero ≠ success), 6. R3 — integration coverage and completed G4 procedures, 7. Verification strategy (G3), 8. Alternatives considered, 9. Impact, risk and mitigation (+6 more)
+Nodes (25): react, MotionOverlay(), ChannelInviteAdminModal(), useAddMembersDialog(), useChatSettingsLayer(), useLeaveGroup(), saveGroupAvatar(), NoticeAction (+17 more)
+
+### Community 88 - "Message"
+Cohesion: 0.10
+Nodes (26): Contact Profile Modal Redesign Implementation Plan, Global Constraints, Review Focus, Task 2: Add Browser Regression Checks & Verify Visually, Approaches Considered, Contact Profile Modal Redesign, Goals, Non-Goals, Anti-Goals, Intent & Why (+18 more)
 
 ### Community 89 - "FloatingCallWindow.tsx"
-Cohesion: 0.16
-Nodes (28): Task 1: Pure Presentation Resolver, Floating Geometry, Store State & Busy Guard (TDD), Task 4: Draggable `FloatingCallWindow`, 5.2 Presentation State & Pure Surface Resolver, 5.5 Minimized Floating Video Window (`FloatingCallWindow`), 5. Detailed Design, boundsForViewport(), FloatingCallWindow(), readSafeAreaInsets() (+20 more)
+Cohesion: 0.17
+Nodes (26): Task 4: Draggable `FloatingCallWindow`, 5.2 Presentation State & Pure Surface Resolver, 5.5 Minimized Floating Video Window (`FloatingCallWindow`), 5. Detailed Design, boundsForViewport(), FloatingCallWindow(), readSafeAreaInsets(), readViewport() (+18 more)
 
 ### Community 90 - "chats-browser.mjs"
 Cohesion: 0.14
 Nodes (19): ago(), creationCalls, errors, fulfill(), liveConfig, membership(), memberships, menu() (+11 more)
 
 ### Community 91 - "providers/index.ts"
-Cohesion: 0.16
-Nodes (18): Authentication Emails & Provider-Agnostic Delivery Implementation Plan, Global Constraints, Review Focus, Task 1: Email Core Types, Escaping, Brand Layout Shell & i18n, Task 2: All 9 Bilingual Auth Email Templates, Task 3: `EmailProvider` Port & Adapters (`resend`, `console`, `file`), Task 4: Supabase Send Email Hook & Netlify Endpoint, Task 6: Forward SQL Migration (`handle_new_user`) & Staging DB Verification (+10 more)
+Cohesion: 0.15
+Nodes (19): Authentication Emails & Provider-Agnostic Delivery Implementation Plan, Global Constraints, Review Focus, Task 1: Email Core Types, Escaping, Brand Layout Shell & i18n, Task 2: All 9 Bilingual Auth Email Templates, Task 3: `EmailProvider` Port & Adapters (`resend`, `console`, `file`), Task 4: Supabase Send Email Hook & Netlify Endpoint, Task 6: Forward SQL Migration (`handle_new_user`) & Staging DB Verification (+11 more)
 
 ### Community 92 - "CSS consumer inventory — Module 6A"
 Cohesion: 0.10
-Nodes (17): CSS consumer inventory — Module 6A, src/styles/app-shell.css (22 distinct selectors), src/styles/chat-settings.css (123 distinct selectors), src/styles/chats.css (140 distinct selectors), src/styles/communities.css (59 distinct selectors), src/styles/globals.css (108 distinct selectors), src/styles/messages.css (206 distinct selectors), src/styles/novedades.css (156 distinct selectors) (+9 more)
+Nodes (17): CSS consumer inventory — Module 6A, src/styles/app-shell.css (22 distinct selectors), src/styles/chat-settings.css (118 distinct selectors), src/styles/chats.css (140 distinct selectors), src/styles/communities.css (59 distinct selectors), src/styles/globals.css (108 distinct selectors), src/styles/messages.css (206 distinct selectors), src/styles/novedades.css (156 distinct selectors) (+9 more)
 
 ### Community 93 - "Engineer → Guardian Delivery Submission"
 Cohesion: 0.10
@@ -676,7 +700,7 @@ Nodes (19): Acceptance evidence and scope, Integration evidence, Production foll
 
 ### Community 94 - "outboxSync.ts"
 Cohesion: 0.11
-Nodes (40): useOutboxSync(), clearChatOutbox(), clearUserOutbox(), enqueueOutboxEntry(), isOfflineOrNetworkError(), isValidEntry(), notifyOutboxChange(), OutboxEntry (+32 more)
+Nodes (39): Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner`, useOutboxSync(), clearChatOutbox(), clearUserOutbox(), enqueueOutboxEntry(), getOutboxMessages(), isValidEntry(), notifyOutboxChange() (+31 more)
 
 ### Community 95 - "clipboard-paste-browser.mjs"
 Cohesion: 0.10
@@ -686,13 +710,13 @@ Nodes (16): ago(), channelId, groupChat, groupId, json(), me, members, other (+8
 Cohesion: 0.12
 Nodes (18): calls, chat(), chats, cid, errors, general, me, member() (+10 more)
 
-### Community 97 - "shared-roles-permissions-browser.mjs"
-Cohesion: 0.20
-Nodes (8): jsqr, allVisibleProfiles, authUser, errors, extraContacts, invitePayloads, profiles, rpcCalls
+### Community 97 - "useMessageText"
+Cohesion: 0.15
+Nodes (22): Fix B — Lazy signing via `IntersectionObserver` (`src/hooks/useInView.ts`), Global Constraints, Leave-Chat System Feedback & Admin-Only Write Permissions Implementation Plan, 1. Intent & Why, 2. Goals, Non-Goals, and Anti-Goals, 3. Approaches Considered, Anti-Goals, Design: Leave-Chat System Feedback & Admin-Only Write Permissions (+14 more)
 
 ### Community 98 - "lib/auth-provider.tsx"
 Cohesion: 0.08
-Nodes (43): 13. Follow-up G4 corrections (`AUD-034`, D01–D04), 2. Reported current state (provenance), 3. R1 — factor/assurance freshness without hydration races, Updated G4 reconfirmation steps (D01–D04), generateBackupCodes(), AuthState, Profile, RefreshBody (+35 more)
+Nodes (50): 2. Reported current state (provenance), 3. R1 — factor/assurance freshness without hydration races, Task 2: Render Turnstile for login, signup and resend, Locale Resolution (`en` | `es`), @hookform/resolvers, react-hook-form, @tanstack/react-router, generateBackupCodes() (+42 more)
 
 ### Community 99 - "Engineer → Guardian Delivery Submission — TASK-015 (G1 corrections + G2/G3)"
 Cohesion: 0.22
@@ -702,29 +726,29 @@ Nodes (8): Checks and evidence, Engineer → Guardian Delivery Submission — TA
 Cohesion: 0.14
 Nodes (27): fflate, ascii(), asciiAt(), box(), concat(), crc32(), CRC_TABLE, ebmlElement() (+19 more)
 
-### Community 101 - "ref_node_assert"
-Cohesion: 0.08
-Nodes (11): MIGRATED_SCREENS, ROOT, netlify, root, legacyNames, root, runtimeFiles(), runtimeRoots (+3 more)
+### Community 101 - "pwa-sw.test.ts"
+Cohesion: 0.17
+Nodes (3): focus(), MANIFESTS, root
 
 ### Community 102 - "16-deployment-metadata.md"
 Cohesion: 0.10
 Nodes (19): 15. `docs/DEPLOY.md`, 16. `docs/FASE-2.md`, 1. Clone, 1. Create migration locally, 1. LOCKED DECISIONS, 2. Edit the SQL file, 2. FILE STRUCTURE, 2. Install dependencies (pnpm is enforced) (+11 more)
 
 ### Community 103 - "site-metadata.ts"
-Cohesion: 0.13
-Nodes (25): Task 3: Publish noindex and an AI opt-out robots.txt, @tailwindcss/vite, @tanstack/devtools-vite, vite, vite-plugin-pwa, @vitejs/plugin-react, AI_CRAWLERS, escapeHtml() (+17 more)
+Cohesion: 0.21
+Nodes (17): Task 3: Publish noindex and an AI opt-out robots.txt, AI_CRAWLERS, escapeHtml(), NOINDEX_DIRECTIVES, OG_IMAGE_PATH, OG_IMAGE_URL, ORIGIN, PUBLIC_ROUTES (+9 more)
 
 ### Community 104 - "Animated GIF Support Design"
-Cohesion: 0.11
-Nodes (16): 2. Goals, Non-Goals, and Anti-Goals, 3. Approaches Considered, 4. Proposed Dependency (Requires Explicit Approval), 5.1 Shared GIF Codec & Processing Module (`src/lib/gif-processing.ts`), 5.2 Surface-by-Surface Client Changes, 5.3 Database Migration & Storage Buckets, 5. Architecture & Detailed Design, 6. Verification Strategy (+8 more)
+Cohesion: 0.10
+Nodes (19): Animated GIF Support Implementation Plan, Global Constraints, 2. Goals, Non-Goals, and Anti-Goals, 3. Approaches Considered, 4. Proposed Dependency (Requires Explicit Approval), 5.1 Shared GIF Codec & Processing Module (`src/lib/gif-processing.ts`), 5.2 Surface-by-Surface Client Changes, 5.3 Database Migration & Storage Buckets (+11 more)
 
 ### Community 105 - "ActiveCallModal.tsx"
-Cohesion: 0.14
-Nodes (26): Global Constraints, Task 10: Adapt the fullscreen, floating and banner surfaces, Task 9: Reusable tile, grid and remote-audio components, Worktree setup, UI, design system and reuse, livekit-client, CallAvatar(), CallControls() (+18 more)
+Cohesion: 0.21
+Nodes (21): Global Constraints, Task 9: Reusable tile, grid and remote-audio components, Worktree setup, 1. Intent & Why, 5.3 Fullscreen Screen (`ActiveCallModal`), UI, design system and reuse, livekit-client, ActiveCallModal() (+13 more)
 
 ### Community 106 - "scripts"
 Cohesion: 0.10
-Nodes (20): scripts, build, db:types, dev, emails:preview, i18n:extract, lint, lint:fix (+12 more)
+Nodes (21): scripts, build, db:types, dev, emails:preview, i18n:extract, lint, lint:fix (+13 more)
 
 ### Community 107 - "sniff.ts"
 Cohesion: 0.13
@@ -746,25 +770,25 @@ Nodes (16): Application checks and performance, Application procedure - executed
 Cohesion: 0.11
 Nodes (18): devDependencies, @biomejs/biome, jsqr, @netlify/functions, playwright-core, supabase, tailwindcss, @tailwindcss/vite (+10 more)
 
-### Community 113 - "useChats.ts"
-Cohesion: 0.15
-Nodes (27): Task 2: IndexedDB Offline Cache (`idb@8.0.4`), `useChats` / `useMessages` Fallback & Logout Clearing, chatKey(), fetchChats(), ReactionPayload, resolveReactionTarget(), useChats(), useChatsRealtime(), MessageType (+19 more)
+### Community 113 - "reactionNotifications.ts"
+Cohesion: 0.25
+Nodes (13): MessageType, aggregateReactionSummary(), buildChatReactionSummary(), createReactionNotificationStore(), formatMessageSnippet(), isReactionUnread(), isViewingChatPath(), mergeChatReactionEntries() (+5 more)
 
 ### Community 114 - "Provider-Agnostic Architecture & Migration Blueprint"
-Cohesion: 0.10
+Cohesion: 0.12
 Nodes (17): 1. Purpose & Architectural Goals, 2. Current Coupling Baseline, 3. Target Agnostic Architecture, 4. Phased Migration Playbook (For Future Execution), 5. Agent Handoff & Verification Protocol, Boundary 1 — Frontend Ports & Adapters (`src/ports/` & `src/adapters/`), Boundary 2 — Portable Containerized Backend (No Vendor Serverless APIs), Boundary 3 — Standard Infrastructure Primitives (+9 more)
 
 ### Community 115 - "Review Focus"
-Cohesion: 0.08
-Nodes (25): Group Calls Implementation Plan, Review Focus, Self-review notes, Task 14: End-to-end verification on Staging, Task 1: `call_participants` schema, indexes, RLS and MFA gating, Task 2: `start_call` for groups, selection rules and `active_call_in_chat`, Task 3: `join_call`, `decline_call`, `leave_call`, `heartbeat_call`, Task 4: Ring verdict, push fan-out and the timeline event payload (+17 more)
+Cohesion: 0.06
+Nodes (38): Group Calls Implementation Plan, Review Focus, Self-review notes, Task 10: Adapt the fullscreen, floating and banner surfaces, Task 11: Start a group call from the chat header, Task 14: End-to-end verification on Staging, Task 1: `call_participants` schema, indexes, RLS and MFA gating, Task 2: `start_call` for groups, selection rules and `active_call_in_chat` (+30 more)
 
 ### Community 116 - "public/manifest.json"
 Cohesion: 0.12
 Nodes (16): background_color, description, dir, display, display_override, icons, id, lang (+8 more)
 
 ### Community 117 - "supabase-hook.ts"
-Cohesion: 0.16
-Nodes (16): handler(), buildCallbackUrl(), handleSupabaseSendEmailHook(), HookDependencies, hookPayloadSchema, jsonResponse(), OutboundDispatch, parseLocale() (+8 more)
+Cohesion: 0.17
+Nodes (15): buildCallbackUrl(), handleSupabaseSendEmailHook(), HookDependencies, hookPayloadSchema, jsonResponse(), OutboundDispatch, parseLocale(), planDispatches() (+7 more)
 
 ### Community 119 - "chat-background-browser.mjs"
 Cohesion: 0.12
@@ -787,28 +811,28 @@ Cohesion: 0.12
 Nodes (15): Device-index resolution, Next verification (once 0005–0007 apply), Pre-state, Production ledger (separate, ledger-only action), Rebuild — 2026-11-11 (TASK-012 corrective sequence, staging only), Recovery options (stop-and-report, per mission), Recovery outcome (2026-10-23, authorized Option 1 with Variants A + B), Reset performed (+7 more)
 
 ### Community 124 - "image-bytes.ts"
-Cohesion: 0.23
-Nodes (20): ALLOWED_PNG_CHUNKS, ALLOWED_WEBP_CHUNKS, asciiAt(), asciiBytes(), checkAbort(), detectImageBytesFormat(), exifOrientation(), join() (+12 more)
+Cohesion: 0.14
+Nodes (30): applicationIdentifier(), asciiAt(), checkAbort(), join(), LOOP_APPLICATIONS, readSubBlocksEnd(), stripGifMetadata(), ALLOWED_PNG_CHUNKS (+22 more)
 
 ### Community 125 - "call-minimized-browser.mjs"
 Cohesion: 0.13
 Nodes (13): activeCallId, angie, chatsById, directChatId, me, members, nowIso, pendingTokenRoutes (+5 more)
 
 ### Community 126 - "draftMedia.ts"
-Cohesion: 0.24
-Nodes (14): cleanupExpiredDraftMedia(), DraftMediaEntry, DraftMediaFile, DraftMediaRecord, fromEntries(), loadDraftMedia(), makeKey(), memoryStore (+6 more)
+Cohesion: 0.26
+Nodes (12): DraftMediaEntry, DraftMediaFile, DraftMediaRecord, fromEntries(), loadDraftMedia(), makeKey(), memoryStore, nextGeneration() (+4 more)
 
 ### Community 127 - "Full change manifest"
 Cohesion: 0.13
 Nodes (15): Communities implementation (Prompt 11), Community types and helpers, Components, Context and migration numbering, Documentation, Full change manifest, Hooks, Implementation (+7 more)
 
 ### Community 128 - "_authenticated.chats.$chatId.tsx"
-Cohesion: 0.06
-Nodes (52): Chat Growth Dialog Implementation Plan, Global Constraints, Task 1: Pure Growth Config, Trigger Logic, and Dismissal Storage (TDD), Global Constraints, Leave-Chat System Feedback & Admin-Only Write Permissions Implementation Plan, Scope & Architecture, 1. Intent & Why, 2. Goals, Non-Goals, and Anti-Goals (+44 more)
+Cohesion: 0.09
+Nodes (40): Task 1: Pure Growth Config, Trigger Logic, and Dismissal Storage (TDD), Scope & Architecture, ChatGrowthCard(), ChatGrowthHost(), useChatGrowthController(), buildChannelGrowthModel(), buildChatGrowthModel(), buildStoryShareText() (+32 more)
 
 ### Community 129 - "Upload Metadata Sanitization Design"
-Cohesion: 0.11
-Nodes (17): 10. Rollout, 11. Files Expected to Change, 12. Known Limitations (Approved Layered Policy), 13. Approval Record, 1. Intent & Problem Statement, 2. Goals, Non-Goals, and Anti-Goals, 4. Approaches Considered, 5. Approved Dependencies (+9 more)
+Cohesion: 0.10
+Nodes (19): 10. Rollout, 11. Files Expected to Change, 12. Known Limitations (Approved Layered Policy), 13. Approval Record, 1. Intent & Problem Statement, 2. Goals, Non-Goals, and Anti-Goals, 4. Approaches Considered, 5. Approved Dependencies (+11 more)
 
 ### Community 130 - "Message Length Limit Design"
 Cohesion: 0.13
@@ -819,12 +843,12 @@ Cohesion: 0.13
 Nodes (14): Changes made, Checks and evidence, Database-side changes (authorized), Engineer → Guardian Delivery Submission, Findings — Production differed from the migration files (12 objects, all 0005/0006) — RESOLVED, Human verification needed, Independent review, Reconciliation — new files (+6 more)
 
 ### Community 132 - "6.3 Sanitizers"
-Cohesion: 0.10
-Nodes (20): 6.1 Module layout, 6.2 Detection, 6.3 Sanitizers, 6.4 Integration points, 6.5 Limits and memory, 6.6 CSP / build, 6. Architecture & Detailed Design, Avatar / background / group-avatar pipelines (+12 more)
-
-### Community 133 - "useMessages.ts"
 Cohesion: 0.11
-Nodes (34): useSharedMedia(), chunks(), useMessageRequests(), useRequestMutation(), reactionNotificationStore, useCommunityConversation(), useChat(), useChatPresence() (+26 more)
+Nodes (19): 6.1 Module layout, 6.2 Detection, 6.3 Sanitizers, 6.4 Integration points, 6.5 Limits and memory, 6.6 CSP / build, 6. Architecture & Detailed Design, Avatar / background / group-avatar pipelines (+11 more)
+
+### Community 133 - "messages/types.ts"
+Cohesion: 0.10
+Nodes (32): Profile, useSharedMedia(), chatKey(), resolveReactionTarget(), useChatsRealtime(), useRequestMutation(), reactionNotificationStore, positions (+24 more)
 
 ### Community 134 - "0010_message_actions.sql"
 Cohesion: 0.16
@@ -846,13 +870,13 @@ Nodes (12): dave, errors, groupChat, groupId, groupMembers, groupRows, me, other
 Cohesion: 0.14
 Nodes (14): CLI v3 targeting and confirmation, Common commands, For AI agents, Guard before any write to a remote database, Live Staging app & Magic Link test sessions, One-time setup (per machine), Prerequisites, Project references in use (+6 more)
 
-### Community 139 - "Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner`"
-Cohesion: 0.14
-Nodes (17): 2. Verified Current State & Approved Deviations, Evidence Index, Notes, @fontsource-variable/inter, @tanstack/react-devtools, App(), queryClient, rootElement (+9 more)
+### Community 139 - "useI18n"
+Cohesion: 0.09
+Nodes (31): 12. Follow-up G4 corrections (`AUD-033`, R01–R05), Updated G4 reconfirmation steps (R01–R05), lucide-react, App(), AuthenticatedRouter(), I18nContext, spanish, useI18n() (+23 more)
 
-### Community 140 - "MessageList.tsx"
-Cohesion: 0.15
-Nodes (17): 1. LOCKED DECISIONS, 2. MIGRATION `0012_communities.sql`, SILVERCHAT — PROMPT #11: COMMUNITIES, TimelineDate(), TimelineUnread(), DateSeparator(), MessageList(), positions (+9 more)
+### Community 140 - "messages.test.ts"
+Cohesion: 0.18
+Nodes (12): linkify-react, TextMessage(), ConversationMessageKey, conversationStrings, formatConversationText(), grouped(), groupMessages(), sameDay() (+4 more)
 
 ### Community 141 - "Auth CAPTCHA and search de-indexing design"
 Cohesion: 0.11
@@ -870,21 +894,21 @@ Nodes (14): 1. Step-by-Step Workflow, 2. Mandatory Copy-Paste Handoff Blocks, 3.
 Cohesion: 0.14
 Nodes (14): Calls (Prompt 12), Chat conversations, Chats list, Communities (Prompt 11), Message actions and voice notes, PIF governance, Prerequisites, Profile and settings (+6 more)
 
-### Community 145 - "ref_node_child_process"
-Cohesion: 0.07
-Nodes (20): BADGE, buildHtml(), chrome, CHROME_CANDIDATES, FONT, ROOT, SCREENSHOTS, toDataUri() (+12 more)
+### Community 145 - "message-actions-concurrency.mjs"
+Cohesion: 0.33
+Nodes (5): args, clean(), dockerProbe, ids, sql()
 
 ### Community 146 - "MetadataUnsupportedError"
-Cohesion: 0.20
-Nodes (9): Global Constraints, Review Focus, Task 1: Dependencies, types, and format detection, Task 2: Lossless image and GIF strippers, Task 4: PDF sanitizer with qpdf, Task 5: OOXML and ODF sanitizer with fflate, Task 7: UI, progress, batch preflight, and Privacy row, Task 8: CSP, PWA, licenses, and end-to-end verification (+1 more)
+Cohesion: 0.17
+Nodes (11): Global Constraints, Review Focus, Task 1: Dependencies, types, and format detection, Task 2: Lossless image and GIF strippers, Task 4: PDF sanitizer with qpdf, Task 5: OOXML and ODF sanitizer with fflate, Task 7: UI, progress, batch preflight, and Privacy row, Task 8: CSP, PWA, licenses, and end-to-end verification (+3 more)
 
 ### Community 147 - "PIF Shared Memory — Operating Protocol v1.0"
 Cohesion: 0.13
 Nodes (14): 10. Recovery, 11. Stop conditions, 12. Language, 1. Roles, 2. Canonical files and minimalism, 3. Claim classification, 4. Record and link conventions, 5. Controlled update transaction (+6 more)
 
-### Community 148 - "Profile and settings (Prompt 06)"
-Cohesion: 0.25
-Nodes (7): Automated verification, Dependencies, Deployment order, Integration details and pitfalls, Manual verification checklist, Profile and settings (Prompt 06), Recorded local results
+### Community 148 - "git.ts"
+Cohesion: 0.15
+Nodes (26): Task 3: Process commands, lockfile hashing, and build secret scan, Task 4: Git worktree, ref switching, and dependency installation, assertNoReviewEnv(), assertReviewWorktreeRoot(), ensureDependencies(), ensureReviewWorktree(), findPrimaryRoot(), git() (+18 more)
 
 ### Community 149 - "0005_profile_settings.sql"
 Cohesion: 0.18
@@ -918,9 +942,9 @@ Nodes (12): Agent Instructions, Dependencies and Tooling, Discover Before Changi
 Cohesion: 0.17
 Nodes (12): DEFERRED items (14), Deferred to Prompt 11 acceptance, Fixes applied on this branch, PASS items (52), Phase 1–3 summary, Phase 4 — UI verification, Phase 5 — Gap analysis, Phase 6 — Re-verification after fixes (+4 more)
 
-### Community 157 - "gif-bytes.ts"
-Cohesion: 0.43
-Nodes (7): applicationIdentifier(), asciiAt(), checkAbort(), join(), LOOP_APPLICATIONS, readSubBlocksEnd(), stripGifMetadata()
+### Community 157 - "camera-capture.tsx"
+Cohesion: 0.15
+Nodes (26): Global Constraints, Real Camera Capture Implementation Plan, Review Focus, Task 1: Pure camera helpers, Task 2: Stream lifecycle hook, Task 3: Camera dialog, styles, i18n, Task 4: In-chat attachment menu, Task 5: Story creator (+18 more)
 
 ### Community 158 - "Calls Page Responsive Fluid Grid — Implementation Plan"
 Cohesion: 0.17
@@ -930,13 +954,13 @@ Nodes (11): Calls Page Responsive Fluid Grid — Implementation Plan, Context, F
 Cohesion: 0.17
 Nodes (11): Exact artifacts reviewed, Final independent findings after authorization, Gates and boundaries, Historical documentary assessment (before authorized source inspection), Historical pending owner input (now resolved), Next action, R1 — Awaiting refreshUser does not await updated auth.user factors (MEDIUM; F1 remains open), R2 — RLS-hidden rows are not necessarily query errors (MEDIUM; F2 error-handling assumption) (+3 more)
 
-### Community 160 - "SILVERCHAT — PROMPT #15: PRIVACY & SECURITY (WIRING PASS)"
-Cohesion: 0.29
-Nodes (6): 1. LOCKED DECISIONS, 2. FILE STRUCTURE, 3. ROUTES, 4.1 `useSecuritySummary()`, 4. HOOKS, SILVERCHAT — PROMPT #15: PRIVACY & SECURITY (WIRING PASS)
+### Community 160 - "settings.test.ts"
+Cohesion: 0.09
+Nodes (26): 13. Follow-up G4 corrections (`AUD-034`, D01–D04), Updated G4 reconfirmation steps (D01–D04), config, handler(), 1. LOCKED DECISIONS, 2. FILE STRUCTURE, 3. ROUTES, 4.1 `useSecuritySummary()` (+18 more)
 
-### Community 161 - "Phase 1 — baseline audit (code-derived)"
-Cohesion: 0.33
-Nodes (6): B2 audit — `mark_story_viewed`, B3 audit — `expiresIn`, B5 audit — `from("profiles")`, E2 audit — server-side video duration, E4 audit — discover LIMIT 20, Phase 1 — baseline audit (code-derived)
+### Community 161 - "shared.tsx"
+Cohesion: 0.20
+Nodes (17): Decisions and contracts, SearchField(), Skeleton(), ChatContactRow(), ChatListSkeleton(), useNewChatPage(), MAX_GROUP_MEMBERS, useNewGroupPage() (+9 more)
 
 ### Community 162 - "20261127040628_push_notifications_triggers.sql"
 Cohesion: 0.18
@@ -947,12 +971,12 @@ Cohesion: 0.18
 Nodes (10): Conclusion, Context loading, Phase 1 — Static audit, Phase 2 — Production schema verification, Phase 3 — Automated verification, Phase 4 — Manual UI checklist (developer-assisted), Phase 5 — Gap analysis, Phase 6 — Fixes applied (+2 more)
 
 ### Community 164 - "New Chat & New Group Flows (Prompt 07 Gap Fix)"
-Cohesion: 0.20
-Nodes (9): Cross-Cutting (4 items), Error Cases Handled, Error Handling (4 items), Known Limitations, Manual UI Verification Checklist (30 / 30 PASS), New Chat (12 items), New Chat & New Group Flows (Prompt 07 Gap Fix), New Group (10 items) (+1 more)
+Cohesion: 0.18
+Nodes (10): Cross-Cutting (4 items), Error Cases Handled, Error Handling (4 items), Known Limitations, Manual UI Verification Checklist (30 / 30 PASS), New Chat (12 items), New Chat & New Group Flows (Prompt 07 Gap Fix), New Group (10 items) (+2 more)
 
-### Community 165 - "Chat background selection — design"
-Cohesion: 0.50
-Nodes (3): Chat background selection — design, Constraints, Intent
+### Community 165 - "ConversationShell"
+Cohesion: 0.29
+Nodes (7): Chat background selection — design, Constraints, Decisions, Intent, ChatBackgroundHost(), ChatDoodlePattern(), ConversationShell()
 
 ### Community 166 - "Guardian Audit — TASK-014 G1 Delivery"
 Cohesion: 0.18
@@ -971,20 +995,24 @@ Cohesion: 0.25
 Nodes (5): idx_messages_chat, idx_messages_mentions, idx_messages_thumbnail, messages_validate_media_mentions, public.validate_message_media_mentions()
 
 ### Community 171 - "Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner`"
-Cohesion: 0.05
-Nodes (37): File Structure Overview, Gate `G3` — AI Technical Verification (Exact Commands & Evidence to Capture), Gate `G3` & Gate `G4` Verification Checklists, Gate `G4` — Human Verification Checklist (Requires Explicit Product Owner Confirmation), Global Constraints, Review Focus, TASK-014: PWA, Offline Support & Web Push Notifications Implementation Plan, Task 1: PWA Build Configuration, Manifest, Netlify Headers & Custom SW Push/Click Handlers (+29 more)
+Cohesion: 0.08
+Nodes (24): File Structure Overview, Gate `G3` — AI Technical Verification (Exact Commands & Evidence to Capture), Gate `G3` & Gate `G4` Verification Checklists, Gate `G4` — Human Verification Checklist (Requires Explicit Product Owner Confirmation), Global Constraints, Review Focus, TASK-014: PWA, Offline Support & Web Push Notifications Implementation Plan, Task 1: PWA Build Configuration, Manifest, Netlify Headers & Custom SW Push/Click Handlers (+16 more)
 
 ### Community 172 - "TASK-016 — G1 Plan Audit (AUD-028)"
 Cohesion: 0.20
 Nodes (9): Approval and classification blockers, Evidence and limits, F1 — Summary freshness is unspecified (MEDIUM), F2 — Required backup-code read access remains unresolved (MEDIUM), F3 — Verification does not yet demonstrate the new behavior or final Prompt 15 coverage (MEDIUM), Findings requiring correction, Memory integrity and next action, Quality gates (+1 more)
 
-### Community 173 - "chat-background-upload.ts"
-Cohesion: 0.53
-Nodes (5): Task 5: Wire animated GIF support into custom chat backgrounds, CHAT_BACKGROUNDS_BUCKET, deleteCustomBackgroundFile(), uploadCustomBackgroundFile(), isOwnBackgroundPath()
+### Community 173 - "TopBanner"
+Cohesion: 0.20
+Nodes (20): Global Constraints, Review Focus, Task 1: Reusable `TopBanner` Component & `ConnectionBanner` Refactor, Task 3: `SecurityBanners` Integration, Polling Hook & Duplicate Cleanup, Task 4: Browser End-to-End Verification, TopBanner & In-App Security Alerts Implementation Plan, Architecture & Trade-offs, Files Planned (+12 more)
 
 ### Community 174 - "Project Baseline"
 Cohesion: 0.20
 Nodes (9): Approvals, Constraints and non-goals, Definition of Success, Goals, Problem and purpose, Project Baseline, Scope, TASK-016 final integration — 2026-11-28/29 (CHG-028 / EVID-033) (+1 more)
+
+### Community 175 - "Design"
+Cohesion: 0.09
+Nodes (21): A. Explicit switch command per ref, Approaches considered, B. Long-lived watcher (chosen), C. One server per worktree, Commands, D. Netlify Deploy Previews, Design, Environment (+13 more)
 
 ### Community 176 - "public.channels"
 Cohesion: 0.20
@@ -993,6 +1021,14 @@ Nodes (9): idx_channel_feed_events_channel, idx_channel_invitations_recipient, p
 ### Community 177 - "Migration equivalence report — 2026-11-11"
 Cohesion: 0.22
 Nodes (8): Differences proven to be presentational, Ledger, Migration equivalence report — 2026-11-11, Production — 12 findings (resolved by the corrective migration), Reconciliation (2026-11-11, later the same day), Scope of the comparison, Summary, Why 0005 is missing on Production
+
+### Community 178 - "20261210120000_backend_text_limits.sql"
+Cohesion: 0.13
+Nodes (12): channels_enforce_text_limits, chats_enforce_text_limits, communities_enforce_text_limits, message_reactions_enforce_text_limits, messages_enforce_text_limits, profiles_enforce_text_limits, public.enforce_channel_text_limits(), public.enforce_chat_text_limits() (+4 more)
+
+### Community 179 - "EditMessageModal.tsx"
+Cohesion: 0.18
+Nodes (13): Global Constraints, Message Length Limit Implementation Plan, Review Focus, Task 1: Shared 10,000-character helper and UI defaults, Task 2: Clamp the in-chat composer and edit dialog, Task 3: Enforce the limit in Postgres, Task 4: Final verification and commit, 5.3 Composer invariant (+5 more)
 
 ### Community 180 - "Supabase API key migration design"
 Cohesion: 0.22
@@ -1023,8 +1059,8 @@ Cohesion: 0.22
 Nodes (8): 1. Code hardening (`AUD-024`), 2. Staging remediation (`gffdrrtatxdiucigtwdn`) — `AUD-019`, `AUD-024`, 3. Production remediation (`lmzbaxlojgsdwgcxkmzx`) — `AUD-022`, `AUD-023`, 4. Documentation sync (English `en`), 5. Worktree and branch cleanup (`AUD-021`), 6. Verification and gates, 7. Open risks, Engineer → Guardian Delivery Submission — `RISK-008` Remediation (`AUD-019`, `AUD-021`, `AUD-022`, `AUD-023`, `AUD-024`, Push & PR)
 
 ### Community 187 - "localize"
-Cohesion: 0.13
-Nodes (16): Adding a language, Adding or changing copy, Internationalization (i18n), Resolution order, Sources of truth, Decisions, Intent, Multilanguage i18n Foundation — Design (+8 more)
+Cohesion: 0.20
+Nodes (10): Adding a language, Adding or changing copy, Internationalization (i18n), Resolution order, Sources of truth, catalogs, interpolate(), translate() (+2 more)
 
 ### Community 188 - "public.communities"
 Cohesion: 0.28
@@ -1037,6 +1073,14 @@ Nodes (3): idx_backup_codes_user_unused, public.auth_mfa_satisfied(), public.two
 ### Community 192 - "Chats list — Prompt 07"
 Cohesion: 0.22
 Nodes (8): Chats list — Prompt 07, Database behavior, Deployment, Developer checklist, Pitfalls, Query and interaction details, Validation results, Verification commands
+
+### Community 193 - "settings.tsx"
+Cohesion: 0.17
+Nodes (14): Primitives, settings, settingsRowClassName, SettingsRowContent(), SettingRow(), useProfile(), buildProfileSchema(), useProfileForm() (+6 more)
+
+### Community 194 - "pwa-install.ts"
+Cohesion: 0.16
+Nodes (13): Task 4: iOS Safari Detection & Install UX Adaptation, Task 6: Documentation and final verification, Data model, @fontsource-variable/inter, rootElement, changes, InstallPrompt, listenForPwaInstall() (+5 more)
 
 ### Community 195 - "Guardian Audit — TASK-014 Staging G3 Evidence"
 Cohesion: 0.25
@@ -1053,6 +1097,10 @@ Nodes (7): Approved scope and delivery conditions, AUD-029 correction closure (p
 ### Community 198 - "Engineer → Guardian Delivery Submission"
 Cohesion: 0.25
 Nodes (7): Checks and evidence, Engineer → Guardian Delivery Submission, Human verification (`G4`) & Production database migration, Live Staging runs (`gffdrrtatxdiucigtwdn`), Local checks (executed on Round-6 revision), Requested Guardian action, Round-6 correction per Guardian Round-5 audit (`shared-roles-permissions-round-5-audit.md`)
+
+### Community 199 - "GroupPermissionsControl.tsx"
+Cohesion: 0.18
+Nodes (13): 2.1 Groups (`chats.type = 'group'`), 2.2 Channels (`channels`), 2.3 Communities (`communities` & `chats.type = 'community_chat'`), 2. Current vs. Desired Behavior, @radix-ui/react-switch, Switch, CreateGroupChatInput, GroupPermissionsControl() (+5 more)
 
 ### Community 200 - "SILVERCHAT — PROMPT #1: FOUNDATIONS & BACKEND INFRASTRUCTURE"
 Cohesion: 0.25
@@ -1078,6 +1126,10 @@ Nodes (6): Edit Profile Photo Trigger Implementation Plan, Global Constraints, R
 Cohesion: 0.29
 Nodes (6): Approaches Considered, Edit Profile Photo Trigger Layout & SilverChat Polish, Goals, Intent & Root Cause, Non-Goals, Scope & Verification
 
+### Community 209 - "Composer.tsx"
+Cohesion: 0.25
+Nodes (11): ComposerDock(), AttachmentMenu(), PickerKind, Composer(), EmojiPanel, AttachmentThumbImage(), ComposerAttachmentTray(), useObjectUrl() (+3 more)
+
 ### Community 210 - "Shared roles and permissions | Guardian handoff to Engineer"
 Cohesion: 0.29
 Nodes (6): Channels, Communities, G1 deliverable, Groups, Shared roles and permissions | Guardian handoff to Engineer, Starting point
@@ -1089,6 +1141,14 @@ Nodes (6): C3 — A filtered device zero is treated as authoritative (mandatory 
 ### Community 212 - "Engineer → Guardian Delivery Submission — `RISK-009` Production LiveKit Secrets"
 Cohesion: 0.29
 Nodes (6): 1. Source verification (names only), 2. Production configuration, 3. Verification (read-only, names only), 4. Documentation, 5. Gates and residual risks, Engineer → Guardian Delivery Submission — `RISK-009` Production LiveKit Secrets
+
+### Community 213 - "callRpc.ts"
+Cohesion: 0.23
+Nodes (10): CallRpcResult, invokeCallRpc(), invokeLeaveCall(), invokeMarkCallVideo(), invokeStartCall(), RpcEntry, StartCallArgs, captured (+2 more)
+
+### Community 214 - "computeChatDisplay"
+Cohesion: 0.24
+Nodes (10): Task 2: System Message Localization & Chat-List Preview, 4.1 Database Migration (`supabase/migrations/20261119160000_leave_system_messages_and_write_permissions.sql`), 4.2 Localization & Display of System Messages, 4.4 Decisions & What's Left to the Builder, 4. Architecture & Detailed Design, A. Leave System Messages, B. Admin-Only Write Permission (`only_admins_can_send`), computeChatDisplay() (+2 more)
 
 ### Community 215 - "Migration equivalence verification"
 Cohesion: 0.29
@@ -1179,32 +1239,84 @@ Cohesion: 0.32
 Nodes (3): calls_after_insert_push, public.cleanup_ghost_call_participants(), public.expire_stale_ringing_calls()
 
 ### Community 300 - "_authenticated.tsx"
-Cohesion: 0.12
-Nodes (21): Approach 1 (Selected): Active-Call Session Controller in `CallProvider` + Sticky Shell Banner + Fixed Draggable Floating Window, Existing contracts, Feedback primitives and review, Glow and shell (Phase 2.1 / Module 1), Own-bubble surfaces, Review and checks, SilverChat UI foundation, Theme and cascade (+13 more)
+Cohesion: 0.17
+Nodes (16): ShellBackdrop(), ChatDetailsPanel(), PinnedSection(), ChatEmptyPane(), ChatLayout(), desktop, subscribeViewport(), viewport() (+8 more)
+
+### Community 301 - "Minimizable Active Call (Voice Top Banner & Draggable Floating Video)"
+Cohesion: 0.20
+Nodes (9): 2. Goals, Non-Goals, and Anti-Goals, 4. Approaches Considered, 6. What Is Left to the Builder, 7. Verification Plan, Anti-Goals, Approach 3 (Rejected): Always-Mounted `ActiveCallModal` Morphed via CSS, Goals, Minimizable Active Call (Voice Top Banner & Draggable Floating Video) (+1 more)
+
+### Community 302 - "Engineer → Guardian Delivery Submission"
+Cohesion: 0.25
+Nodes (8): Changes made since `AUD-014-G3` (`1f28b97f0e2b6e3ffb648d07d7bfd7ec87572904`), Checks and evidence, Engineer → Guardian Delivery Submission, Human verification (`G4`), Requested behavior and scope, Requested Guardian action, Risks / open gates, UpdateAvailableBanner()
 
 ### Community 303 - "public.call_participants"
 Cohesion: 0.43
 Nodes (4): idx_call_participants_call_state, idx_call_participants_user_state, public.call_participants, uq_call_participants_joined
 
+### Community 307 - "pdf-bytes.ts"
+Cohesion: 0.36
+Nodes (6): qpdf-run, checkAbort(), containsAscii(), loadQpdf(), sanitizePdfFile(), MetadataAbortError
+
+### Community 308 - "Review Focus"
+Cohesion: 0.29
+Nodes (6): Backend Text Limits Implementation Plan, Global Constraints, Review Focus, Task 1: Add the failing rollback-safe suite, Task 2: Add the backend triggers, Task 3: Verify and deliver
+
+### Community 309 - "Real camera capture — design"
+Cohesion: 0.29
+Nodes (6): Architecture, Behaviour, Constraints, Intent, Real camera capture — design, Scope
+
+### Community 316 - "SilverChat UI foundation"
+Cohesion: 0.29
+Nodes (6): Feedback primitives and review, Glow and shell (Phase 2.1 / Module 1), Own-bubble surfaces, Review and checks, SilverChat UI foundation, Theme and cascade
+
+### Community 317 - "registerSW.ts"
+Cohesion: 0.29
+Nodes (4): workbox-window, defaultCreateWorkbox(), RegisterSWDeps, WorkboxLike
+
+### Community 318 - "Message actions and voice notes (Prompt 08b)"
+Cohesion: 0.33
+Nodes (5): Database and access rules, Deployment, Frontend behavior, Message actions and voice notes (Prompt 08b), Verification
+
+### Community 319 - "Decisions"
+Cohesion: 0.33
+Nodes (5): Decisions, Intent, Multilanguage i18n Foundation — Design, Scope, Verification
+
+### Community 320 - "captionLimits.ts"
+Cohesion: 0.40
+Nodes (4): AttachmentCaptionKind, captionMaxLengthFor(), FILE_CAPTION_MAX_LENGTH, MEDIA_CAPTION_MAX_LENGTH
+
+### Community 321 - "pwa-banners.test.ts"
+Cohesion: 0.53
+Nodes (4): shouldFlushOnVisibilityChange(), shouldShowConnectionBanner(), shouldShowOfflineBanner(), root
+
+### Community 323 - "novedades-concurrency.mjs"
+Cohesion: 0.40
+Nodes (4): args, clean(), dockerProbe, sql()
+
+### Community 325 - "4. Visual Design, Responsiveness & Copy System"
+Cohesion: 0.50
+Nodes (4): 4. Visual Design, Responsiveness & Copy System, Copy & Localization (`en` / `es`), Modern Web Guidance & Full Cross-Device Responsiveness, Visual Identity (Modern, Futuristic & Sleek SilverChat Aesthetic)
+
 ## Knowledge Gaps
 - **12 isolated node(s):** `@livekit/components-react`, `linkifyjs`, `tw-animate-css`, `@biomejs/biome`, `@types/node` (+7 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2319 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **81 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2400 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **85 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `main()` connect `main` to `_authenticated.chats.$chatId.tsx`, `Engineer → Guardian Delivery Submission`, `Supabase CLI Setup`, `Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner``, `3. Frequently Asked Questions (FAQ)`, `SilverChat`, `README.md`, `Avatar`, `Agent Instructions`, `Prompt 09 verification report`, `email/types.ts`, `Prompt 08b — Message Actions Verification Report`, `group`, `Guardian Audit — TASK-014 G1 Delivery`, `Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner``, `Project Baseline`, `3. Verified current state (source-level)`, `Guardian Audit — TASK-014 Implementation Delivery`, `Engineer → Guardian Delivery Submission`, `Engineer → Guardian Delivery Submission — `RISK-008` Remediation (`AUD-019`, `AUD-021`, `AUD-022`, `AUD-023`, `AUD-024`, Push & PR)`, `Engineer → Guardian Delivery Submission`, `Guardian Audit — TASK-014 Deferred-Minors Delta`, `Engineer → Guardian Delivery Submission`, `Review Focus`, `Guardian → Engineer Task Brief — TASK-014 (G1)`, `SilverChat authentication`, `TASK-016 — Privacy & Security wiring gaps (G1 plan, revised after AUD-029)`, `Engineer → Guardian Delivery Submission`, `Engineer → Guardian Delivery Submission — TASK-015 (G1 corrections + G2/G3)`, `16-deployment-metadata.md`, `Animated GIF Support Design`, `Provider-Agnostic Architecture & Migration Blueprint`, `Full change manifest`?**
-  _High betweenness centrality (0.089) - this node is a cross-community bridge._
+- **Why does `main()` connect `main` to `media.ts`, `Engineer → Guardian Delivery Submission`, `QueryState`, `Supabase CLI Setup`, `3. Frequently Asked Questions (FAQ)`, `SilverChat`, `README.md`, `Avatar`, `Agent Instructions`, `Prompt 09 verification report`, `email/types.ts`, `Prompt 08b — Message Actions Verification Report`, `Guardian Audit — TASK-014 G1 Delivery`, `Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner``, `Engineer → Guardian Delivery Submission`, `Design`, `Project Baseline`, `3. Verified current state (source-level)`, `PhotoEditorPanel`, `Guardian Audit — TASK-014 Implementation Delivery`, `Engineer → Guardian Delivery Submission`, `Engineer → Guardian Delivery Submission — `RISK-008` Remediation (`AUD-019`, `AUD-021`, `AUD-022`, `AUD-023`, `AUD-024`, Push & PR)`, `Engineer → Guardian Delivery Submission`, `Guardian Audit — TASK-014 Deferred-Minors Delta`, `Evidence Index`, `Engineer → Guardian Delivery Submission`, `Review Focus`, `Guardian → Engineer Task Brief — TASK-014 (G1)`, `SilverChat authentication`, `Engineer → Guardian Delivery Submission`, `useMessageText`, `Engineer → Guardian Delivery Submission — TASK-015 (G1 corrections + G2/G3)`, `16-deployment-metadata.md`, `Animated GIF Support Design`, `Provider-Agnostic Architecture & Migration Blueprint`, `Full change manifest`?**
+  _High betweenness centrality (0.095) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `useAuth()` (e.g. with `Task 3: `SecurityBanners` Integration, Polling Hook & Duplicate Cleanup` and `Task 5: Web Push Client, One-Time Permission Prompt & Settings Notifications UI`) actually correct?**
   _`useAuth()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `@livekit/components-react`, `linkifyjs`, `tw-animate-css` to the rest of the system?**
   _12 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `message-cache.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.05389610389610389 - nodes in this community are weakly interconnected._
-- **Why does `useAuth()` connect `communityApi` to `_authenticated.chats.$chatId.tsx`, `useMessageText`, `Button`, `useMessages.ts`, `ChatSettingsLayer.tsx`, `useI18n`, `computeChatDisplay.ts`, `Task 3: Outbox Tab-Visibility Flush, `useOnlineStatus`, `OfflineBanner` & `UpdateAvailableBanner``, `MessageList.tsx`, `useChats.ts`, `callEvent.ts`, `chat-background-provider.tsx`, `cn`, `ChatDetails`, `Avatar`, `messages/i18n.ts`, `ChatListItemSurface.tsx`, `useAuth`, `CallProvider`, `useEmailForm.ts`, `useStartCall.ts`, `_authenticated.tsx`, `security-banners.tsx`, `Button`, `usePushSubscription.ts`, `GroupSettingsScreen.tsx`, `Modal`, `calls-room-connection.test.ts`, `auth-surfaces.tsx`, `ReportModal`, `hooks.ts`, `useContactProfileActions.ts`, `useChatUIStore`, `outboxSync.ts`, `lib/auth-provider.tsx`, `ActiveCallModal.tsx`, `useChats.ts`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+- **Should `database.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.09846153846153846 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `react` to `_authenticated.chats.$chatId.tsx`, `media.ts`, `database.ts`, `clipboard-paste.tsx`, `Button`, `messages/types.ts`, `callStore.ts`, `ChatSettingsLayer.tsx`, `QueryState`, `computeChatDisplay.ts`, `useI18n`, `communityApi`, `useChats.ts`, `react`, `callEvent.ts`, `chat-background-provider.tsx`, `cn`, `ChatDetails`, `useIsIOS`, `Avatar`, `CommunityChatSidebar.tsx`, `ChatListItemSurface.tsx`, `camera-capture.tsx`, `useAuth`, `upload.ts`, `shared.tsx`, `useStoryNavigation.ts`, `ConversationShell`, `react`, `ActiveCallBanner.tsx`, `_authenticated.tsx`, `package.json`, `useStartCall.ts`, `SharedFilesTab.tsx`, `EditMessageModal.tsx`, `swipeToReply.ts`, `security-banners.tsx`, `PhotoEditorPanel`, `3. Verified current state (source-level)`, `usePushSubscription.ts`, `GroupSettingsScreen.tsx`, `settings.tsx`, `pwa-install.ts`, `AttachmentReviewDialog.tsx`, `calls-room-connection.test.ts`, `toast.tsx`, `GroupPermissionsControl.tsx`, `auth-surfaces.tsx`, `language.ts`, `InstallPwaButton.tsx`, `hooks.ts`, `GroupSettingsScreen.tsx`, `Composer.tsx`, `callStore.ts`, `Message`, `FloatingCallWindow.tsx`, `outboxSync.ts`, `useMessageText`, `lib/auth-provider.tsx`, `ActiveCallModal.tsx`, `useNotificationPermission.ts`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `useMessageText()` (e.g. with `Global Constraints` and `Global Constraints`) actually correct?**
   _`useMessageText()` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **Should `useMessageText` be split into smaller, more focused modules?**
-  _Cohesion score 0.06926811053024645 - nodes in this community are weakly interconnected._
+- **Should `media.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.07886904761904762 - nodes in this community are weakly interconnected._
