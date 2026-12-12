@@ -700,6 +700,9 @@
     display: none;
   }
   .story-text-canvas {
+    --story-text-size: clamp(26px, 5vw, 40px);
+
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -708,33 +711,65 @@
     border-radius: 18px;
     overflow: hidden;
   }
-  .story-text-canvas textarea {
+  .story-text-center {
+    position: relative;
+    display: flex;
     flex: 1;
-    width: 100%;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
     min-height: 0;
+  }
+  .story-text-canvas textarea {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-block-size: 1lh;
+    max-block-size: 100%;
     padding: 0;
     border: 0;
     background: transparent;
     color: inherit;
-    font-size: clamp(26px, 5vw, 40px);
+    font-size: var(--story-text-size);
     font-weight: 600;
     line-height: 1.2;
     text-align: center;
+    overflow-y: auto;
     resize: none;
+    field-sizing: content;
+    align-self: center;
   }
-  .story-text-canvas textarea::placeholder {
+  .story-text-placeholder {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max-content;
+    max-width: 100%;
     color: color-mix(in oklab, currentColor 65%, transparent);
+    font-size: var(--story-text-size);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
   }
-  .story-text-canvas textarea:focus-visible {
+  .story-text-center:has(textarea:focus-visible) {
     border-radius: 10px;
     outline: 2px solid color-mix(in oklab, currentColor 65%, transparent);
     outline-offset: 4px;
   }
+  .story-text-canvas textarea:focus-visible {
+    outline: none;
+  }
   .story-text-canvas small {
-    align-self: flex-end;
+    position: absolute;
+    right: 20px;
+    bottom: 14px;
     font-size: 0.78rem;
     font-variant-numeric: tabular-nums;
     opacity: 0.75;
+    pointer-events: none;
   }
   .story-text-controls {
     display: flex;

@@ -498,6 +498,27 @@ const cycleFocus = async (dialog, targetPage = page) => {
     }
   }
 };
+const assertVerticallyCentered = async (target, container) => {
+  const [targetBox, containerBox] = await Promise.all([
+    target.boundingBox(),
+    container.boundingBox(),
+  ]);
+  assert.ok(targetBox && containerBox, "expected both boxes to render");
+  const offset = Math.abs(
+    targetBox.y + targetBox.height / 2 - (containerBox.y + containerBox.height / 2),
+  );
+  assert.ok(offset <= 2, `expected vertical center, got ${offset}px offset`);
+};
+const assertTextareaFitsContent = async (textarea) => {
+  const { clientHeight, scrollHeight } = await textarea.evaluate((el) => ({
+    clientHeight: el.clientHeight,
+    scrollHeight: el.scrollHeight,
+  }));
+  assert.ok(
+    Math.abs(clientHeight - scrollHeight) <= 2,
+    `textarea must fit its content, got client ${clientHeight}px vs scroll ${scrollHeight}px`,
+  );
+};
 const assertStoryViewerLayout = async (targetPage) => {
   const headerAvatar = targetPage.locator('.story-viewer-header [data-slot="avatar"]');
   await headerAvatar.waitFor();
@@ -692,7 +713,22 @@ try {
   );
   await page.getByRole("button", { name: "My story", exact: true }).click();
   await page.getByRole("button", { name: "Text", exact: true }).click();
-  await page.getByRole("textbox", { name: "Story text" }).fill("Draft text");
+  const textCanvas = page.locator(".story-text-canvas");
+  const textPlaceholder = page.locator(".story-text-placeholder");
+  const storyTextArea = page.getByRole("textbox", { name: "Story text" });
+  await textPlaceholder.waitFor();
+  await assertVerticallyCentered(textPlaceholder, textCanvas);
+  await assertVerticallyCentered(storyTextArea, textCanvas);
+  await assertTextareaFitsContent(storyTextArea);
+  assert.equal(await storyTextArea.getAttribute("placeholder"), null);
+  const emptyTextHeight = (await storyTextArea.boundingBox()).height;
+  await storyTextArea.fill("Line one\nLine two\nLine three\nLine four");
+  await textPlaceholder.waitFor({ state: "detached" });
+  await assertVerticallyCentered(storyTextArea, textCanvas);
+  await assertTextareaFitsContent(storyTextArea);
+  const grownTextHeight = (await storyTextArea.boundingBox()).height;
+  assert.ok(grownTextHeight > emptyTextHeight + 10, "textarea must grow with paragraphs");
+  await storyTextArea.fill("Draft text");
   await page.getByRole("button", { name: "Media", exact: true }).click();
   await page.getByRole("button", { name: "Choose from gallery", exact: true }).waitFor();
   await page.getByRole("button", { name: "Text", exact: true }).click();
@@ -709,6 +745,7 @@ try {
     mobileTextFooterBox && mobileTextFooterBox.y + mobileTextFooterBox.height <= 813,
     "text story footer must stay inside the mobile viewport",
   );
+  await assertVerticallyCentered(storyTextArea, textCanvas);
   await page.setViewportSize({ width: 1280, height: 900 });
   await cycleFocus(page.getByRole("dialog", { name: "Create story", exact: true }));
   assert.equal(await page.locator(".story-colors button").count(), 8);
@@ -741,6 +778,8 @@ try {
   }));
   assert.equal(canvasStyle.background, "rgb(248, 250, 252)");
   assert.equal(canvasStyle.color, "rgb(11, 13, 18)");
+  await assertVerticallyCentered(storyTextArea, textCanvas);
+  await assertTextareaFitsContent(storyTextArea);
   const sendBox = await page.getByRole("button", { name: "Send story" }).boundingBox();
   assert.ok(sendBox && sendBox.height >= 44, "Send story must be at least 44px tall");
   await page.getByRole("button", { name: "Media", exact: true }).click();
