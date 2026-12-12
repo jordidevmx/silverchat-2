@@ -1,4 +1,4 @@
-import { Camera, X } from "lucide-react";
+import { Camera, ImagePlus, Images, Send, Type, X } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CameraCaptureDialog } from "@/components/ui/camera-capture";
@@ -82,174 +82,212 @@ export function StoryCreator({
     >
       {(close) => (
         <>
-          {mode === "text" ? (
+          <div className="story-creator-layout">
+            <fieldset
+              className="story-mode-switch"
+              aria-label={say("Story type", "Tipo de historia")}
+            >
+              {(["media", "text"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  disabled={busy || locked}
+                  aria-pressed={mode === value}
+                  onClick={() => {
+                    setPasteHint("");
+                    setMode(value);
+                  }}
+                >
+                  {value === "media" ? (
+                    <Images size={17} aria-hidden="true" />
+                  ) : (
+                    <Type size={17} aria-hidden="true" />
+                  )}
+                  {value === "media" ? say("Media", "Multimedia") : say("Text", "Texto")}
+                </button>
+              ))}
+            </fieldset>
             <StoryTextEditor
+              hidden={mode !== "text"}
               initialText={initialText}
-              onClose={() => (initialMode === "text" ? close() : setMode("camera"))}
+              onClose={close}
               onSaved={onClose}
               onBusyChange={setBusy}
             />
-          ) : (
-            <section
-              ref={mediaPaneRef}
-              className="story-media-pane"
-              aria-label={say("Story media", "Archivo de historia")}
-              onDragOver={(e) => {
-                if (busy || locked) return;
-                if (e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes("Files")) {
-                  e.preventDefault();
-                  if (!dragActive) setDragActive(true);
-                }
-              }}
-              onDragLeave={(e) => {
-                if (dragActive && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            {mode === "media" && (
+              <section
+                ref={mediaPaneRef}
+                className="story-media-pane"
+                aria-label={say("Story media", "Archivo de historia")}
+                onDragOver={(e) => {
+                  if (busy || locked) return;
+                  if (e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes("Files")) {
+                    e.preventDefault();
+                    if (!dragActive) setDragActive(true);
+                  }
+                }}
+                onDragLeave={(e) => {
+                  if (dragActive && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setDragActive(false);
+                  }
+                }}
+                onDrop={(e) => {
                   setDragActive(false);
-                }
-              }}
-              onDrop={(e) => {
-                setDragActive(false);
-                if (busy || locked || !e.dataTransfer?.files?.length) return;
-                e.preventDefault();
-                const extraction = extractDataTransferMedia(e.dataTransfer, {
-                  maxCount: 1,
-                  existingCount: 0,
-                  maxFileBytes: 50 * 1024 * 1024,
-                  strictImagesOnly: true,
-                });
-                if (extraction.images[0]) handleImages(extraction.images);
-                const msg = formatClipboardFeedback(extraction, language, {
-                  maxCount: 1,
-                  maxFileBytes: 50 * 1024 * 1024,
-                  singleImageMode: true,
-                });
-                if (msg) setPasteHint(msg);
-              }}
-            >
-              <div className="story-create-preview" data-drag-active={dragActive || undefined}>
-                {file?.type.startsWith("video/") ? (
-                  <video src={url} controls playsInline>
-                    <track kind="captions" />
-                  </video>
-                ) : file ? (
-                  <>
-                    <img src={url} alt={say("Story preview", "Vista previa de historia")} />
-                    {!busy && !locked && (
-                      <button
+                  if (busy || locked || !e.dataTransfer?.files?.length) return;
+                  e.preventDefault();
+                  const extraction = extractDataTransferMedia(e.dataTransfer, {
+                    maxCount: 1,
+                    existingCount: 0,
+                    maxFileBytes: 50 * 1024 * 1024,
+                    strictImagesOnly: true,
+                  });
+                  if (extraction.images[0]) handleImages(extraction.images);
+                  const msg = formatClipboardFeedback(extraction, language, {
+                    maxCount: 1,
+                    maxFileBytes: 50 * 1024 * 1024,
+                    singleImageMode: true,
+                  });
+                  if (msg) setPasteHint(msg);
+                }}
+              >
+                <div className="story-dropzone-wrap" data-drag-active={dragActive || undefined}>
+                  {file ? (
+                    <div className="story-dropzone story-dropzone-preview">
+                      {file.type.startsWith("video/") ? (
+                        <video src={url} controls playsInline>
+                          <track kind="captions" />
+                        </video>
+                      ) : (
+                        <img src={url} alt={say("Story preview", "Vista previa de historia")} />
+                      )}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="story-dropzone"
+                      disabled={busy || locked}
+                      aria-label={say("Choose from gallery", "Elegir de la galería")}
+                      onClick={() => {
+                        setPasteHint("");
+                        openFilePicker();
+                      }}
+                    >
+                      <span className="story-dropzone-empty">
+                        <ImagePlus size={36} aria-hidden="true" />
+                        <strong className="story-dropzone-title">
+                          {say("Choose from gallery", "Elegir de la galería")}
+                        </strong>
+                        <span>
+                          {say("or paste and drag an image", "o pega y arrastra una imagen")}
+                        </span>
+                      </span>
+                    </button>
+                  )}
+                  {file && !busy && !locked && (
+                    <button
+                      type="button"
+                      className="story-clear-media"
+                      aria-label={say("Remove selected media", "Quitar archivo seleccionado")}
+                      onClick={() => {
+                        setPasteHint("");
+                        clear();
+                      }}
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <div className="story-media-controls">
+                  <div className="story-media-actions">
+                    <Button
+                      type="button"
+                      variant="neon-outline"
+                      disabled={busy || locked}
+                      onClick={() => {
+                        setPasteHint("");
+                        setCamera(true);
+                      }}
+                    >
+                      <Camera size={17} aria-hidden="true" />
+                      {say("Open camera", "Abrir cámara")}
+                    </Button>
+                    {file && (
+                      <Button
                         type="button"
-                        className="story-clear-media"
-                        aria-label={say("Remove selected media", "Quitar archivo seleccionado")}
+                        variant="outline"
+                        disabled={busy || locked}
                         onClick={() => {
                           setPasteHint("");
-                          clear();
+                          openFilePicker();
                         }}
                       >
-                        <X size={16} aria-hidden="true" />
-                      </button>
+                        <Images size={17} aria-hidden="true" />
+                        {say("Change from gallery", "Cambiar desde la galería")}
+                      </Button>
                     )}
-                  </>
-                ) : (
-                  <p className="story-create-empty">
-                    <Camera size={32} aria-hidden="true" />
-                    {say(
-                      "Choose a photo, paste an image, or pick a video up to 15 seconds",
-                      "Elige una foto, pega una imagen o selecciona un video de hasta 15 segundos",
-                    )}
-                  </p>
-                )}
-              </div>
-              <label className="field">
-                {say("Caption", "Descripción")}
-                <textarea
-                  value={caption}
-                  maxLength={500}
-                  disabled={busy || locked}
-                  onChange={(e) => setCaption(e.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                className="story-file-picker"
-                disabled={busy || locked}
-                onClick={() => {
-                  setPasteHint("");
-                  if (mode === "camera") setCamera(true);
-                  else openFilePicker();
-                }}
-              >
-                {mode === "camera"
-                  ? say("Open camera", "Abrir cámara")
-                  : say("Choose from gallery", "Elegir de galería")}
-              </button>
-              <input
-                ref={galleryRef}
-                type="file"
-                accept="image/*,video/*"
-                hidden
-                disabled={busy || locked}
-                onChange={(e) => {
-                  setPasteHint("");
-                  void select(e.target.files?.[0]);
-                  e.currentTarget.value = "";
-                }}
-              />
-              {(error || pasteHint) && <p role="alert">{error || pasteHint}</p>}
-              {busy && (
-                <progress
-                  aria-label={say("Upload progress", "Progreso de carga")}
-                  max={100}
-                  value={progress}
-                />
-              )}
-              <div className="modal-actions">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-xl"
-                  disabled={busy}
-                  onClick={close}
-                >
-                  {say("Cancel", "Cancelar")}
-                </Button>
-                <Button
-                  type="button"
-                  className="rounded-xl"
-                  disabled={busy || !ready || mine.data.length >= 10}
-                  onClick={publish}
-                >
-                  {say("Send story", "Enviar historia")}
-                </Button>
-              </div>
-              {mine.data.length >= 10 && (
-                <p role="alert">
-                  {say(
-                    "You can have up to 10 active stories",
-                    "Puedes tener hasta 10 historias activas",
+                  </div>
+                  <label className="story-media-caption">
+                    {say("Caption", "Descripción")}
+                    <textarea
+                      value={caption}
+                      maxLength={500}
+                      disabled={busy || locked}
+                      onChange={(e) => setCaption(e.target.value)}
+                    />
+                  </label>
+                  <input
+                    ref={galleryRef}
+                    type="file"
+                    accept="image/*,video/*"
+                    hidden
+                    disabled={busy || locked}
+                    onChange={(e) => {
+                      setPasteHint("");
+                      void select(e.target.files?.[0]);
+                      e.currentTarget.value = "";
+                    }}
+                  />
+                  {(error || pasteHint) && <p role="alert">{error || pasteHint}</p>}
+                  {busy && (
+                    <progress
+                      aria-label={say("Upload progress", "Progreso de carga")}
+                      max={100}
+                      value={progress}
+                    />
                   )}
-                </p>
-              )}
-            </section>
-          )}
-          <nav className="story-create-modes" aria-label={say("Story mode", "Tipo de historia")}>
-            {(["camera", "gallery", "text"] as const).map((m) => (
-              <Button
-                type="button"
-                key={m}
-                variant="ghost"
-                disabled={busy || locked}
-                aria-pressed={m === mode}
-                onClick={() => {
-                  setPasteHint("");
-                  setMode(m);
-                }}
-              >
-                {m === "camera"
-                  ? say("Camera", "Cámara")
-                  : m === "gallery"
-                    ? say("Gallery", "Galería")
-                    : say("Text", "Texto")}
-              </Button>
-            ))}
-          </nav>
+                  <div className="story-creator-footer">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="rounded-xl"
+                      disabled={busy}
+                      onClick={close}
+                    >
+                      <X size={16} aria-hidden="true" />
+                      {say("Cancel", "Cancelar")}
+                    </Button>
+                    <Button
+                      type="button"
+                      className="rounded-xl"
+                      disabled={busy || !ready || mine.data.length >= 10}
+                      onClick={publish}
+                    >
+                      <Send size={16} aria-hidden="true" />
+                      {say("Send story", "Enviar historia")}
+                    </Button>
+                  </div>
+                  {mine.data.length >= 10 && (
+                    <p role="alert">
+                      {say(
+                        "You can have up to 10 active stories",
+                        "Puedes tener hasta 10 historias activas",
+                      )}
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
           {camera && (
             <CameraCaptureDialog
               facing="environment"

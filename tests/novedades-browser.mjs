@@ -24,6 +24,10 @@ const clip = (seconds) =>
   ]);
 const shortClip = clip(2),
   longClip = clip(16);
+const tinyPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS9sAAAAASUVORK5CYII=",
+  "base64",
+);
 const mediaBytes = new Map([
   [
     "avatars/sofia.svg",
@@ -494,6 +498,27 @@ const cycleFocus = async (dialog, targetPage = page) => {
     }
   }
 };
+const assertVerticallyCentered = async (target, container) => {
+  const [targetBox, containerBox] = await Promise.all([
+    target.boundingBox(),
+    container.boundingBox(),
+  ]);
+  assert.ok(targetBox && containerBox, "expected both boxes to render");
+  const offset = Math.abs(
+    targetBox.y + targetBox.height / 2 - (containerBox.y + containerBox.height / 2),
+  );
+  assert.ok(offset <= 2, `expected vertical center, got ${offset}px offset`);
+};
+const assertTextareaFitsContent = async (textarea) => {
+  const { clientHeight, scrollHeight } = await textarea.evaluate((el) => ({
+    clientHeight: el.clientHeight,
+    scrollHeight: el.scrollHeight,
+  }));
+  assert.ok(
+    Math.abs(clientHeight - scrollHeight) <= 2,
+    `textarea must fit its content, got client ${clientHeight}px vs scroll ${scrollHeight}px`,
+  );
+};
 const assertStoryViewerLayout = async (targetPage) => {
   const headerAvatar = targetPage.locator('.story-viewer-header [data-slot="avatar"]');
   await headerAvatar.waitFor();
@@ -624,11 +649,63 @@ try {
   assert.equal(views.filter((v) => v.story_id === uid(301)).length, 1);
   await page.getByRole("button", { name: "Close story", exact: true }).click();
   await page.getByRole("button", { name: "My story", exact: true }).click();
-  await cycleFocus(page.getByRole("dialog", { name: "Create story", exact: true }));
+  const creator = page.getByRole("dialog", { name: "Create story", exact: true });
+  await page.setViewportSize({ width: 375, height: 667 });
+  const mobileFooter = creator.locator(".story-media-pane .story-creator-footer");
+  await mobileFooter.waitFor();
+  const mobileFooterBox = await mobileFooter.boundingBox();
+  assert.ok(
+    mobileFooterBox && mobileFooterBox.y + mobileFooterBox.height <= 668,
+    "story creator footer must stay inside the mobile viewport",
+  );
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    "story creator must not overflow horizontally on mobile",
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  assert.equal(await creator.getByRole("button", { name: "Media", exact: true }).count(), 1);
+  assert.equal(await creator.getByRole("button", { name: "Text", exact: true }).count(), 1);
+  assert.equal(await creator.getByRole("button", { name: "Gallery", exact: true }).count(), 0);
+  assert.equal(await creator.getByRole("button", { name: "Open camera", exact: true }).count(), 1);
+  assert.equal(
+    await creator
+      .locator(".story-media-pane")
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length),
+    2,
+    "media mode must use two columns on desktop",
+  );
+  const cameraBox = await creator
+    .getByRole("button", { name: "Open camera", exact: true })
+    .boundingBox();
+  assert.ok(cameraBox && cameraBox.height >= 44, "Open camera must be at least 44px tall");
+  const chooserPromise = page.waitForEvent("filechooser");
+  await creator.getByRole("button", { name: "Choose from gallery", exact: true }).click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({ name: "tiny.png", mimeType: "image/png", buffer: tinyPng });
+  await creator.getByRole("img", { name: "Story preview", exact: true }).waitFor();
+  const chooserAfterRemove = page
+    .waitForEvent("filechooser", { timeout: 500 })
+    .then(() => true)
+    .catch(() => false);
+  await creator.getByRole("button", { name: "Remove selected media", exact: true }).click();
+  assert.equal(await chooserAfterRemove, false, "removing media must not open the file picker");
+  await creator.getByRole("button", { name: "Choose from gallery", exact: true }).waitFor();
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "long.mp4",
+    mimeType: "video/mp4",
+    buffer: longClip,
+  });
+  await page.getByRole("alert").filter({ hasText: "at most 15 seconds" }).waitFor();
+  const alertFooterBox = await mobileFooter.boundingBox();
+  assert.ok(
+    alertFooterBox && alertFooterBox.y + alertFooterBox.height <= 668,
+    "story creator footer must stay visible with an alert on mobile",
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await cycleFocus(creator);
   await page.keyboard.press("Escape");
-  await page
-    .getByRole("dialog", { name: "Create story", exact: true })
-    .waitFor({ state: "detached" });
+  await creator.waitFor({ state: "detached" });
   assert.ok(
     await page
       .getByRole("button", { name: "My story", exact: true })
@@ -636,8 +713,88 @@ try {
   );
   await page.getByRole("button", { name: "My story", exact: true }).click();
   await page.getByRole("button", { name: "Text", exact: true }).click();
+  const textCanvas = page.locator(".story-text-canvas");
+  const textPlaceholder = page.locator(".story-text-placeholder");
+  const storyTextArea = page.getByRole("textbox", { name: "Story text" });
+  await textPlaceholder.waitFor();
+  await assertVerticallyCentered(textPlaceholder, textCanvas);
+  await assertVerticallyCentered(storyTextArea, textCanvas);
+  await assertTextareaFitsContent(storyTextArea);
+  assert.equal(await storyTextArea.getAttribute("placeholder"), null);
+  const emptyTextHeight = (await storyTextArea.boundingBox()).height;
+  await storyTextArea.fill("Line one\nLine two\nLine three\nLine four");
+  await textPlaceholder.waitFor({ state: "detached" });
+  await assertVerticallyCentered(storyTextArea, textCanvas);
+  await assertTextareaFitsContent(storyTextArea);
+  const grownTextHeight = (await storyTextArea.boundingBox()).height;
+  assert.ok(grownTextHeight > emptyTextHeight + 10, "textarea must grow with paragraphs");
+  await storyTextArea.fill("Draft text");
+  await page.getByRole("button", { name: "Media", exact: true }).click();
+  await page.getByRole("button", { name: "Choose from gallery", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  assert.equal(
+    await page.getByRole("textbox", { name: "Story text" }).inputValue(),
+    "Draft text",
+    "typed text must survive a mode switch",
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  const mobileTextFooter = page.locator(".story-text-editor .story-creator-footer");
+  await mobileTextFooter.waitFor();
+  const mobileTextFooterBox = await mobileTextFooter.boundingBox();
+  assert.ok(
+    mobileTextFooterBox && mobileTextFooterBox.y + mobileTextFooterBox.height <= 813,
+    "text story footer must stay inside the mobile viewport",
+  );
+  await assertVerticallyCentered(storyTextArea, textCanvas);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await cycleFocus(page.getByRole("dialog", { name: "Create story", exact: true }));
   assert.equal(await page.locator(".story-colors button").count(), 8);
+  assert.equal(await page.locator(".story-text-toolbar-label").textContent(), "Background");
+  const presetBefore = await page
+    .locator(".story-text-canvas")
+    .evaluate((el) => getComputedStyle(el).backgroundImage);
+  await page.locator(".story-colors button").nth(1).click();
+  const presetAfter = await page
+    .locator(".story-text-canvas")
+    .evaluate((el) => getComputedStyle(el).backgroundImage);
+  assert.notEqual(presetAfter, presetBefore, "clicking a preset must change the background");
+  await page.getByRole("button", { name: "Custom color", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "Custom color", exact: true });
+  await picker.waitFor();
+  await cycleFocus(picker);
+  assert.equal(await picker.getByRole("slider", { name: "Hue", exact: true }).count(), 1);
+  assert.equal(await picker.getByRole("slider", { name: "Saturation", exact: true }).count(), 1);
+  assert.equal(await picker.getByRole("slider", { name: "Lightness", exact: true }).count(), 1);
+  const applyBox = await picker
+    .getByRole("button", { name: "Apply color", exact: true })
+    .boundingBox();
+  assert.ok(applyBox && applyBox.height >= 44, "Apply color must be at least 44px tall");
+  await picker.getByRole("textbox", { name: "Hex color", exact: true }).fill("#f8fafc");
+  await picker.getByRole("button", { name: "Apply color", exact: true }).click();
+  await picker.waitFor({ state: "detached" });
+  const canvasStyle = await page.locator(".story-text-canvas").evaluate((el) => ({
+    background: getComputedStyle(el).backgroundColor,
+    color: getComputedStyle(el).color,
+  }));
+  assert.equal(canvasStyle.background, "rgb(248, 250, 252)");
+  assert.equal(canvasStyle.color, "rgb(11, 13, 18)");
+  await assertVerticallyCentered(storyTextArea, textCanvas);
+  await assertTextareaFitsContent(storyTextArea);
+  const sendBox = await page.getByRole("button", { name: "Send story" }).boundingBox();
+  assert.ok(sendBox && sendBox.height >= 44, "Send story must be at least 44px tall");
+  await page.getByRole("button", { name: "Media", exact: true }).click();
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  assert.equal(
+    await page.getByRole("textbox", { name: "Story text" }).inputValue(),
+    "Draft text",
+    "typed text must survive switching after a custom color",
+  );
+  const preservedColor = await page.locator(".story-text-canvas").evaluate((el) => ({
+    background: getComputedStyle(el).backgroundColor,
+    color: getComputedStyle(el).color,
+  }));
+  assert.equal(preservedColor.background, "rgb(248, 250, 252)");
+  assert.equal(preservedColor.color, "rgb(11, 13, 18)");
   await page.getByRole("textbox", { name: "Story text" }).fill("My first text story");
   failStoryOnce = true;
   await page.getByRole("button", { name: "Send story" }).click();
@@ -648,7 +805,15 @@ try {
     .waitFor({ state: "detached" });
   assert.equal(storyCalls.at(-1), storyCalls.at(-2));
   assert.equal(stories.filter((x) => x.user_id === me).length, 1);
+  const myCardText = page
+    .getByRole("button", { name: "My story", exact: true })
+    .locator(".story-card-text");
+  await myCardText.waitFor();
+  assert.equal(await myCardText.evaluate((el) => getComputedStyle(el).color), "rgb(11, 13, 18)");
   await page.getByRole("button", { name: "My story", exact: true }).click();
+  const viewerText = page.locator(".story-stage .story-text");
+  await viewerText.waitFor();
+  assert.equal(await viewerText.evaluate((el) => getComputedStyle(el).color), "rgb(11, 13, 18)");
   await page.getByRole("button", { name: /1 views/ }).click();
   await page.getByRole("dialog", { name: "Viewed by 1" }).waitFor();
   await cycleFocus(page.getByRole("dialog", { name: "Viewed by 1" }));
@@ -669,7 +834,6 @@ try {
   assert.equal(stories.filter((x) => x.user_id === me).length, 0);
   // Real compression, video decoding, duration rejection, tracked uploads and playback.
   await page.getByRole("button", { name: "My story", exact: true }).click();
-  await page.getByRole("button", { name: "Gallery", exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "long.mp4",
     mimeType: "video/mp4",
@@ -687,7 +851,10 @@ try {
   await page.getByRole("button", { name: "Send story" }).click();
   await page.getByRole("alert").filter({ hasText: "Unable to publish story" }).waitFor();
   const uploadedBeforeRetry = uploads.map((upload) => upload.id);
-  assert.equal(await page.locator(".story-creator textarea").isDisabled(), true);
+  assert.equal(
+    await page.getByRole("textbox", { name: "Caption", exact: true }).isDisabled(),
+    true,
+  );
   await page.getByRole("button", { name: "Send story" }).click();
   await page
     .getByRole("dialog", { name: "Create story", exact: true })
@@ -703,6 +870,16 @@ try {
   assert.ok(uploads.every((x) => x.bucket === "story-media" && x.path.startsWith(`${me}/`)));
   await page.getByRole("button", { name: "My story", exact: true }).click();
   await page.locator(".story-stage video").waitFor();
+  const viewerCaption = page.locator(".story-viewer .story-caption");
+  await viewerCaption.waitFor();
+  const viewerCaptionStyle = await viewerCaption.evaluate((el) => ({
+    textAlign: getComputedStyle(el).textAlign,
+    maxHeight: getComputedStyle(el).maxHeight,
+    flexGrow: getComputedStyle(el).flexGrow,
+  }));
+  assert.equal(viewerCaptionStyle.textAlign, "center");
+  assert.equal(viewerCaptionStyle.maxHeight, "100px");
+  assert.notEqual(viewerCaptionStyle.flexGrow, "1");
   if (await page.getByRole("button", { name: "Play video", exact: true }).isVisible())
     await page.getByRole("button", { name: "Play video", exact: true }).click();
   await page
@@ -1139,7 +1316,7 @@ try {
   await photoStep.getByRole("slider").fill("2");
   await cycleFocus(photoStep);
   await photoStep.getByRole("button", { name: "Apply photo", exact: true }).click();
-  await photoStep.getByRole("img", { name: "Channel photo", exact: true }).waitFor();
+  await photoStep.getByRole("img", { name: "Channel photo preview", exact: true }).waitFor();
   await photoStep.getByRole("button", { name: "Next", exact: true }).click();
   const inviteStep = page.getByRole("dialog", {
     name: "Invite contacts",

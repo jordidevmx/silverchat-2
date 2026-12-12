@@ -160,6 +160,30 @@
     0 0 8px 0 color-mix(in oklab, var(--neon) 35%, transparent);
   --shadow-silver: 0 4px 16px -4px color-mix(in oklab, oklch(0.5 0.03 255) 22%, transparent);
 
+  /* Story color picker: theme-agnostic rainbow ramps and lightness endpoints. */
+  --story-hue-gradient: linear-gradient(
+    90deg,
+    oklch(0.65 0.24 0),
+    oklch(0.75 0.2 60),
+    oklch(0.8 0.2 120),
+    oklch(0.7 0.15 180),
+    oklch(0.6 0.2 240),
+    oklch(0.65 0.24 300),
+    oklch(0.65 0.24 360)
+  );
+  --story-custom-gradient: conic-gradient(
+    from 0deg,
+    oklch(0.65 0.24 0),
+    oklch(0.75 0.2 60),
+    oklch(0.8 0.2 120),
+    oklch(0.7 0.15 180),
+    oklch(0.6 0.2 240),
+    oklch(0.65 0.24 300),
+    oklch(0.65 0.24 360)
+  );
+  --story-black: oklch(0 0 0);
+  --story-white: oklch(1 0 0);
+
   /* Chart palette: 1=primary (neon), 2=endpoint (neon-end), 3/5=fixed, 4=highlight (neon-lime) */
   --chart-1: var(--neon);
   --chart-2: var(--neon-end);
