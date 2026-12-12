@@ -157,9 +157,25 @@ export async function createStagingTestUser({
 
   const client = createClientFn(url, publishableKey, { auth: { persistSession: false } });
   const signIn = await client.auth.signInWithPassword({ email, password });
-  if (signIn.error || !signIn.data?.session) {
-    throw signIn.error ?? new Error("signIn failed");
+  if (signIn.error) {
+    const captchaBlocked =
+      signIn.error.code === "captcha_failed" ||
+      (typeof signIn.error.message === "string" && /captcha/i.test(signIn.error.message));
+    if (!captchaBlocked) throw signIn.error;
+
+    // Staging may enforce captcha on password sign-in; an admin-generated magic
+    // link still mints a disposable session for test fixtures.
+    const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    if (link.error) throw link.error;
+    const tokenHash = link.data?.properties?.hashed_token;
+    if (!tokenHash) throw new Error("generateLink returned no hashed_token");
+    const verify = await client.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
+    if (verify.error || !verify.data?.session) {
+      throw verify.error ?? new Error("verifyOtp failed");
+    }
+    return { user: data.user, token: verify.data.session.access_token, client };
   }
+  if (!signIn.data?.session) throw new Error("signIn failed");
   return { user: data.user, token: signIn.data.session.access_token, client };
 }
 
@@ -500,37 +516,59 @@ export class StagingCleanupVerifier {
   }
 
   /**
-   * Deletes a tracked channel row if present (ignoring absence when a test fails
-   * before or during creation), then verifies the row is absent in `public.channels`.
+   * Deletes a tracked channel fixture and its dependent messages/uploads, then
+   * verifies the row is absent. Returns true only when the channel is verified absent.
    */
   async cleanupAndVerifyChannel(admin, ownerClient, channelId) {
-    if (!channelId) return;
-    await this.runStep(`delete_channel:${channelId}`, async () => {
+    if (!channelId) return true;
+
+    const existing = await admin.from("channels").select("id").eq("id", channelId).maybeSingle();
+    if (existing.error) {
+      this.#errors.push(`select channel(${channelId}): ${existing.error.message}`);
+      return false;
+    }
+    if (!existing.data) {
+      this.#checked.channels.push(channelId);
+      return true;
+    }
+
+    await this.runStep(`delete_channel_dependents:${channelId}`, async () => {
       const { data, error } = await admin
-        .from("channels")
-        .select("id")
-        .eq("id", channelId)
-        .maybeSingle();
+        .from("messages")
+        .select("id,file_upload_id")
+        .eq("channel_id", channelId);
       if (error) return { error };
-      if (!data) return { error: null };
+      const uploadIds = [...new Set((data ?? []).map((row) => row.file_upload_id).filter(Boolean))];
+      const deletedMessages = await admin.from("messages").delete().eq("channel_id", channelId);
+      if (deletedMessages.error) return deletedMessages;
+      if (uploadIds.length === 0) return { error: null };
+      return admin.from("file_uploads").delete().in("id", uploadIds);
+    });
+
+    await this.runStep(`delete_channel:${channelId}`, async () => {
       if (ownerClient) {
         const rpc = await ownerClient.rpc("delete_channel", { p_channel_id: channelId });
         if (!rpc.error) return rpc;
       }
       return admin.from("channels").delete().eq("id", channelId);
     });
-    await this.verifyRowAbsent(admin, "channels", channelId, "channels");
+
+    return this.verifyRowAbsent(admin, "channels", channelId, "channels");
   }
 
   async verifyRowAbsent(admin, table, id, bucketKey) {
-    if (!id) return;
+    if (!id) return true;
     this.#checked[bucketKey]?.push(id);
     const { data, error } = await admin.from(table).select("id").eq("id", id).maybeSingle();
     if (error) {
       this.#errors.push(`verify ${table}(${id}): ${error.message}`);
-    } else if (data) {
-      this.#leftovers.push(`${table}:${id}`);
+      return false;
     }
+    if (data) {
+      this.#leftovers.push(`${table}:${id}`);
+      return false;
+    }
+    return true;
   }
 
   async verifyUserAbsent(admin, userId) {

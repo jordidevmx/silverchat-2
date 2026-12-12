@@ -516,7 +516,7 @@ test("createStagingTestUser registers created user ID before sign-in so partial 
     () =>
       createStagingTestUser({
         url: "https://gffdrrtatxdiucigtwdn.supabase.co",
-        anonKey: "anon",
+        publishableKey: "anon",
         prefix: "srp-test",
         tag: "auth-fail",
         registeredUserIds: registered,
@@ -539,6 +539,44 @@ test("createStagingTestUser registers created user ID before sign-in so partial 
     /Simulated auth outage/,
   );
   assert.deepEqual(registered, ["user-partial-1"]);
+});
+
+test("createStagingTestUser falls back to an admin magic link when password sign-in is captcha-blocked", async () => {
+  const registered: string[] = [];
+  let verifiedToken: string | undefined;
+  const result = await createStagingTestUser({
+    url: "https://gffdrrtatxdiucigtwdn.supabase.co",
+    publishableKey: "anon",
+    prefix: "srp-test",
+    tag: "captcha",
+    registeredUserIds: registered,
+    admin: {
+      auth: {
+        admin: {
+          createUser: async () => ({ data: { user: { id: "user-captcha-1" } }, error: null }),
+          generateLink: async () => ({
+            data: { properties: { hashed_token: "hash-123" } },
+            error: null,
+          }),
+        },
+      },
+    },
+    createClientFn: () => ({
+      auth: {
+        signInWithPassword: async () => ({
+          data: null,
+          error: Object.assign(new Error("captcha protection"), { code: "captcha_failed" }),
+        }),
+        verifyOtp: async ({ token_hash }: { token_hash: string }) => {
+          verifiedToken = token_hash;
+          return { data: { session: { access_token: "token-abc" } }, error: null };
+        },
+      },
+    }),
+  });
+  assert.equal(result.token, "token-abc");
+  assert.equal(verifiedToken, "hash-123");
+  assert.deepEqual(registered, ["user-captcha-1"]);
 });
 
 test("StagingCleanupVerifier rejects 503 'Upstream service not found' on both bucket and user checks", async () => {
@@ -619,28 +657,58 @@ test("runConcurrentChannelCreation tracks draft channel ID before dispatch and c
     "Draft channel ID must be tracked before dispatch",
   );
 
-  // Present fixture: deleted then verified absent
+  // Present fixture: dependents deleted, channel deleted, then verified absent
   let rowExists = true;
   let deletedViaRpc = false;
+  let messagesDeleted = false;
+  let uploadsDeleted = false;
   const presentVerifier = new StagingCleanupVerifier();
-  await presentVerifier.cleanupAndVerifyChannel(
+  const presentChannel = await presentVerifier.cleanupAndVerifyChannel(
     {
-      from: () => ({
-        select: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({
-              data: rowExists ? { id: trackedId } : null,
-              error: null,
+      from: (table: string) => {
+        if (table === "messages") {
+          return {
+            select: () => ({
+              eq: async () => ({
+                data: [{ id: "msg-1", file_upload_id: "upload-1" }],
+                error: null,
+              }),
+            }),
+            delete: () => ({
+              eq: async () => {
+                messagesDeleted = true;
+                return { error: null };
+              },
+            }),
+          };
+        }
+        if (table === "file_uploads") {
+          return {
+            delete: () => ({
+              in: async () => {
+                uploadsDeleted = true;
+                return { error: null };
+              },
+            }),
+          };
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: rowExists ? { id: trackedId } : null,
+                error: null,
+              }),
             }),
           }),
-        }),
-        delete: () => ({
-          eq: async () => {
-            rowExists = false;
-            return { error: null };
-          },
-        }),
-      }),
+          delete: () => ({
+            eq: async () => {
+              rowExists = false;
+              return { error: null };
+            },
+          }),
+        };
+      },
     },
     {
       rpc: async () => {
@@ -651,7 +719,10 @@ test("runConcurrentChannelCreation tracks draft channel ID before dispatch and c
     },
     trackedId,
   );
-  assert.equal(deletedViaRpc, true);
+  assert.equal(presentChannel, true, "Cleanup must report the channel absent");
+  assert.equal(deletedViaRpc, true, "Owner RPC delete must be attempted");
+  assert.equal(messagesDeleted, true, "Dependent messages must be deleted before the channel");
+  assert.equal(uploadsDeleted, true, "Dependent uploads must be deleted before the channel");
   const presentSummary = presentVerifier.emitSummary(
     {
       suite: "channel-present-cleanup",
@@ -667,7 +738,7 @@ test("runConcurrentChannelCreation tracks draft channel ID before dispatch and c
 
   // Absent fixture (both creates failed): skips delete without error and verifies absence
   const absentVerifier = new StagingCleanupVerifier();
-  await absentVerifier.cleanupAndVerifyChannel(
+  const absentChannel = await absentVerifier.cleanupAndVerifyChannel(
     {
       from: () => ({
         select: () => ({
@@ -682,6 +753,7 @@ test("runConcurrentChannelCreation tracks draft channel ID before dispatch and c
     },
     trackedId,
   );
+  assert.equal(absentChannel, true, "Cleanup must report the absent fixture clean");
   const absentSummary = absentVerifier.emitSummary(
     {
       suite: "channel-absent-cleanup",
@@ -692,6 +764,48 @@ test("runConcurrentChannelCreation tracks draft channel ID before dispatch and c
   );
   assert.equal(absentSummary.passed, true);
   assert.equal(absentSummary.cleanup.checkedCounts.channels, 1);
+
+  // Failed channel delete: the verifier reports the leftover and returns false
+  const leftoverVerifier = new StagingCleanupVerifier();
+  const leftoverChannel = await leftoverVerifier.cleanupAndVerifyChannel(
+    {
+      from: (table: string) => {
+        if (table === "messages") {
+          return {
+            select: () => ({ eq: async () => ({ data: [], error: null }) }),
+            delete: () => ({ eq: async () => ({ error: null }) }),
+          };
+        }
+        if (table === "file_uploads") {
+          return { delete: () => ({ in: async () => ({ error: null }) }) };
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { id: trackedId }, error: null }),
+            }),
+          }),
+          delete: () => ({ eq: async () => ({ error: null }) }),
+        };
+      },
+    },
+    { rpc: async () => ({ error: { message: "Owner delete failed" } }) },
+    trackedId,
+  );
+  assert.equal(leftoverChannel, false, "Cleanup must report a remaining channel");
+  assert.throws(
+    () =>
+      leftoverVerifier.emitSummary(
+        {
+          suite: "channel-leftover-cleanup",
+          origin: "https://gffdrrtatxdiucigtwdn.supabase.co",
+          passed: false,
+        },
+        () => {},
+      ),
+    (error) => error instanceof Error && error.message.includes(`channels:${trackedId}`),
+    "Leftover channel must fail the cleanup summary",
+  );
 });
 
 test("runCommunityLockIsolationScenario handles early child exit 23 without unhandled rejection, rejects negative control without DB lock, and enforces lock-before-writes ordering under delayed acquisition", async () => {

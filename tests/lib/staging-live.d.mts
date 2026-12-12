@@ -9,7 +9,7 @@ export declare function isMissingResourceError(error: unknown, kind: "bucket" | 
 
 export declare function createStagingTestUser(params: {
   url: string;
-  anonKey: string;
+  publishableKey: string;
   admin: unknown;
   prefix: string;
   tag: string;
@@ -85,8 +85,8 @@ export declare class StagingCleanupVerifier {
     admin: unknown,
     ownerClient: unknown,
     channelId: string | undefined,
-  ): Promise<void>;
-  verifyRowAbsent(admin: unknown, table: string, id: string, bucketKey: string): Promise<void>;
+  ): Promise<boolean>;
+  verifyRowAbsent(admin: unknown, table: string, id: string, bucketKey: string): Promise<boolean>;
   verifyUserAbsent(admin: unknown, userId: string): Promise<void>;
   verifyObjectAbsent(admin: unknown, bucket: string, objectPath: string): Promise<void>;
   verifyBucketAbsent(admin: unknown, bucket: string): Promise<void>;
