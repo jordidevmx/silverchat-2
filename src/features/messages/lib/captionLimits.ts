@@ -10,3 +10,10 @@ export type AttachmentCaptionKind = "image" | "video" | "audio" | "file";
 export function captionMaxLengthFor(kind: AttachmentCaptionKind | undefined): number {
   return kind === "file" || kind === undefined ? FILE_CAPTION_MAX_LENGTH : MEDIA_CAPTION_MAX_LENGTH;
 }
+
+/** Keeps an existing caption within a limit that shrank after the first item changed. */
+export function clampCaption(value: string, maxLength: number): string {
+  const clamped = value.slice(0, maxLength);
+  // A cut at the limit can land between the halves of a surrogate pair.
+  return /[\uD800-\uDBFF]$/.test(clamped) ? clamped.slice(0, -1) : clamped;
+}

@@ -13,7 +13,7 @@ import {
   preflightUploadBatch,
 } from "@/lib/metadata-sanitizer";
 import { useMessageText } from "../i18n";
-import { captionMaxLengthFor } from "../lib/captionLimits";
+import { captionMaxLengthFor, clampCaption } from "../lib/captionLimits";
 import {
   cleanupUploads,
   formatGifError,
@@ -340,6 +340,10 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
   const maxCaption = captionMaxLengthFor(
     items[0] ? classifyUploadMediaType(items[0].file) : undefined,
   );
+
+  useEffect(() => {
+    setCaption((current) => clampCaption(current, maxCaption));
+  }, [maxCaption]);
 
   const title = preview
     ? say("Preview attachment", "Vista previa del archivo")
