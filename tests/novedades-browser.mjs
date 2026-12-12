@@ -1139,7 +1139,7 @@ try {
   await photoStep.getByRole("slider").fill("2");
   await cycleFocus(photoStep);
   await photoStep.getByRole("button", { name: "Apply photo", exact: true }).click();
-  await photoStep.getByRole("img", { name: "Channel photo", exact: true }).waitFor();
+  await photoStep.getByRole("img", { name: "Channel photo preview", exact: true }).waitFor();
   await photoStep.getByRole("button", { name: "Next", exact: true }).click();
   const inviteStep = page.getByRole("dialog", {
     name: "Invite contacts",

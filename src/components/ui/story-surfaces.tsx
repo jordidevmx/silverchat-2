@@ -124,7 +124,7 @@ export function StoryReplySurface({
       />
       <Button
         type="submit"
-        className="story-send"
+        className="story-send h-11 w-11 min-h-11 shrink-0 rounded-full p-0"
         disabled={busy || !text.trim()}
         aria-label={sendLabel}
       >
