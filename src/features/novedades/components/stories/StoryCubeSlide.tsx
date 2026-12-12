@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMessageText } from "@/features/messages/i18n";
 import { useMediaUrl } from "@/features/messages/lib/media";
-import { safeStoryColor } from "../../lib/storyColors";
+import { safeStoryColor, storyTextColor } from "../../lib/storyColors";
 import type { Story } from "../../types";
 
 export type SlidePlaybackReport = {
@@ -104,6 +104,7 @@ export function StoryCubeSlide({
 
   const background =
     story.media_type === "text" ? safeStoryColor(story.background_color) : undefined;
+  const textColor = background ? storyTextColor(background) : undefined;
 
   return (
     <div
@@ -120,7 +121,9 @@ export function StoryCubeSlide({
         style={{ background }}
       >
         {story.media_type === "text" ? (
-          <p className="story-text">{story.text_content}</p>
+          <p className="story-text" style={{ color: textColor }}>
+            {story.text_content}
+          </p>
         ) : url.data ? (
           story.media_type === "image" ? (
             <img

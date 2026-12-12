@@ -5,7 +5,7 @@ import { useMediaUrl } from "@/features/messages/lib/media";
 import { Avatar, useAvatarGradient } from "@/features/settings/components/shared";
 import { useInView } from "@/hooks/useInView";
 import { isStorageOutage } from "@/lib/storage-health";
-import { safeStoryColor } from "../../lib/storyColors";
+import { safeStoryColor, storyTextColor } from "../../lib/storyColors";
 import type { StoryGroup } from "../../types";
 
 export function StoryCard({
@@ -29,6 +29,17 @@ export function StoryCard({
   const gradient = useAvatarGradient(group?.user_id ?? "mine");
   const showOutagePlaceholder =
     !!story && story.media_type !== "text" && !media.data && (media.isError || isStorageOutage());
+  const background = !story
+    ? undefined
+    : story.media_type === "text"
+      ? safeStoryColor(story.background_color)
+      : showOutagePlaceholder
+        ? undefined
+        : gradient.data;
+  const textColor =
+    story?.media_type === "text"
+      ? storyTextColor(safeStoryColor(story.background_color))
+      : undefined;
   return (
     <StoryCardSurface
       containerRef={ref}
@@ -46,15 +57,8 @@ export function StoryCard({
             : say("Add story", "Añadir historia")
           : (group?.profile?.display_name ?? "")
       }
-      background={
-        !story
-          ? undefined
-          : story.media_type === "text"
-            ? safeStoryColor(story.background_color)
-            : showOutagePlaceholder
-              ? undefined
-              : gradient.data
-      }
+      background={background}
+      textColor={textColor}
       preview={
         media.data ? (
           <img className="story-card-preview" src={media.data} alt="" />

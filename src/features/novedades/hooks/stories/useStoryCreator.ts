@@ -15,7 +15,7 @@ export function useStoryCreator(
   const { say, language } = useMessageText();
   const create = useCreateStory();
   const mine = useMyStories();
-  const [mode, setMode] = useState<"camera" | "gallery" | "text">(initialMode);
+  const [mode, setMode] = useState<"media" | "text">(initialMode === "text" ? "text" : "media");
   const [file, setFile] = useState<File>();
   const [url, setUrl] = useState("");
   const [caption, setCaption] = useState("");

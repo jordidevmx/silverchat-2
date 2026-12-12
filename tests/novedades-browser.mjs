@@ -24,6 +24,10 @@ const clip = (seconds) =>
   ]);
 const shortClip = clip(2),
   longClip = clip(16);
+const tinyPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS9sAAAAASUVORK5CYII=",
+  "base64",
+);
 const mediaBytes = new Map([
   [
     "avatars/sofia.svg",
@@ -624,11 +628,30 @@ try {
   assert.equal(views.filter((v) => v.story_id === uid(301)).length, 1);
   await page.getByRole("button", { name: "Close story", exact: true }).click();
   await page.getByRole("button", { name: "My story", exact: true }).click();
-  await cycleFocus(page.getByRole("dialog", { name: "Create story", exact: true }));
+  const creator = page.getByRole("dialog", { name: "Create story", exact: true });
+  await page.setViewportSize({ width: 375, height: 667 });
+  const mobileFooter = creator.locator(".story-creator-footer");
+  await mobileFooter.waitFor();
+  const mobileFooterBox = await mobileFooter.boundingBox();
+  assert.ok(
+    mobileFooterBox && mobileFooterBox.y + mobileFooterBox.height <= 668,
+    "story creator footer must stay inside the mobile viewport",
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  assert.equal(await creator.getByRole("button", { name: "Media", exact: true }).count(), 1);
+  assert.equal(await creator.getByRole("button", { name: "Text", exact: true }).count(), 1);
+  assert.equal(await creator.getByRole("button", { name: "Gallery", exact: true }).count(), 0);
+  assert.equal(await creator.getByRole("button", { name: "Open camera", exact: true }).count(), 1);
+  const chooserPromise = page.waitForEvent("filechooser");
+  await creator.getByRole("button", { name: "Choose from gallery", exact: true }).click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({ name: "tiny.png", mimeType: "image/png", buffer: tinyPng });
+  await creator.getByRole("img", { name: "Story preview", exact: true }).waitFor();
+  await creator.getByRole("button", { name: "Remove selected media", exact: true }).click();
+  await creator.getByRole("button", { name: "Choose from gallery", exact: true }).waitFor();
+  await cycleFocus(creator);
   await page.keyboard.press("Escape");
-  await page
-    .getByRole("dialog", { name: "Create story", exact: true })
-    .waitFor({ state: "detached" });
+  await creator.waitFor({ state: "detached" });
   assert.ok(
     await page
       .getByRole("button", { name: "My story", exact: true })
@@ -638,6 +661,21 @@ try {
   await page.getByRole("button", { name: "Text", exact: true }).click();
   await cycleFocus(page.getByRole("dialog", { name: "Create story", exact: true }));
   assert.equal(await page.locator(".story-colors button").count(), 8);
+  await page.getByRole("button", { name: "Custom color", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "Custom color", exact: true });
+  await picker.waitFor();
+  assert.equal(await picker.getByRole("slider", { name: "Hue", exact: true }).count(), 1);
+  assert.equal(await picker.getByRole("slider", { name: "Saturation", exact: true }).count(), 1);
+  assert.equal(await picker.getByRole("slider", { name: "Lightness", exact: true }).count(), 1);
+  await picker.getByRole("textbox", { name: "Hex color", exact: true }).fill("#f8fafc");
+  await picker.getByRole("button", { name: "Apply color", exact: true }).click();
+  await picker.waitFor({ state: "detached" });
+  const canvasStyle = await page.locator(".story-text-canvas").evaluate((el) => ({
+    background: getComputedStyle(el).backgroundColor,
+    color: getComputedStyle(el).color,
+  }));
+  assert.equal(canvasStyle.background, "rgb(248, 250, 252)");
+  assert.equal(canvasStyle.color, "rgb(11, 13, 18)");
   await page.getByRole("textbox", { name: "Story text" }).fill("My first text story");
   failStoryOnce = true;
   await page.getByRole("button", { name: "Send story" }).click();
@@ -648,7 +686,15 @@ try {
     .waitFor({ state: "detached" });
   assert.equal(storyCalls.at(-1), storyCalls.at(-2));
   assert.equal(stories.filter((x) => x.user_id === me).length, 1);
+  const myCardText = page
+    .getByRole("button", { name: "My story", exact: true })
+    .locator(".story-card-text");
+  await myCardText.waitFor();
+  assert.equal(await myCardText.evaluate((el) => getComputedStyle(el).color), "rgb(11, 13, 18)");
   await page.getByRole("button", { name: "My story", exact: true }).click();
+  const viewerText = page.locator(".story-stage .story-text");
+  await viewerText.waitFor();
+  assert.equal(await viewerText.evaluate((el) => getComputedStyle(el).color), "rgb(11, 13, 18)");
   await page.getByRole("button", { name: /1 views/ }).click();
   await page.getByRole("dialog", { name: "Viewed by 1" }).waitFor();
   await cycleFocus(page.getByRole("dialog", { name: "Viewed by 1" }));
@@ -669,7 +715,6 @@ try {
   assert.equal(stories.filter((x) => x.user_id === me).length, 0);
   // Real compression, video decoding, duration rejection, tracked uploads and playback.
   await page.getByRole("button", { name: "My story", exact: true }).click();
-  await page.getByRole("button", { name: "Gallery", exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "long.mp4",
     mimeType: "video/mp4",

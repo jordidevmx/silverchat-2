@@ -11,6 +11,7 @@ export function StoryCardSurface({
   unseen = false,
   empty = false,
   background,
+  textColor,
   preview,
   text,
   avatar,
@@ -24,6 +25,7 @@ export function StoryCardSurface({
   unseen?: boolean;
   empty?: boolean;
   background?: string;
+  textColor?: string;
   preview?: ReactNode;
   text?: string | null;
   avatar?: ReactNode;
@@ -41,7 +43,11 @@ export function StoryCardSurface({
         aria-label={label}
       >
         {preview}
-        {text && <span className="story-card-text">{text}</span>}
+        {text && (
+          <span className="story-card-text" style={{ color: textColor }}>
+            {text}
+          </span>
+        )}
         {empty ? (
           <span className="story-camera">
             <Camera size={26} />

@@ -37,8 +37,7 @@ export function hexToHsl(hex: string): StoryHsl | null {
     if (hue < 0) hue += 360;
   }
 
-  const saturation =
-    delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1));
+  const saturation = delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1));
 
   return {
     h: Math.round(hue) % 360,
@@ -86,7 +85,9 @@ function contrast(first: number, second: number): number {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
-export function storyTextColor(background: string): typeof STORY_TEXT_LIGHT | typeof STORY_TEXT_DARK {
+export function storyTextColor(
+  background: string,
+): typeof STORY_TEXT_LIGHT | typeof STORY_TEXT_DARK {
   if (!normalizeStoryHex(background)) return STORY_TEXT_LIGHT;
   const backgroundLuminance = relativeLuminance(background);
   const againstLight = contrast(backgroundLuminance, 1);
