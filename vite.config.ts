@@ -1,4 +1,3 @@
-import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -16,28 +15,19 @@ const alias = {
 };
 
 const allowedDevtoolsPlugins = new Set([
-  "@tanstack/devtools:inject-source",
   "@tanstack/devtools:custom-server",
   "@tanstack/devtools:remove-devtools-on-build",
 ]);
 
+// Source injection is disabled: it annotates JSX elements with `data-tsd-source`,
+// including fragments created by third-party runtimes, which floods dev consoles
+// with React "Invalid prop ... supplied to React.Fragment" warnings.
 const tanstackDevtools = devtools({
-  injectSource: { enabled: true },
+  injectSource: { enabled: false },
   removeDevtoolsOnBuild: true,
   eventBusConfig: { enabled: false },
   enhancedLogs: { enabled: false },
   consolePiping: { enabled: false },
-  editor: {
-    name: "VSCode",
-    open: async (filePath, lineNumber, columnNumber) => {
-      const target = `${filePath}${lineNumber ? `:${lineNumber}` : ""}${columnNumber ? `:${columnNumber}` : ""}`;
-      if (process.platform === "win32") {
-        execFile("cmd.exe", ["/d", "/s", "/c", "code", "-r", "-g", target], { windowsHide: true });
-      } else {
-        execFile("code", ["-r", "-g", target]);
-      }
-    },
-  },
 }).filter((plugin) => allowedDevtoolsPlugins.has(plugin.name));
 
 export default defineConfig({
