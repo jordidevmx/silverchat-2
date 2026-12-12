@@ -13,6 +13,16 @@ BEGIN
   RAISE EXCEPTION 'Statement unexpectedly succeeded: %',statement;
 END $$;
 
+-- The 10,000-character bound must also cover historical rows; a NOT VALID
+-- constraint would skip them.
+SELECT pg_temp.assert_true(
+  (SELECT convalidated
+     FROM pg_constraint
+    WHERE conrelid = 'public.messages'::regclass
+      AND conname = 'messages_content_length_check'),
+  'messages_content_length_check must be validated'
+);
+
 INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
  ('a1111111-1111-4111-8111-111111111111','limits-owner@example.test','{}'),
  ('a2222222-2222-4222-8222-222222222222','limits-member@example.test','{}'),
