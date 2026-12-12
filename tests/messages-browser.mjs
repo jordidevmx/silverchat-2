@@ -623,6 +623,26 @@ try {
     "500",
     "A media-first batch must keep the media caption limit",
   );
+  const mediaCaption = reviewDialog.getByLabel("Caption", { exact: true });
+  await mediaCaption.fill("x".repeat(300));
+  await reviewDialog.getByRole("button", { name: /Remove mixed-first\.png/ }).click();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".attachment-review-item").length === 1,
+  );
+  await page.waitForFunction(() => {
+    const caption = document.querySelector(".attachment-review textarea");
+    return caption?.value.length === 200;
+  });
+  assert.equal(
+    await mediaCaption.getAttribute("maxlength"),
+    "200",
+    "Removing the media item must lower the caption limit to the file limit",
+  );
+  assert.equal(
+    (await mediaCaption.inputValue()).length,
+    200,
+    "The existing caption must be clamped when the limit shrinks",
+  );
   await reviewDialog.locator(".attachment-review-close").click();
   await reviewDialog.waitFor({ state: "hidden" });
 
@@ -717,9 +737,10 @@ try {
   await page.keyboard.press("Escape");
   // The extracted contact workflow still sends the same public profile payload.
   await page.getByRole("button", { name: "Attach", exact: true }).click();
+  // The visible hint is part of the option's accessible name, so match the label prefix.
   await page
     .getByRole("dialog", { name: "Attach", exact: true })
-    .getByRole("button", { name: "Contact", exact: true })
+    .getByRole("button", { name: /^Contact\b/ })
     .click();
   const contactPicker = page.getByRole("dialog", {
     name: "Share a contact",
