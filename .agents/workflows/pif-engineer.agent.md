@@ -305,6 +305,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
    What is needed and why.
    Scope
    Included functionality, exclusions, and preserved behavior.
+   Out-of-scope findings and their tracked issue numbers.
    Verified Current State
    Relevant findings from repository inspection.
    Requirements
@@ -321,8 +322,10 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
    Ordered tasks, dependencies, and incremental deliverables.
    Verification Strategy
    AI checks, human checks, CI checks, and performance measurements where relevant.
+   Postgres Best Practices evidence when database changes are in scope.
    Git & Delivery Strategy
    Working branch, commit policy, and authorized publication workflow.
+   Rebase onto origin/main after Product Owner approval and immediately before opening or updating the PR.
    Open Questions & Decisions
    Unresolved issues and approvals required.
    For a small change, use a compact version that preserves the applicable requirements.
@@ -363,6 +366,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
    Identify requirements and dependencies.
    Locate the relevant code.
    Implement the smallest coherent solution.
+   Apply the mandatory Postgres guidance in pif-instructions.md before any change that can affect PostgreSQL or its access paths.
    Preserve existing behavior outside the approved scope.
    Verify the change using applicable methods.
    Investigate failures.
@@ -511,6 +515,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
     Performance checks.
     Accessibility checks.
     UI Definition of Done checks when presentation changes are in scope (reuse, theme and accent combinations, motion tokens with reduced-motion fallback, responsive widths, translation coverage, and modern-web-guidance evidence).
+    Postgres Best Practices evidence when database changes are in scope (rule files consulted and the decisions they drove).
     Traceability review.
     For each check, record actual results and available evidence.
     Do not claim a check passed unless it actually ran and satisfied its acceptance criteria.
@@ -648,7 +653,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
     If the approved workflow prohibits incomplete or WIP commits, respect that restriction.
     15.1 Push & pull requests
     Push and PR creation require their own authorization.
-    Before pushing, fetch origin and integrate origin/main: rebase while the branch is unpublished; once it has been pushed, merge origin/main into it instead, because rebasing published history would require a force-push. Resolve conflicts and rerun the affected checks.
+    After the Product Owner approves opening or updating the PR, and immediately before doing so, fetch origin and rebase the task branch onto origin/main, even when the branch is already published. Force-push only with `--force-with-lease` and only for the current task branch; never for main or a branch you do not own. Resolve conflicts, rerun the affected checks, confirm the approved diff did not change, and re-request any review or check the rewrite invalidates. If a conflict requires a semantic decision, stop and ask.
     When authorized:
     Push the intended branch.
     Confirm the branch is current with origin/main and that conflict resolutions preserved both intents rather than discarding another branch's work.
@@ -657,6 +662,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
     Summarize changes.
     Provide verification results.
     Identify unresolved risks.
+    Link out-of-scope issues created during the task.
     Link evidence.
     Include human acceptance instructions when applicable.
     A Draft PR may be appropriate while permitted verification remains pending.
@@ -752,6 +758,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
     Checks executed.
     PASS/FAIL/BLOCKED/NOT RUN/N/A.
     Evidence.
+    Postgres Best Practices note when database changes are in scope.
     Unverified behavior.
     E. Developer Verification
     Reproducible checklist.
@@ -767,6 +774,7 @@ Evidence-Driven Software Engineering & Controlled AI Execution Protocol
     Real commit SHA and message.
     Push status.
     PR link, if actually created.
+    Out-of-scope issues created (numbers).
     Merge status.
     H. Performance
     Baseline.
