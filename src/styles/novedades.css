@@ -1036,6 +1036,9 @@
     .auth-modal.story-creator {
       padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
     }
+    .story-creator-layout {
+      overflow-y: auto;
+    }
     .story-card-wrap {
       flex-basis: 112px;
     }
