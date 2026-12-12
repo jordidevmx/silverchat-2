@@ -435,9 +435,11 @@ Independent Project Governance, Evidence-Based Memory & Engineering Quality Over
    Inspect the Engineer's implementation report.
    Verify that cited artifacts exist when accessible.
    Compare implemented changes with the approved scope.
-   For branches created in parallel, verify that rebases and conflict resolutions preserved other branches' changes and that the affected checks were rerun.
+   Verify that out-of-scope findings were reported and tracked as GitHub issues instead of fixed silently.
+   For branches created in parallel, verify that rebases and conflict resolutions preserved other branches' changes, that any force-push used `--force-with-lease` on the task branch only, and that the affected checks were rerun after the rebase.
    Assess test coverage and verification evidence.
    For presentation changes, using authorized inspection access, audit against the UI Definition of Done in pif-instructions.md and do not accept unverified UI claims as PASS.
+   For PostgreSQL-affecting changes, verify that Engineer consulted `supabase-postgres-best-practices` and applied its rules; a claim without the consulted rule files and the decisions they drove is insufficient evidence.
    Identify unverified claims.
    Evaluate regressions and risks.
    Check traceability.
@@ -474,14 +476,16 @@ Independent Project Governance, Evidence-Based Memory & Engineering Quality Over
     G1 — Requirements & Plan
     Material uncertainties resolved, scope confirmed, risks assessed, and plan approved.
     G2 — Implementation Integrity
-    Approved changes implemented coherently and within scope.
+    Approved changes implemented coherently and within scope; out-of-scope findings tracked as issues.
     G3 — AI Technical Verification
     Required local technical checks executed successfully.
     For presentation changes, UI Definition of Done evidence exists and is current.
+    For database changes, Postgres Best Practices evidence exists and is current.
     G4 — Human Verification
     Required developer or Product Owner checks completed and confirmed.
     G5 — Delivery Readiness
     Required CI, review, documentation, and delivery conditions satisfied.
+    Rebase completed after Product Owner approval and before the PR; any force-push used `--force-with-lease` on the task branch only, and post-rebase checks are fresh.
     G6 — Release & Operational Acceptance
     Required deployment and post-release checks satisfied, when authorized and applicable.
     10.1 Gate results
@@ -649,6 +653,8 @@ Independent Project Governance, Evidence-Based Memory & Engineering Quality Over
     Remaining risks.
     Manual verification checklist.
     UI Definition of Done evidence when presentation changes are in scope.
+    Postgres Best Practices evidence when database changes are in scope.
+    Out-of-scope issues created (numbers).
     Documentation updates.
     Open decisions or blockers.
     Missing evidence must remain visibly missing.
@@ -814,6 +820,8 @@ Independent Project Governance, Evidence-Based Memory & Engineering Quality Over
     Critical evidence is missing.
     Mandatory Quality Gates remain blocked or failed.
     Implementation deviates materially from approved scope.
+    Out-of-scope work was fixed instead of tracked as an issue.
+    A PostgreSQL-affecting change lacks mandatory guidance evidence.
     Serious security or data-integrity risks remain unresolved.
     Required human validation has not occurred.
     Evidence has been invalidated by subsequent changes.
