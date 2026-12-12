@@ -673,12 +673,20 @@ test("runConcurrentChannelCreation tracks draft channel ID before dispatch and c
                 data: [{ id: "msg-1", file_upload_id: "upload-1" }],
                 error: null,
               }),
+              or: async () => ({ data: [], error: null }),
             }),
             delete: () => ({
               eq: async () => {
                 messagesDeleted = true;
                 return { error: null };
               },
+            }),
+          };
+        }
+        if (table === "stories") {
+          return {
+            select: () => ({
+              or: async () => ({ data: [], error: null }),
             }),
           };
         }
@@ -806,6 +814,169 @@ test("runConcurrentChannelCreation tracks draft channel ID before dispatch and c
     (error) => error instanceof Error && error.message.includes(`channels:${trackedId}`),
     "Leftover channel must fail the cleanup summary",
   );
+});
+
+test("cleanupAndVerifyChannel records a rejected initial select as a cleanup error and returns false", async () => {
+  const verifier = new StagingCleanupVerifier();
+  const channelId = "00000000-0000-4000-8000-000000000abc";
+  const cleaned = await verifier.cleanupAndVerifyChannel(
+    {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: () => Promise.reject(new Error("client exploded")),
+          }),
+        }),
+      }),
+    },
+    { rpc: async () => ({ error: { message: "Should not be called on rejected select" } }) },
+    channelId,
+  );
+  assert.equal(cleaned, false, "A rejected select must return false instead of rejecting");
+  const lines: string[] = [];
+  assert.throws(
+    () =>
+      verifier.emitSummary(
+        {
+          suite: "channel-rejected-select",
+          origin: "https://gffdrrtatxdiucigtwdn.supabase.co",
+          passed: true,
+        },
+        (l) => lines.push(l),
+      ),
+    (error) =>
+      error instanceof Error &&
+      error.message.includes("select channel") &&
+      error.message.includes("client exploded"),
+    "The rejected select must surface through the cleanup summary",
+  );
+  const parsed = JSON.parse(lines[0] ?? "{}") as {
+    passed?: boolean;
+    cleanup?: { cleanupErrors?: string[] };
+  };
+  assert.equal(parsed.passed, false);
+  assert.equal(parsed.cleanup?.cleanupErrors?.length, 1);
+});
+
+test("cleanupAndVerifyChannel deletes only uploads unreferenced by remaining messages or stories", async () => {
+  const deletedUploadIds: string[] = [];
+  let channelMessagesDeleted = false;
+  let channelRowExists = true;
+  const verifier = new StagingCleanupVerifier();
+  const cleaned = await verifier.cleanupAndVerifyChannel(
+    {
+      from: (table: string) => {
+        if (table === "messages") {
+          return {
+            select: () => ({
+              eq: async () => ({
+                data: [
+                  {
+                    id: "msg-1",
+                    file_upload_id: "upload-shared-message",
+                    media_thumbnail_upload_id: null,
+                  },
+                  {
+                    id: "msg-2",
+                    file_upload_id: null,
+                    media_thumbnail_upload_id: "upload-shared-thumb",
+                  },
+                  {
+                    id: "msg-3",
+                    file_upload_id: "upload-orphan",
+                    media_thumbnail_upload_id: null,
+                  },
+                ],
+                error: null,
+              }),
+              or: async () => ({
+                data: channelMessagesDeleted
+                  ? [
+                      {
+                        id: "msg-fwd",
+                        file_upload_id: "upload-shared-message",
+                        media_thumbnail_upload_id: null,
+                      },
+                    ]
+                  : [],
+                error: null,
+              }),
+            }),
+            delete: () => ({
+              eq: async () => {
+                channelMessagesDeleted = true;
+                return { error: null };
+              },
+            }),
+          };
+        }
+        if (table === "stories") {
+          return {
+            select: () => ({
+              or: async () => ({
+                data: [
+                  {
+                    id: "story-1",
+                    file_upload_id: null,
+                    media_thumbnail_upload_id: "upload-shared-thumb",
+                  },
+                ],
+                error: null,
+              }),
+            }),
+          };
+        }
+        if (table === "file_uploads") {
+          return {
+            delete: () => ({
+              in: async (_column: string, ids: string[]) => {
+                deletedUploadIds.push(...ids);
+                return { error: null };
+              },
+            }),
+          };
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: channelRowExists ? { id: "chan-1" } : null,
+                error: null,
+              }),
+            }),
+          }),
+          delete: () => ({
+            eq: async () => {
+              channelRowExists = false;
+              return { error: null };
+            },
+          }),
+        };
+      },
+    },
+    {
+      rpc: async () => {
+        channelRowExists = false;
+        return { error: null };
+      },
+    },
+    "chan-1",
+  );
+  assert.equal(cleaned, true, "Cleanup must report the channel absent");
+  assert.deepEqual(
+    deletedUploadIds,
+    ["upload-orphan"],
+    "Uploads still referenced by remaining messages or stories must not be deleted",
+  );
+  const summary = verifier.emitSummary(
+    {
+      suite: "channel-shared-uploads",
+      origin: "https://gffdrrtatxdiucigtwdn.supabase.co",
+      passed: true,
+    },
+    () => {},
+  );
+  assert.equal(summary.passed, true);
 });
 
 test("runCommunityLockIsolationScenario handles early child exit 23 without unhandled rejection, rejects negative control without DB lock, and enforces lock-before-writes ordering under delayed acquisition", async () => {

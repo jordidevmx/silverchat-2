@@ -126,6 +126,7 @@ Deno.serve(async (req) => {
 
     return json({ signedUrl: signed.signedUrl, expiresIn: ttlSeconds }, 200);
   } catch (err: unknown) {
-    return json({ error: err instanceof Error ? err.message : "internal_error" }, 500);
+    console.error("[sign-channel-media] unexpected error", err);
+    return json({ error: "internal_error" }, 500);
   }
 });

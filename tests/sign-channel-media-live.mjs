@@ -15,6 +15,7 @@ const { url, publishableKey, secretKey } = resolveAuthorizedStagingConfig(rootDi
 const admin = createClient(url, secretKey, { auth: { persistSession: false } });
 
 async function callSign(token, body) {
+  checksVerified++;
   const res = await fetch(`${url}/functions/v1/sign-channel-media`, {
     method: "POST",
     headers: {
@@ -37,6 +38,7 @@ const registeredUserIds = [];
 const cleanupObjects = [];
 const createdBuckets = [];
 let primaryPassed = false;
+let checksVerified = 0;
 const cleanup = new StagingCleanupVerifier();
 
 const makeUser = (tag) =>
@@ -277,7 +279,7 @@ try {
       suite: "sign-channel-media-live",
       origin: url,
       passed: primaryPassed,
-      metrics: { checksVerified: 10 },
+      metrics: { checksVerified },
     });
     if (summary.passed) {
       console.log("ALL STAGING EDGE SIGNING CONTRACT CHECKS PASSED!");
