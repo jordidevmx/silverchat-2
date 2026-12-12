@@ -104,6 +104,22 @@ const response = (route, body, status = 200) =>
     contentType: "application/json",
     body: JSON.stringify(body),
   });
+
+async function dropFileOn(locator, payload) {
+  await locator.evaluate((element, file) => {
+    const bytes = file.base64
+      ? Uint8Array.from(atob(file.base64), (char) => char.charCodeAt(0))
+      : new TextEncoder().encode(file.text ?? "");
+    const dropped = new File([bytes], file.name, { type: file.type });
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(dropped);
+    for (const type of ["dragover", "drop"]) {
+      element.dispatchEvent(
+        new DragEvent(type, { bubbles: false, cancelable: true, dataTransfer }),
+      );
+    }
+  }, payload);
+}
 const errors = [];
 async function setup(context) {
   await context.route("https://cdn.jsdelivr.net/npm/emojibase-data@*/**", (route) => route.abort());
@@ -561,6 +577,54 @@ try {
   );
   await page.keyboard.press("Escape");
   await page.getByRole("dialog", { name: "Media viewer" }).waitFor({ state: "hidden" });
+
+  // The caption is sent with the first attachment, so its limit follows that item.
+  await page.getByRole("button", { name: "Attach", exact: true }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "mixed-notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("notes"),
+  });
+  const reviewDialog = page.locator(".attachment-review");
+  await reviewDialog.waitFor();
+  await dropFileOn(reviewDialog.locator(".attachment-review-body"), {
+    name: "dropped.png",
+    type: "image/png",
+    base64: png,
+  });
+  await page.waitForFunction(
+    () => document.querySelectorAll(".attachment-review-item").length === 2,
+  );
+  assert.equal(
+    await reviewDialog.getByLabel("Caption", { exact: true }).getAttribute("maxlength"),
+    "200",
+    "A file-first batch must cap the caption at the file limit",
+  );
+  await reviewDialog.locator(".attachment-review-close").click();
+  await reviewDialog.waitFor({ state: "hidden" });
+
+  await page.getByRole("button", { name: "Attach", exact: true }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "mixed-first.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
+  await reviewDialog.waitFor();
+  await dropFileOn(reviewDialog.locator(".attachment-review-body"), {
+    name: "dropped.txt",
+    type: "text/plain",
+    text: "notes",
+  });
+  await page.waitForFunction(
+    () => document.querySelectorAll(".attachment-review-item").length === 2,
+  );
+  assert.equal(
+    await reviewDialog.getByLabel("Caption", { exact: true }).getAttribute("maxlength"),
+    "500",
+    "A media-first batch must keep the media caption limit",
+  );
+  await reviewDialog.locator(".attachment-review-close").click();
+  await reviewDialog.waitFor({ state: "hidden" });
 
   // Upload ownership transfers to the outbox even when sending fails.
   const removedBeforeFailure = removed.length;

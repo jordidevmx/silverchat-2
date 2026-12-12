@@ -13,6 +13,7 @@ import {
   preflightUploadBatch,
 } from "@/lib/metadata-sanitizer";
 import { useMessageText } from "../i18n";
+import { captionMaxLengthFor } from "../lib/captionLimits";
 import {
   cleanupUploads,
   formatGifError,
@@ -334,9 +335,11 @@ export function AttachmentReviewDialog(props: AttachmentReviewDialogProps) {
       ? say("1 file", "1 archivo")
       : say(`${items.length} files`, `${items.length} archivos`);
   const uploadingItem = items.find((item) => item.status === "uploading");
-  const maxCaption = items.some((item) => classifyUploadMediaType(item.file) !== "file")
-    ? 500
-    : 200;
+  // The caption is sent with the first attachment in send order, so its type
+  // determines the browser and server limit for this field.
+  const maxCaption = captionMaxLengthFor(
+    items[0] ? classifyUploadMediaType(items[0].file) : undefined,
+  );
 
   const title = preview
     ? say("Preview attachment", "Vista previa del archivo")
