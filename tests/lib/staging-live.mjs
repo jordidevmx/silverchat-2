@@ -522,7 +522,16 @@ export class StagingCleanupVerifier {
   async cleanupAndVerifyChannel(admin, ownerClient, channelId) {
     if (!channelId) return true;
 
-    const existing = await admin.from("channels").select("id").eq("id", channelId).maybeSingle();
+    let existing;
+    try {
+      existing = await admin.from("channels").select("id").eq("id", channelId).maybeSingle();
+    } catch (err) {
+      // A rejecting client must be recorded here instead of aborting the caller's cleanup.
+      this.#errors.push(
+        `select channel(${channelId}): ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return false;
+    }
     if (existing.error) {
       this.#errors.push(`select channel(${channelId}): ${existing.error.message}`);
       return false;
@@ -535,14 +544,41 @@ export class StagingCleanupVerifier {
     await this.runStep(`delete_channel_dependents:${channelId}`, async () => {
       const { data, error } = await admin
         .from("messages")
-        .select("id,file_upload_id")
+        .select("id,file_upload_id,media_thumbnail_upload_id")
         .eq("channel_id", channelId);
       if (error) return { error };
-      const uploadIds = [...new Set((data ?? []).map((row) => row.file_upload_id).filter(Boolean))];
+      const uploadIds = [
+        ...new Set(
+          (data ?? [])
+            .flatMap((row) => [row.file_upload_id, row.media_thumbnail_upload_id])
+            .filter(Boolean),
+        ),
+      ];
       const deletedMessages = await admin.from("messages").delete().eq("channel_id", channelId);
       if (deletedMessages.error) return deletedMessages;
       if (uploadIds.length === 0) return { error: null };
-      return admin.from("file_uploads").delete().in("id", uploadIds);
+      // Forwarded copies and story media may still reference these uploads (FKs
+      // are ON DELETE SET NULL), so delete only the unreferenced ones.
+      const idList = uploadIds.join(",");
+      const refFilter = `file_upload_id.in.(${idList}),media_thumbnail_upload_id.in.(${idList})`;
+      const { data: refMessages, error: refMessagesError } = await admin
+        .from("messages")
+        .select("file_upload_id,media_thumbnail_upload_id")
+        .or(refFilter);
+      if (refMessagesError) return { error: refMessagesError };
+      const { data: refStories, error: refStoriesError } = await admin
+        .from("stories")
+        .select("file_upload_id,media_thumbnail_upload_id")
+        .or(refFilter);
+      if (refStoriesError) return { error: refStoriesError };
+      const referenced = new Set(
+        [...(refMessages ?? []), ...(refStories ?? [])]
+          .flatMap((row) => [row.file_upload_id, row.media_thumbnail_upload_id])
+          .filter(Boolean),
+      );
+      const deletable = uploadIds.filter((id) => !referenced.has(id));
+      if (deletable.length === 0) return { error: null };
+      return admin.from("file_uploads").delete().in("id", deletable);
     });
 
     await this.runStep(`delete_channel:${channelId}`, async () => {

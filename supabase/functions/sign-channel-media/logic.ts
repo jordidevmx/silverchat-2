@@ -53,7 +53,15 @@ export function classifySigningFailure(error: unknown): SigningFailure {
   if (codeText === "not_found" || codeText === "notfound" || codeText === "nosuchkey") {
     return NOT_FOUND;
   }
-  if (/^(object not found|the resource was not found)\.?$/i.test(messageText)) return NOT_FOUND;
+  // The generic not-found message is only trusted with an explicit 400 status
+  // context (404 already returned above); on its own it could also describe a
+  // missing bucket, which must stay a 500.
+  if (
+    (httpStatus === 400 || apiStatus === 400) &&
+    /^(object not found|the resource was not found)\.?$/i.test(messageText)
+  ) {
+    return NOT_FOUND;
+  }
 
   return SIGNING_FAILED;
 }
