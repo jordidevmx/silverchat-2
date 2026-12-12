@@ -501,6 +501,10 @@
     flex-direction: column;
     overflow: hidden;
   }
+  .auth-modal.story-creator > h2 {
+    margin: 0 0 16px;
+    font-size: 1.25rem;
+  }
   .story-creator .story-overlay-body {
     display: flex;
     flex: 1;
@@ -658,19 +662,19 @@
     flex-wrap: wrap;
     gap: 10px;
   }
-  .story-media-actions .button {
+  .story-media-actions [data-slot="button"] {
     flex: 1 1 140px;
     width: auto;
     min-height: 44px;
   }
-  .story-caption {
+  .story-media-caption {
     display: grid;
     gap: 6px;
     color: var(--muted-foreground);
     font-size: 0.82rem;
     font-weight: 600;
   }
-  .story-caption textarea {
+  .story-media-caption textarea {
     width: 100%;
     min-height: 88px;
     padding: 12px;
@@ -691,6 +695,9 @@
     flex-direction: column;
     gap: 12px;
     min-height: 0;
+  }
+  .story-text-editor[hidden] {
+    display: none;
   }
   .story-text-canvas {
     display: flex;
@@ -816,7 +823,7 @@
     gap: 10px;
     margin-top: auto;
   }
-  .story-creator-footer .button {
+  .story-creator-footer [data-slot="button"] {
     width: auto;
     min-width: 110px;
     min-height: 44px;
@@ -986,6 +993,7 @@
   }
   .story-color-hex input {
     min-width: 0;
+    min-height: 44px;
     padding: 10px 12px;
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -1008,8 +1016,9 @@
     color: var(--destructive);
     font-size: 0.82rem;
   }
-  .story-color-picker-actions .button {
+  .story-color-picker-actions [data-slot="button"] {
     width: auto;
+    min-height: 44px;
   }
   .story-reply-reference {
     display: block;
@@ -1076,12 +1085,12 @@
       overflow-y: auto;
       padding-right: 2px;
     }
-    .story-caption {
+    .story-media-caption {
       display: flex;
       flex: 1;
       flex-direction: column;
     }
-    .story-caption textarea {
+    .story-media-caption textarea {
       flex: 1;
       min-height: 120px;
     }
@@ -1267,6 +1276,9 @@
     .story-overlay button,
     .story-pause-indicator {
       transition: none;
+    }
+    .story-colors button:not(:disabled):hover {
+      transform: none;
     }
     .story-card-wrap .story-card:hover,
     .story-card-wrap .story-card:active,

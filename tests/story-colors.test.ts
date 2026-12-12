@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+// Import the pure module directly: storyColors.ts loads the app-level avatar
+// alias, which Node's stripped test runner cannot resolve.
 import {
   hexToHsl,
   hslToHex,

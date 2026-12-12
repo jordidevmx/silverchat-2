@@ -7,11 +7,13 @@ import { normalizeStoryHex, storyTextColor } from "../../lib/storyColorMath";
 import { STORY_COLORS, STORY_FALLBACK_COLOR } from "../../lib/storyColors";
 import { StoryColorPickerDialog } from "./StoryColorPickerDialog";
 export function StoryTextEditor({
+  hidden = false,
   onClose,
   onSaved,
   onBusyChange,
   initialText = "",
 }: {
+  hidden?: boolean;
   onClose: () => void;
   onSaved: () => void;
   onBusyChange: (busy: boolean) => void;
@@ -29,10 +31,9 @@ export function StoryTextEditor({
   }, [create.isPending, onBusyChange]);
   const custom = normalizeStoryHex(color) !== null;
   return (
-    <div className="story-text-editor">
+    <div className="story-text-editor" hidden={hidden}>
       <div
         className="story-text-canvas"
-        data-story-canvas="true"
         style={{ background: color, color: storyTextColor(color) }}
       >
         <textarea
@@ -56,7 +57,6 @@ export function StoryTextEditor({
                 key={c}
                 disabled={attempted}
                 type="button"
-                data-story-preset="true"
                 aria-label={say("Background {number}", "Fondo {number}", { number: i + 1 })}
                 aria-pressed={color === c}
                 style={{ background: c }}

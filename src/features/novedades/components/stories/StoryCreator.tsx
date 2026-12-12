@@ -82,7 +82,7 @@ export function StoryCreator({
     >
       {(close) => (
         <>
-          <div className="story-creator-layout" data-mode={mode}>
+          <div className="story-creator-layout">
             <fieldset
               className="story-mode-switch"
               aria-label={say("Story type", "Tipo de historia")}
@@ -107,14 +107,14 @@ export function StoryCreator({
                 </button>
               ))}
             </fieldset>
-            {mode === "text" ? (
-              <StoryTextEditor
-                initialText={initialText}
-                onClose={close}
-                onSaved={onClose}
-                onBusyChange={setBusy}
-              />
-            ) : (
+            <StoryTextEditor
+              hidden={mode !== "text"}
+              initialText={initialText}
+              onClose={close}
+              onSaved={onClose}
+              onBusyChange={setBusy}
+            />
+            {mode === "media" && (
               <section
                 ref={mediaPaneRef}
                 className="story-media-pane"
@@ -178,10 +178,7 @@ export function StoryCreator({
                           {say("Choose from gallery", "Elegir de la galería")}
                         </strong>
                         <span>
-                          {say(
-                            "or paste and drag an image or video",
-                            "o pega y arrastra una imagen o video",
-                          )}
+                          {say("or paste and drag an image", "o pega y arrastra una imagen")}
                         </span>
                       </span>
                     </button>
@@ -205,7 +202,6 @@ export function StoryCreator({
                     <Button
                       type="button"
                       variant="neon-outline"
-                      className="story-camera-button"
                       disabled={busy || locked}
                       onClick={() => {
                         setPasteHint("");
@@ -219,7 +215,6 @@ export function StoryCreator({
                       <Button
                         type="button"
                         variant="outline"
-                        className="story-gallery-button"
                         disabled={busy || locked}
                         onClick={() => {
                           setPasteHint("");
@@ -231,7 +226,7 @@ export function StoryCreator({
                       </Button>
                     )}
                   </div>
-                  <label className="field story-caption">
+                  <label className="story-media-caption">
                     {say("Caption", "Descripción")}
                     <textarea
                       value={caption}

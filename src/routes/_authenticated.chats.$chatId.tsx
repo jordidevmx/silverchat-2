@@ -25,6 +25,7 @@ import { isWriteRestricted } from "@/features/messages/lib/writePermissions";
 import { useBlockedUsers } from "@/features/settings/hooks";
 import { useAuth } from "@/lib/auth-provider";
 import "@/styles/messages.css";
+import "@/styles/novedades.css";
 export function ChatPage() {
   const { chatId } = useParams({ from: "/_authenticated/chats/$chatId" });
   const { scrollTo } = useSearch({ from: "/_authenticated/chats/$chatId" });

@@ -46,15 +46,16 @@ export function StoryColorPickerDialog({
 
   const changeHex = (value: string) => {
     setHex(value);
+    setInvalid(false);
     const normalized = normalizeStoryHex(value);
-    if (!normalized) {
-      setInvalid(value.trim().length > 0);
-      return;
-    }
+    if (!normalized) return;
     const next = hexToHsl(normalized);
     if (!next) return;
     setHsl(next);
-    setInvalid(false);
+  };
+
+  const validateHex = () => {
+    if (hex.trim() && !normalizeStoryHex(hex)) setInvalid(true);
   };
 
   const apply = () => {
@@ -173,6 +174,7 @@ export function StoryColorPickerDialog({
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? errorId : undefined}
             onChange={(event) => changeHex(event.target.value)}
+            onBlur={validateHex}
           />
           <span
             className="story-color-hex-swatch"
