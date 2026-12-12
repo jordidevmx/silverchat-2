@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChatSettingsScreenSurface } from "@/components/ui/chat-settings-surfaces";
 import { CardSurface, settingsRowClassName } from "@/components/ui/settings-row";
 import { CommunitySettingsActions } from "@/features/communities/components/CommunitySettingsActions";
-import { communityApi } from "@/features/communities/lib/communityApi";
+import { communityApiClient } from "@/features/communities/lib/communityApiClient";
 import { useMessageText } from "@/features/messages/i18n";
 import type { ChatDetails } from "@/features/messages/types";
 import { GroupPermissionsControl } from "@/features/roles/components/GroupPermissionsControl";
@@ -25,7 +25,6 @@ import type { CommunityWritePolicy, GroupPermissions } from "@/features/roles/ty
 import { AvatarPickerModal } from "@/features/settings/components/AvatarPickerModal";
 import { Avatar, NavLink } from "@/features/settings/components/shared";
 import { useAuth } from "@/lib/auth-provider";
-import { supabase } from "@/lib/supabase";
 import { useGroupFields } from "../hooks/useGroupFields";
 import { useGroupSettings } from "../hooks/useGroupSettings";
 import { refreshChatSettings } from "../lib/cache";
@@ -167,14 +166,14 @@ export function GroupSettingsScreen(
   const saveHandler =
     chat.type === "community_chat" && context === "group"
       ? async (patch: { name?: string; description?: string }) => {
-          await communityApi(supabase).updateChatInfo(chat.id, patch);
+          await communityApiClient.updateChatInfo(chat.id, patch);
           await refreshChatSettings(cache, user?.id ?? "", chat.id);
         }
       : hook.save;
   const avatarSave =
     chat.type === "community_chat" && context === "group"
       ? async (patch: { avatar_url: string }) => {
-          await communityApi(supabase).updateChatAvatar(chat.id, patch.avatar_url);
+          await communityApiClient.updateChatAvatar(chat.id, patch.avatar_url);
           await refreshChatSettings(cache, user?.id ?? "", chat.id);
         }
       : hook.save;
@@ -327,7 +326,7 @@ export function GroupSettingsScreen(
                   onChange={(e) => {
                     const nextPolicy = e.target.value as CommunityWritePolicy;
                     setPermError("");
-                    void communityApi(supabase)
+                    void communityApiClient
                       .updateChatWritePolicy(chat.id, nextPolicy)
                       .then(() => refreshChatSettings(cache, user?.id ?? "", chat.id))
                       .catch(() => {

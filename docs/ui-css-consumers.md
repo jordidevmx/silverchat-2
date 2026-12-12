@@ -1,6 +1,6 @@
 # CSS consumer inventory — Module 6A
 
-All eight requested sheets, 1,298 selector branches (1,064 distinct selectors within their respective sheets). Each row groups selectors with the same representative consumers. Class evidence comes from class-bearing JSX attributes, utility/variant composition, class assignments and dynamic class families; non-class attributes such as `data-slot` are not treated as CSS classes. For a composite selector, the listed files are examples of where its class tokens are emitted, not a claim that every combination matches every route. Native tag rules use real JSX consumers; base rules and dynamic theme/view-transition selectors name their app entry or theme owner. Conditional, interactive and pseudo-element rules were retained rather than inferred dead from a single rendered state. See the [Module 6A evidence](ui-module-6a.md) for browser verification.
+All eight requested sheets, 1,293 selector branches (1,059 distinct selectors within their respective sheets). Each row groups selectors with the same representative consumers. Class evidence comes from class-bearing JSX attributes, utility/variant composition, class assignments and dynamic class families; non-class attributes such as `data-slot` are not treated as CSS classes. For a composite selector, the listed files are examples of where its class tokens are emitted, not a claim that every combination matches every route. Native tag rules use real JSX consumers; base rules and dynamic theme/view-transition selectors name their app entry or theme owner. Conditional, interactive and pseudo-element rules were retained rather than inferred dead from a single rendered state. See the [Module 6A evidence](ui-module-6a.md) for browser verification.
 
 ## src/styles/globals.css (108 distinct selectors)
 
@@ -198,12 +198,12 @@ All eight requested sheets, 1,298 selector branches (1,064 distinct selectors wi
 | `src/features/messages/components/MediaLightbox.tsx`, `src/components/ui/messaging.tsx` | `.lightbox-toolbar .message-icon` |
 | `src/features/messages/components/VoiceRecorder.tsx`, `src/features/messages/components/VoicePlayer.tsx` | `.voice-recorder > .voice-player` |
 
-## src/styles/chat-settings.css (123 distinct selectors)
+## src/styles/chat-settings.css (118 distinct selectors)
 
 | Consumer examples | Selectors |
 |---|---|
 | `src/components/ui/chat-settings-surfaces.tsx` | `.chat-settings-screen`, `.chat-settings-screen > header`, `.chat-settings-screen h1`, `.chat-settings-screen h2`, `.chat-settings-screen a`, `.chat-settings-screen input`, `.chat-settings-screen textarea`, `.group-member`, `.shared-media-tile`, `.shared-media-tile img`, `.shared-media-tile svg`, `.shared-file-row`, `.shared-file-row strong`, `.shared-file-row small`, `.shared-media-tile-v2 > span`, `.shared-file-row-v2 strong`, `.shared-file-row-v2 small`, `.chat-settings-panel`, `.chat-settings-panel > header`, `.chat-settings-panel > header > a`, `.chat-settings-panel h1`, `.chat-settings-panel h2`, `.chat-settings-panel :is(input, textarea)`, `.chat-settings-dialog textarea`, `.chat-settings-panel :is(button, a, input, textarea):focus-visible`, `.chat-settings-dialog :is(button, textarea, input):focus-visible`, `.group-member-v2`, `.chat-settings-dialog fieldset`, `.chat-settings-dialog :is(input[type="radio"], input[type="checkbox"])`, `.shared-media-tile-v2`, `.shared-media-tile-v2:hover`, `.shared-media-tile-v2:active`, `.shared-file-row-v2` |
-| `src/components/ui/chat-settings-surfaces.tsx`, `src/features/chat-settings/components/GroupSettingsScreen.tsx` | `.chat-settings-screen .field`, `.chat-settings-panel .chat-info-card`, `.chat-settings-panel .chat-info-card > p`, `.chat-settings-panel .field`, `.chat-settings-panel .group-avatar-placeholder`, `.chat-settings-panel .group-links`, `.chat-settings-panel .group-links a`, `.chat-settings-panel .group-links a + a`, `.chat-settings-panel .group-links a:hover`, `.chat-settings-dialog .field` |
+| `src/components/ui/chat-settings-surfaces.tsx`, `src/features/chat-settings/components/GroupSettingsScreen.tsx` | `.chat-settings-screen .field`, `.chat-settings-panel .chat-info-card`, `.chat-settings-panel .chat-info-card > p`, `.chat-settings-panel .field`, `.chat-settings-panel .group-avatar-placeholder`, `.chat-settings-dialog .field` |
 | `src/features/communities/components/CommunitySettingsActions.tsx` | `.chat-settings-modal textarea`, `.chat-settings-modal`, `.chat-settings-modal fieldset` |
 | `src/features/messages/components/AttachmentMenu.tsx` | `.modal-close` |
 | `src/features/chat-settings/components/ContactProfileModal.tsx` | `.contact-actions`, `.contact-profile-dialog .contact-close`, `.contact-profile-dialog .contact-actions` |
@@ -212,7 +212,7 @@ All eight requested sheets, 1,298 selector branches (1,064 distinct selectors wi
 | `src/features/chat-settings/components/MuteSubmenu.tsx` | `.mute-options` |
 | `src/features/chat-settings/components/ReportModal.tsx` | `.report-reason` |
 | `src/components/ui/channel-surfaces.tsx` | `.group-photo` |
-| `src/features/chat-settings/components/GroupSettingsScreen.tsx` | `.group-avatar-placeholder`, `.group-description`, `.group-links` |
+| `src/features/chat-settings/components/GroupSettingsScreen.tsx` | `.group-avatar-placeholder`, `.group-description` |
 | `src/features/chat-settings/components/GroupSettingsScreen.tsx`, `src/features/messages/components/ChatHeader.tsx` | `.group-avatar-placeholder.small` |
 | `src/features/chat-settings/components/GroupMembersList.tsx` | `.member-identity`, `.member-identity span`, `.member-identity strong`, `.member-identity small`, `.member-actions`, `.member-actions button`, `.chat-member-section` |
 | `src/features/chat-settings/components/AddMembersModal.tsx` | `.member-choice small`, `.member-candidates`, `.member-choice`, `.member-choice input`, `.selected-members`, `.selected-members button` |
