@@ -57,6 +57,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [offlineHydrated, setOfflineHydrated] = useState(false);
   const sequence = useRef(0);
   const hadSession = useRef(false);
+  const wasMfaRequired = useRef(false);
   const refreshUser = useCallback(async () => {
     await refreshSession();
   }, []);
@@ -200,8 +201,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     })();
   }, [session, offlineHydrated]);
   useEffect(() => {
-    if (session && !hadSession.current) publishSignedIn();
+    const isMfaRequired = Boolean(session?.mfaRequired);
+    if (session && (!hadSession.current || (wasMfaRequired.current && !isMfaRequired))) {
+      publishSignedIn();
+    }
     hadSession.current = Boolean(session);
+    wasMfaRequired.current = isMfaRequired;
   }, [session]);
   useEffect(() => {
     if (!session) return;
@@ -231,7 +236,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!active || inFlight) return;
       if (requireVisible && document.visibilityState !== "visible") return;
       if (navigator.onLine === false) return;
-      if (getAccessToken() || getSessionSnapshot()) return;
+      const current = getSessionSnapshot();
+      // A pending MFA session must re-check: the browser tab may have completed
+      // TOTP and upgraded the shared cookie to AAL2 while this window waited.
+      if (current ? !current.mfaRequired : Boolean(getAccessToken())) return;
       const now = Date.now();
       if (!force && now - lastAttemptAt < AUTH_RECHECK_THROTTLE_MS) return;
       lastAttemptAt = now;

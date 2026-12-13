@@ -44,8 +44,8 @@ const es: Record<string, string> = {
   "We sent a magic link to": "Enviamos un enlace mágico a",
   "Click it to continue. The link expires in 10 minutes.":
     "Haz clic en él para continuar. El enlace expira en 10 minutos.",
-  "Keep this window open. After you use the link, SilverChat will pick up your session here.":
-    "Mantén esta ventana abierta. Cuando uses el enlace, SilverChat retomará tu sesión aquí.",
+  "Keep this window open. Open the link in the same browser on this device, then return here to continue.":
+    "Mantén esta ventana abierta. Abre el enlace en el mismo navegador de este dispositivo y vuelve aquí para continuar.",
   "Sending…": "Enviando…",
   "Resend email": "Reenviar correo",
   "Email sent again. Check your inbox.": "Correo enviado de nuevo. Revisa tu bandeja de entrada.",

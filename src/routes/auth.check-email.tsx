@@ -36,7 +36,7 @@ export function CheckEmailPage() {
       </p>
       <p className="quiet-note">
         {t(
-          "Keep this window open. After you use the link, SilverChat will pick up your session here.",
+          "Keep this window open. Open the link in the same browser on this device, then return here to continue.",
         )}
       </p>
       {captcha === "required" ? (
