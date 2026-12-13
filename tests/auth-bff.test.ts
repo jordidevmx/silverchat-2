@@ -67,6 +67,11 @@ function request(path: string, body: unknown = {}, cookie = true, authorization 
   });
 }
 const context = { ip: "192.0.2.1" } as Context;
+function firstUrl(urls: string[]): string {
+  const [first] = urls;
+  assert.ok(first);
+  return first;
+}
 const sessionId = "44444444-4444-4444-8444-444444444444";
 const deviceRowId = "55555555-5555-4555-8555-555555555555";
 
@@ -564,7 +569,7 @@ test("local logout deletes the session-bound device row", async () => {
   req.headers.set("authorization", `Bearer ${token("aal1", sessionId)}`);
   assert.equal((await logout(req)).status, 200);
   assert.equal(deletes.length, 1);
-  const params = new URL(deletes[0]).searchParams;
+  const params = new URL(firstUrl(deletes)).searchParams;
   assert.equal(params.get("user_id"), `eq.${userId}`);
   assert.equal(params.get("session_id"), `eq.${sessionId}`);
 });
@@ -596,7 +601,7 @@ test("sign out others deletes every other device row", async () => {
   req.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
   assert.equal((await logout(req)).status, 200);
   assert.equal(deletes.length, 1);
-  const params = new URL(deletes[0]).searchParams;
+  const params = new URL(firstUrl(deletes)).searchParams;
   assert.equal(params.get("user_id"), `eq.${userId}`);
   assert.equal(params.get("or"), `(session_id.is.null,session_id.neq.${sessionId})`);
 });
@@ -619,7 +624,7 @@ test("global logout deletes all device rows and tolerates cleanup failure", asyn
   const req = request("logout-all", { scope: "global" }, true, true);
   req.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
   assert.equal((await logout(req)).status, 200);
-  const params = new URL(deletes[0]).searchParams;
+  const params = new URL(firstUrl(deletes)).searchParams;
   assert.equal(params.get("user_id"), `eq.${userId}`);
   assert.equal(params.has("session_id"), false);
   assert.equal(params.has("or"), false);
@@ -630,6 +635,116 @@ test("global logout deletes all device rows and tolerates cleanup failure", asyn
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), { ok: true });
   assert.equal(deletes.length, 2);
+});
+test("revoke-device requires a valid device id", async () => {
+  globalThis.fetch = async (input) => {
+    if (String(input).endsWith("/user")) return response(user);
+    throw new Error("must not reach device storage");
+  };
+  const { default: revokeDevice } = await import("../netlify/functions/auth-revoke-device.ts");
+  const result = await revokeDevice(request("revoke-device", { device_id: "nope" }, true, true));
+  assert.equal(result.status, 400);
+  assert.deepEqual(await result.json(), { error: "invalid_request" });
+});
+test("revoke-device rejects AAL1 when a verified factor exists", async () => {
+  globalThis.fetch = async (input) => {
+    if (String(input).endsWith("/user")) return response(user);
+    throw new Error("must not reach device storage");
+  };
+  const { default: revokeDevice } = await import("../netlify/functions/auth-revoke-device.ts");
+  const result = await revokeDevice(
+    request("revoke-device", { device_id: deviceRowId }, true, true),
+  );
+  assert.equal(result.status, 403);
+  assert.deepEqual(await result.json(), { error: "mfa_required" });
+});
+test("revoke-device hides legacy and foreign rows", async () => {
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/rest/v1/devices")) {
+      assert.equal(init?.method, "GET");
+      assert.ok(url.includes(`id=eq.${deviceRowId}`));
+      assert.ok(url.includes(`user_id=eq.${userId}`));
+      return response([]);
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const { default: revokeDevice } = await import("../netlify/functions/auth-revoke-device.ts");
+  const req = request("revoke-device", { device_id: deviceRowId }, true, true);
+  req.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
+  const result = await revokeDevice(req);
+  assert.equal(result.status, 404);
+  assert.deepEqual(await result.json(), { error: "device_not_found" });
+});
+test("revoke-device refuses to revoke the current session", async () => {
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/rest/v1/devices")) {
+      assert.equal(init?.method, "GET");
+      return response([{ id: deviceRowId, session_id: sessionId, revoked_at: null }]);
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const { default: revokeDevice } = await import("../netlify/functions/auth-revoke-device.ts");
+  const req = request("revoke-device", { device_id: deviceRowId }, true, true);
+  req.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
+  const result = await revokeDevice(req);
+  assert.equal(result.status, 409);
+  assert.deepEqual(await result.json(), { error: "current_device" });
+});
+test("revoke-device tombstones another session and drops its push subscription", async () => {
+  const targetSession = "66666666-6666-4666-8666-666666666666";
+  const captured: { updated: Record<string, unknown> | null } = { updated: null };
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/rest/v1/devices")) {
+      if (init?.method === "GET")
+        return response([{ id: deviceRowId, session_id: targetSession, revoked_at: null }]);
+      assert.equal(init?.method, "PATCH");
+      assert.ok(url.includes(`id=eq.${deviceRowId}`));
+      captured.updated = JSON.parse(String(init?.body));
+      return response([{ id: deviceRowId }]);
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const { default: revokeDevice } = await import("../netlify/functions/auth-revoke-device.ts");
+  const req = request("revoke-device", { device_id: deviceRowId }, true, true);
+  req.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
+  const result = await revokeDevice(req);
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), { ok: true });
+  assert.equal(captured.updated?.push_subscription, null);
+  assert.equal(typeof captured.updated?.revoked_at, "string");
+});
+test("revoke-device is idempotent for an already revoked row", async () => {
+  let updates = 0;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/rest/v1/devices")) {
+      if (init?.method === "GET")
+        return response([
+          {
+            id: deviceRowId,
+            session_id: "66666666-6666-4666-8666-666666666666",
+            revoked_at: new Date().toISOString(),
+          },
+        ]);
+      updates++;
+      return response([{ id: deviceRowId }]);
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const { default: revokeDevice } = await import("../netlify/functions/auth-revoke-device.ts");
+  const req = request("revoke-device", { device_id: deviceRowId }, true, true);
+  req.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
+  const result = await revokeDevice(req);
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), { ok: true });
+  assert.equal(updates, 0);
 });
 test("refresh registers a fingerprint without persisting tokens", async () => {
   let registered = false;
@@ -702,7 +817,7 @@ test("refresh rejects a revoked device session and clears the rotated cookie", a
 });
 test("refresh binds the session and clears any previous revocation", async () => {
   let lookedUp = false;
-  let upsertBody: Record<string, unknown> | null = null;
+  const captured: { body: Record<string, unknown> | null } = { body: null };
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     const method = init?.method ?? "GET";
@@ -714,7 +829,7 @@ test("refresh binds the session and clears any previous revocation", async () =>
         return response([]);
       }
       if (method === "POST") {
-        upsertBody = JSON.parse(String(init?.body));
+        captured.body = JSON.parse(String(init?.body));
         return response(null, 201);
       }
     }
@@ -725,11 +840,11 @@ test("refresh binds the session and clears any previous revocation", async () =>
   );
   assert.equal(result.status, 200);
   assert.equal(lookedUp, true);
-  assert.equal(upsertBody?.session_id, sessionId);
-  assert.equal(upsertBody?.revoked_at, null);
+  assert.equal(captured.body?.session_id, sessionId);
+  assert.equal(captured.body?.revoked_at, null);
 });
 test("refresh without a session claim skips revocation lookup and binding", async () => {
-  let upsertBody: Record<string, unknown> | null = null;
+  const captured: { body: Record<string, unknown> | null } = { body: null };
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     const method = init?.method ?? "GET";
@@ -738,7 +853,7 @@ test("refresh without a session claim skips revocation lookup and binding", asyn
     if (url.includes("/rest/v1/devices")) {
       if (method === "GET") throw new Error("legacy sessions must not query revocations");
       if (method === "POST") {
-        upsertBody = JSON.parse(String(init?.body));
+        captured.body = JSON.parse(String(init?.body));
         return response(null, 201);
       }
     }
@@ -748,8 +863,8 @@ test("refresh without a session claim skips revocation lookup and binding", asyn
     request("refresh", { device_fingerprint: challengeId, device_name: "Test browser" }),
   );
   assert.equal(result.status, 200);
-  assert.equal(upsertBody && "session_id" in upsertBody, false);
-  assert.equal(upsertBody?.revoked_at, null);
+  assert.equal(captured.body && "session_id" in captured.body, false);
+  assert.equal(captured.body?.revoked_at, null);
 });
 test("email change uses refreshed cookie session and returns only public session", async () => {
   let changed = false;

@@ -128,6 +128,10 @@ export async function signOutOtherDevices() {
   return withSessionLock(() => authApi("logout-all", { scope: "others" }));
 }
 
+export function revokeDevice(deviceId: string) {
+  return authApi<{ ok: boolean }>("revoke-device", { device_id: deviceId });
+}
+
 const beforeSignOut = new Set<() => Promise<void>>();
 export function registerBeforeSignOut(callback: () => Promise<void>) {
   beforeSignOut.add(callback);
