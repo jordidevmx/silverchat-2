@@ -11,7 +11,8 @@ predate the supervisor and are documented under intentional limits).
   and one cache refresh per successful reconnect. Planned closes are ignored, so
   a leave can never schedule another retry.
 - `src/lib/realtime-react.ts` (`useRealtimeChannel`) binds handlers, refreshes
-  on reconnect, and disposes the exact channel instance it created.
+  on reconnect and once after a background-tab resume rebuilds the channel,
+  and disposes the exact channel instance it created.
 - Tokens come from the `accessToken` callback, so a refreshed session is picked
   up without rebuilding every subscription.
 

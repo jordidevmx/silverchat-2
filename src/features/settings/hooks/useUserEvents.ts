@@ -55,7 +55,7 @@ export function useUserEvents(userId?: string | null) {
         },
       },
     ],
-    { enabled: Boolean(uid) },
+    { enabled: Boolean(uid), onRefresh: () => void catchUp().catch(() => undefined) },
   );
 
   // Run only after the channel joins: a SELECT before the subscription could

@@ -27,6 +27,9 @@ export function useRealtimeChannel(
   const statusRef = useRef("idle");
   const refreshRef = useRef(options.onRefresh);
   refreshRef.current = options.onRefresh;
+  // A resume recreates the controller, whose first SUBSCRIBED is intentionally
+  // silent. Remember to refresh once that replacement joins.
+  const refreshAfterResume = useRef(false);
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
   const bindingsKey = JSON.stringify(bindings.map((binding) => binding.filter));
@@ -43,6 +46,10 @@ export function useRealtimeChannel(
       onStatus: (next) => {
         statusRef.current = next;
         setStatus(next);
+        if (next === "SUBSCRIBED" && refreshAfterResume.current) {
+          refreshAfterResume.current = false;
+          refreshRef.current?.();
+        }
       },
       onRefresh: () => refreshRef.current?.(),
     });
@@ -56,11 +63,15 @@ export function useRealtimeChannel(
           online,
         )
       ) {
+        refreshAfterResume.current = true;
         setGeneration((value) => value + 1);
         return;
       }
       const socket = supabase.realtime as unknown as RealtimeSocket;
-      if (socket.isConnected?.() === false) socket.connect();
+      if (socket.isConnected?.() === false) {
+        refreshAfterResume.current = true;
+        socket.connect();
+      }
     };
 
     window.addEventListener("online", resume);

@@ -94,14 +94,32 @@ export function AuthProvider({ children }: PropsWithChildren) {
       queryClient.clear();
     };
     const revoked = () => {
+      const revokedUserId = getSessionSnapshot()?.user.id;
       setRevoked(true);
       setOfflineHydrated(false);
-      // Complete the local sign-out: drop the access token and Realtime links
-      // so a still-valid JWT cannot keep the revoked device authenticated.
+      // Complete the local sign-out: drop the access token and every local
+      // copy of the session so a still-valid JWT cannot keep using this device.
       setAccessToken(null);
-      void clearOfflineSessionHint();
-      queryClient.clear();
-      void supabase.removeAllChannels();
+      void (async () => {
+        await queryClient.cancelQueries().catch(() => undefined);
+        if (revokedUserId) {
+          try {
+            await clearDevicePushSubscription(revokedUserId);
+          } catch {
+            /* Best-effort push cleanup; the server revoked the session. */
+          }
+          try {
+            await unsubscribeFromPush();
+          } catch {
+            /* Optional browser PushManager cleanup. */
+          }
+          await clearAllUserData(revokedUserId).catch(() => undefined);
+          clearUserOutbox(revokedUserId);
+        }
+        await clearOfflineSessionHint().catch(() => undefined);
+        queryClient.clear();
+        await supabase.removeAllChannels();
+      })();
     };
     window.addEventListener(SESSION_EXPIRED, expired);
     window.addEventListener(SESSION_REVOKED, revoked);
