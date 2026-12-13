@@ -26,12 +26,17 @@ export function useNovedadesRealtime(userId?: string | null) {
         filter: { event: "INSERT", schema: "public", table: "channel_feed_events" },
         handler: () => refreshTable("channel_feed_events"),
       },
+      {
+        filter: { event: "INSERT", schema: "public", table: "channel_events" },
+        handler: () => refreshTable("channel_events"),
+      },
     ],
     {
       enabled: Boolean(uid),
       onRefresh: () => {
         refreshTable("stories");
         refreshTable("channel_feed_events");
+        refreshTable("channel_events");
       },
     },
   );

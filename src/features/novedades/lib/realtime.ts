@@ -14,7 +14,7 @@ export function novedadesRealtimeInvalidations({
   if (table === "stories") {
     return [["stories", userId], ["my-stories", userId], ["story-viewers"]];
   }
-  if (table === "channel_feed_events") {
+  if (table === "channel_feed_events" || table === "channel_events") {
     return [
       ["channels", userId],
       ["discover-channels", userId],

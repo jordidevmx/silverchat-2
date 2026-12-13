@@ -9,6 +9,7 @@ import { ChatDetailsPanel } from "@/features/chats/components/ChatDetailsPanel";
 import { ChatLayout } from "@/features/chats/components/ChatLayout";
 import { ChatList } from "@/features/chats/components/ChatList";
 import { CommunityChatSidebar } from "@/features/communities/components/CommunityChatSidebar";
+import { useCommunitiesRealtime } from "@/features/communities/hooks/useCommunitiesRealtime";
 import { useCommunity } from "@/features/communities/hooks/useCommunity";
 import { useNovedadesRealtime } from "@/features/novedades/hooks/useNovedadesRealtime";
 import { AccountLanguageSync } from "@/features/settings/account-language-sync";
@@ -16,6 +17,7 @@ import { PendingDeletionBanner } from "@/features/settings/components/PendingDel
 import { QueryState } from "@/features/settings/components/shared";
 import { useBlocksRealtime } from "@/features/settings/hooks/useBlocksRealtime";
 import { useSessionSecurityRealtime } from "@/features/settings/hooks/useSessionSecurityRealtime";
+import { useUserEvents } from "@/features/settings/hooks/useUserEvents";
 import { usePreferences } from "@/features/settings/preferences-provider";
 import { useAuth } from "@/lib/auth-provider";
 import { usePushSubscriptionSync } from "@/pwa/usePushSubscription";
@@ -46,6 +48,8 @@ export function AuthenticatedLayout() {
   useNovedadesRealtime(activeUserId);
   useBlocksRealtime(activeUserId);
   useSessionSecurityRealtime(activeUserId);
+  useUserEvents(activeUserId);
+  useCommunitiesRealtime(activeUserId);
   if (!auth.user || auth.mfaRequired) return <AppSkeleton />;
   const content =
     section === "onboarding" ? (

@@ -29,6 +29,7 @@ INSERT INTO public.chat_members(chat_id, user_id) VALUES
   ('b2222222-2222-4222-8222-222222222222', 'f3333333-3333-4333-8333-333333333333');
 
 CREATE TEMP TABLE probe_calls(id uuid) ON COMMIT DROP;
+GRANT SELECT, INSERT ON probe_calls TO authenticated;
 
 -- Direct call: Alice starts, Bob answers, Alice leaves. Bob is still joined
 -- when Alice leaves, which is exactly the production receiver case.

@@ -26,14 +26,16 @@ test("stories realtime invalidates story and viewer caches", () => {
   ]);
 });
 
-test("channel feed events invalidate channel and invitation caches", () => {
-  assert.deepEqual(novedadesRealtimeInvalidations({ table: "channel_feed_events", userId: "u1" }), [
-    ["channels", "u1"],
-    ["discover-channels", "u1"],
-    ["channel-info"],
-    ["channel-invitations-received", "u1"],
-    ["channel-invitations-sent", "u1"],
-  ]);
+test("channel feed and lifecycle events invalidate channel and invitation caches", () => {
+  for (const table of ["channel_feed_events", "channel_events"]) {
+    assert.deepEqual(novedadesRealtimeInvalidations({ table, userId: "u1" }), [
+      ["channels", "u1"],
+      ["discover-channels", "u1"],
+      ["channel-info"],
+      ["channel-invitations-received", "u1"],
+      ["channel-invitations-sent", "u1"],
+    ]);
+  }
 });
 
 test("unknown realtime tables invalidate nothing", () => {

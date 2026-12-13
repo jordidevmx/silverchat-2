@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { userEventInvalidations } from "../src/features/settings/lib/userEvents.ts";
 import {
   advanceRealtimeRefreshState,
   createRealtimeController,
@@ -115,6 +116,32 @@ test("a dropped channel is reopened and refreshes once it resubscribes", () => {
   controller.dispose();
   holder.subscription?.("CLOSED");
   assert.equal(scheduled.length, 0);
+});
+
+test("channel invitation events refresh invitations and channel caches", () => {
+  assert.deepEqual(userEventInvalidations({ kind: "channel_invitation", payload: {} }, "u1"), [
+    ["channel-invitations-received", "u1"],
+    ["channels", "u1"],
+    ["discover-channels", "u1"],
+    ["channel-info"],
+  ]);
+});
+
+test("community removal and role changes refresh every community surface", () => {
+  for (const kind of ["community_removed", "community_role_changed"]) {
+    assert.deepEqual(userEventInvalidations({ kind, payload: {} }, "u1"), [
+      ["communities", "u1"],
+      ["community", "u1"],
+      ["community-chats", "u1"],
+      ["community-members", "u1"],
+      ["chats", "u1"],
+      ["chat-detail", "u1"],
+    ]);
+  }
+});
+
+test("unknown user events invalidate nothing", () => {
+  assert.deepEqual(userEventInvalidations({ kind: "something_else", payload: {} }, "u1"), []);
 });
 
 test("the controller installs every binding and removes the latest channel on dispose", () => {
