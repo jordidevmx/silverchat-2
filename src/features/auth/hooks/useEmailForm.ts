@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { captchaMode } from "@/features/auth/captcha";
+import { useRedirectWhenAuthenticated } from "@/features/auth/hooks/useRedirectWhenAuthenticated";
 import { safeRedirect, searchParams } from "@/features/auth/navigation";
 import { emailSchema } from "@/features/auth/schemas";
 import { AuthError } from "@/lib/auth";
@@ -26,6 +27,7 @@ export function useEmailForm({ signup = false }: { signup?: boolean }) {
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(emailSchema), defaultValues: { email: "" } });
   const redirect = safeRedirect(searchParams().get("redirect"));
+  useRedirectWhenAuthenticated(redirect);
   const submit = handleSubmit(async ({ email }) => {
     try {
       await auth.signIn(email, signup ? "signup" : "login", redirect, token ?? undefined);

@@ -26,6 +26,7 @@ import {
   settleBeforeSignOut,
   subscribeSession,
 } from "./auth";
+import { publishSignedIn, subscribeToSignedIn } from "./auth-sync";
 import { getDeviceName, getOrCreateDeviceFingerprint, shouldKickDevice } from "./devices";
 import { detectDeviceLanguage, readStoredLanguage } from "./language";
 import {
@@ -38,6 +39,7 @@ import { unsubscribeFromPush } from "./push";
 import { supabase } from "./supabase";
 
 const AuthContext = createContext<AuthState | null>(null);
+const AUTH_RECHECK_THROTTLE_MS = 2_000;
 export function useAuth() {
   const auth = useContext(AuthContext);
   if (!auth) throw new Error("AuthProvider missing");
@@ -54,6 +56,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [sessionRevoked, setRevoked] = useState(false);
   const [offlineHydrated, setOfflineHydrated] = useState(false);
   const sequence = useRef(0);
+  const hadSession = useRef(false);
   const refreshUser = useCallback(async () => {
     await refreshSession();
   }, []);
@@ -197,6 +200,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     })();
   }, [session, offlineHydrated]);
   useEffect(() => {
+    if (session && !hadSession.current) publishSignedIn();
+    hadSession.current = Boolean(session);
+  }, [session]);
+  useEffect(() => {
     if (!session) return;
     const delay = Math.max(
       1_000,
@@ -215,6 +222,45 @@ export function AuthProvider({ children }: PropsWithChildren) {
       document.removeEventListener("visibilitychange", resume);
     };
   }, [session]);
+  useEffect(() => {
+    if (isLoading) return;
+    let active = true;
+    let inFlight = false;
+    let lastAttemptAt = 0;
+    const revalidate = (force: boolean, requireVisible: boolean) => {
+      if (!active || inFlight) return;
+      if (requireVisible && document.visibilityState !== "visible") return;
+      if (navigator.onLine === false) return;
+      if (getAccessToken() || getSessionSnapshot()) return;
+      const now = Date.now();
+      if (!force && now - lastAttemptAt < AUTH_RECHECK_THROTTLE_MS) return;
+      lastAttemptAt = now;
+      inFlight = true;
+      // A failed recheck is silent: the auth error surface still owns recovery.
+      void refreshSession()
+        .catch(() => undefined)
+        .finally(() => {
+          inFlight = false;
+        });
+    };
+    const onFocus = () => revalidate(false, true);
+    const onVisibility = () => revalidate(false, true);
+    const onPageShow = () => revalidate(false, true);
+    const onOnline = () => revalidate(false, true);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("online", onOnline);
+    const unsubscribe = subscribeToSignedIn(() => revalidate(true, false));
+    return () => {
+      active = false;
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("online", onOnline);
+      unsubscribe();
+    };
+  }, [isLoading]);
   const signOut = async (all = false) => {
     const signingOutUserId = user?.id;
     await settleBeforeSignOut();
