@@ -34,7 +34,11 @@ export function CheckEmailPage() {
         {t("We sent a magic link to")} <strong>{email || t("your email")}</strong>.{" "}
         {t("Click it to continue. The link expires in 10 minutes.")}
       </p>
-      <p className="quiet-note">{t("Open the link in this browser to finish signing in.")}</p>
+      <p className="quiet-note">
+        {t(
+          "Keep this window open. Open the link in the same browser on this device, then return here to continue.",
+        )}
+      </p>
       {captcha === "required" ? (
         <Turnstile
           ref={widget}

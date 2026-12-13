@@ -1,6 +1,7 @@
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { useEffect, useRef, useState } from "react";
 import { captchaMode } from "@/features/auth/captcha";
+import { useRedirectWhenAuthenticated } from "@/features/auth/hooks/useRedirectWhenAuthenticated";
 import { safeRedirect, searchParams } from "@/features/auth/navigation";
 import { AuthError } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
@@ -8,6 +9,8 @@ export function useCheckEmail() {
   const auth = useAuth();
   const params = searchParams();
   const email = params.get("email") ?? "";
+  const redirect = safeRedirect(params.get("redirect"));
+  useRedirectWhenAuthenticated(redirect);
   const [remaining, setRemaining] = useState(60);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -28,7 +31,7 @@ export function useCheckEmail() {
     setBusy(true);
     setError("");
     try {
-      await auth.signIn(email, "resend", safeRedirect(params.get("redirect")), token ?? undefined);
+      await auth.signIn(email, "resend", redirect, token ?? undefined);
       setRemaining(60);
       setMessage("Email sent again. Check your inbox.");
     } catch (error) {
