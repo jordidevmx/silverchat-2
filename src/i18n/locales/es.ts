@@ -94,8 +94,13 @@ export const es: Record<string, string> = {
   "Enabling…": "Activando…",
   "Enable notifications for messages and calls.":
     "Activa las notificaciones para mensajes y llamadas.",
-  "Sign out {device}": "Cerrar la sesión de {device}",
+  "Sign out {device}": "Cerrar sesión de {device}",
   "Sign out {device}?": "¿Cerrar la sesión de {device}?",
   "That device will need to sign in again.": "Ese dispositivo tendrá que iniciar sesión de nuevo.",
   "Device signed out": "Sesión del dispositivo cerrada",
+  "This device can’t sign itself out.": "Este dispositivo no puede cerrar su propia sesión.",
+  "That device is no longer signed in.": "Ese dispositivo ya no tiene la sesión iniciada.",
+  "Verify two-factor authentication first.": "Verifica primero la autenticación de dos factores.",
+  "We couldn’t sign that device out. Try again.":
+    "No pudimos cerrar la sesión de ese dispositivo. Inténtalo de nuevo.",
 };

@@ -11,9 +11,8 @@ import {
   useOtherDevicesConfirmation,
 } from "@/features/settings/hooks/useSettingsDialogActions";
 import { getOrCreateDeviceFingerprint } from "@/lib/devices";
-import type { Database } from "@/types/database";
 
-type DeviceRecord = Database["public"]["Tables"]["devices"]["Row"];
+type DeviceRecord = NonNullable<ReturnType<typeof useDeviceList>["data"]>[number];
 
 function relativeTime(value: string, language: string) {
   const minutes = Math.round((new Date(value).getTime() - Date.now()) / 60_000);
@@ -26,15 +25,19 @@ function relativeTime(value: string, language: string) {
 function DeviceRow({
   device,
   current,
+  canRevoke,
   language,
+  onSignedOut,
 }: {
   device: DeviceRecord;
   current: boolean;
+  canRevoke: boolean;
   language: string;
+  onSignedOut: () => void;
 }) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
-  const action = useDeviceRevoke(device.id, () => setConfirm(false));
+  const action = useDeviceRevoke(device.id, () => setConfirm(false), onSignedOut);
   const name = t(device.device_name);
   return (
     <div className="device-row">
@@ -49,18 +52,19 @@ function DeviceRow({
         {current ? (
           <span className="settings-badge">{t("This device")}</span>
         ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            aria-label={t("Sign out {device}", { device: name })}
-            onClick={() => setConfirm(true)}
-          >
-            {t("Sign out")}
-          </Button>
+          canRevoke && (
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              aria-label={t("Sign out {device}", { device: name })}
+              onClick={() => setConfirm(true)}
+            >
+              {t("Sign out")}
+            </Button>
+          )
         )}
       </div>
-      {action.feedback}
       {confirm && (
         <SettingsDialog
           title={t("Sign out {device}?", { device: name })}
@@ -94,6 +98,7 @@ function DeviceRow({
 export function DevicesPage() {
   const devices = useDeviceList();
   const [confirm, setConfirm] = useState(false);
+  const [notice, setNotice] = useState("");
   const action = useOtherDevicesConfirmation(() => setConfirm(false));
   const { t, language } = useI18n();
   const fingerprint = getOrCreateDeviceFingerprint();
@@ -107,13 +112,20 @@ export function DevicesPage() {
         error={devices.error}
         retry={() => void devices.refetch()}
       />
+      {notice && (
+        <p className="settings-notice" role="status">
+          {t(notice)}
+        </p>
+      )}
       <div className="settings-card">
         {devices.data?.map((device) => (
           <DeviceRow
             key={device.id}
             device={device}
             current={Boolean(fingerprint && device.device_fingerprint === fingerprint)}
+            canRevoke={Boolean(fingerprint)}
             language={language}
+            onSignedOut={() => setNotice("Device signed out")}
           />
         ))}
       </div>

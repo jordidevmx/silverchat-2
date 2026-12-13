@@ -104,24 +104,28 @@ export default async function handler(req: Request): Promise<Response> {
     session.user = fresh.user;
     const rawSessionId = claim(session.access_token, "session_id");
     const sessionId = typeof rawSessionId === "string" && rawSessionId ? rawSessionId : null;
+    const admin = adminClient();
     if (sessionId) {
-      const admin = adminClient();
       const lookup = await admin
         .from("devices")
         .select("id, revoked_at")
         .eq("user_id", session.user.id)
-        .eq("session_id", sessionId)
-        .limit(1);
+        .eq("session_id", sessionId);
       if (lookup.error) {
         console.error("Device revocation lookup unavailable");
         return json({ error: "refresh_unavailable" }, 503, headers);
       }
-      const revoked = lookup.data?.[0];
-      if (revoked?.revoked_at) {
+      // Any tombstoned row for this session blocks it; a session may have been
+      // reported by more than one fingerprint before revocation.
+      if (lookup.data?.some((row) => row.revoked_at)) {
         // Revoked devices must not receive the rotated refresh cookie above.
         const ended = await admin.auth.admin.signOut(session.access_token, "local");
         if (ended.error) console.error("Revoked session logout failed");
-        const removed = await admin.from("devices").delete().eq("id", revoked.id);
+        const removed = await admin
+          .from("devices")
+          .delete()
+          .eq("user_id", session.user.id)
+          .eq("session_id", sessionId);
         if (removed.error) console.error("Revoked device cleanup failed");
         headers.set("Set-Cookie", clearCookie(REFRESH_COOKIE));
         return json({ error: "session_revoked" }, 401, headers);
@@ -129,22 +133,38 @@ export default async function handler(req: Request): Promise<Response> {
     }
     const aal = assurance(session.access_token);
     if (!publicSession(session).mfaRequired && body.device_fingerprint) {
-      const registration = await adminClient()
+      const presence = {
+        device_name: body.device_name || "Web Browser",
+        device_type: "web",
+        user_agent: (req.headers.get("user-agent") || "").slice(0, 1024),
+        last_active_at: new Date().toISOString(),
+      };
+      const existing = await admin
         .from("devices")
-        .upsert(
+        .select("id, session_id")
+        .eq("user_id", session.user.id)
+        .eq("device_fingerprint", body.device_fingerprint)
+        .limit(1);
+      if (existing.error) {
+        console.error("Device registration lookup unavailable");
+      } else if (existing.data?.[0]?.session_id === sessionId) {
+        // Same session: presence only. Writing revoked_at here would let a
+        // refresh that raced the revoke clear the tombstone and survive.
+        const touched = await admin.from("devices").update(presence).eq("id", existing.data[0].id);
+        if (touched.error) console.error("Device presence update unavailable");
+      } else {
+        const registration = await admin.from("devices").upsert(
           {
             user_id: session.user.id,
             device_fingerprint: body.device_fingerprint,
-            device_name: body.device_name || "Web Browser",
-            device_type: "web",
-            user_agent: (req.headers.get("user-agent") || "").slice(0, 1024),
-            last_active_at: new Date().toISOString(),
+            ...presence,
             session_id: sessionId ?? undefined,
             revoked_at: null,
           },
           { onConflict: "user_id,device_fingerprint" },
         );
-      if (registration.error) console.error("Device registration unavailable");
+        if (registration.error) console.error("Device registration unavailable");
+      }
     }
     if (body.action === "change_email") {
       if (publicSession(session).mfaRequired) return json({ error: "mfa_required" }, 403, headers);

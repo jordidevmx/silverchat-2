@@ -368,7 +368,6 @@
   .device-row-actions [data-slot="button"] {
     width: auto;
     flex: none;
-    white-space: normal;
   }
   .storage-row {
     justify-content: space-between;

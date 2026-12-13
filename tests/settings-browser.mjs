@@ -660,6 +660,7 @@ try {
   await otherRow.getByRole("button", { name: "Sign out Mac", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click();
   await otherRow.waitFor({ state: "detached" });
+  await page.getByText("Device signed out", { exact: true }).waitFor();
   await currentRow.waitFor();
   assert.deepEqual(revocations, ["device-other"]);
   console.log("PASS per-device sign out removes only the revoked row");

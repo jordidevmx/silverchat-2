@@ -24,7 +24,7 @@ import {
   settleBeforeSignOut,
   subscribeSession,
 } from "./auth";
-import { getDeviceName, getOrCreateDeviceFingerprint, isPresenceRevoked } from "./devices";
+import { getDeviceName, getOrCreateDeviceFingerprint, shouldKickDevice } from "./devices";
 import { detectDeviceLanguage, readStoredLanguage } from "./language";
 import {
   clearOfflineSessionHint,
@@ -250,7 +250,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         console.error("Presence check failed");
         return;
       }
-      if (isPresenceRevoked(confirm.data?.[0])) {
+      if (shouldKickDevice(deviceResult.data, confirm.data?.[0])) {
         kicked = true;
         void signOut(false).catch(() => undefined);
       }

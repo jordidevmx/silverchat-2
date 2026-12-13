@@ -44,7 +44,13 @@ export default async function handler(req: Request): Promise<Response> {
                 .delete()
                 .eq("user_id", auth.user.id)
                 .or(`session_id.is.null,session_id.neq.${sid}`)
-            : await admin.from("devices").delete().eq("user_id", auth.user.id);
+            : // Without a session claim the current row cannot be identified;
+              // drop only unbound rows instead of signing the caller's row out.
+              await admin
+                .from("devices")
+                .delete()
+                .eq("user_id", auth.user.id)
+                .is("session_id", null);
     if (cleanup?.error) console.error("Device row cleanup failed");
     return json({ ok: true }, 200, headers);
   } catch {
