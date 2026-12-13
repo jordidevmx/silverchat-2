@@ -23,3 +23,8 @@ export function getDeviceName(): string {
   if (/Linux/i.test(ua)) return "Linux";
   return "Web Browser";
 }
+
+/** Only an explicit tombstone means revoked; a missing row does not. */
+export function isPresenceRevoked(row: { revoked_at: string | null } | null | undefined): boolean {
+  return Boolean(row?.revoked_at);
+}

@@ -76,6 +76,8 @@ export function SecurityBanners() {
           .from("devices")
           .select("id, device_name, device_fingerprint, created_at")
           .eq("user_id", userId)
+          .is("revoked_at", null)
+          .not("session_id", "is", null)
           .order("created_at", { ascending: false })
           .limit(10);
         if (cancelled || error || !data) return;

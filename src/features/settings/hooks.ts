@@ -61,6 +61,8 @@ export function useDeviceList() {
         .from("devices")
         .select("*")
         .eq("user_id", user?.id ?? "")
+        .is("revoked_at", null)
+        .not("session_id", "is", null)
         .order("last_active_at", { ascending: false });
       if (r.error) throw r.error;
       return r.data;

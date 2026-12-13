@@ -11,8 +11,6 @@ import {
   securitySummaryKey,
 } from "./securitySummary";
 
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-
 export function useSecuritySummary() {
   const { user } = useAuth();
   // The provider hydrates auth.user after refreshSession resolves; observing the
@@ -47,12 +45,12 @@ export function useSecuritySummary() {
       // accounts keep their count. Trust is decided by the derived summary from
       // the complete RLS contract (ownership AND restrictive MFA assurance),
       // never by assuming an omitted factor list means no server-side factor.
-      const cutoff = new Date(Date.now() - THIRTY_DAYS_MS).toISOString();
       const devices = await supabase
         .from("devices")
         .select("id", { count: "exact", head: true })
         .eq("user_id", user.id)
-        .gt("last_active_at", cutoff);
+        .is("revoked_at", null)
+        .not("session_id", "is", null);
       if (devices.error) throw devices.error;
 
       return deriveSecuritySummary({
