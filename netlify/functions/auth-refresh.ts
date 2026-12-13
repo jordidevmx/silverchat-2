@@ -11,6 +11,7 @@ import {
   adminClient,
   anonClient,
   assurance,
+  claim,
   publicSession,
   required,
 } from "./_lib/supabase-admin.ts";
@@ -101,6 +102,30 @@ export default async function handler(req: Request): Promise<Response> {
     const { data: fresh, error: userError } = await client.auth.getUser(session.access_token);
     if (userError || !fresh.user) return json({ error: "refresh_unavailable" }, 503, headers);
     session.user = fresh.user;
+    const sessionId = claim(session.access_token, "session_id");
+    if (typeof sessionId === "string" && sessionId) {
+      const admin = adminClient();
+      const lookup = await admin
+        .from("devices")
+        .select("id, revoked_at")
+        .eq("user_id", session.user.id)
+        .eq("session_id", sessionId)
+        .limit(1);
+      if (lookup.error) {
+        console.error("Device revocation lookup unavailable");
+        return json({ error: "refresh_unavailable" }, 503, headers);
+      }
+      const revoked = lookup.data?.[0];
+      if (revoked?.revoked_at) {
+        // Revoked devices must not receive the rotated refresh cookie above.
+        const ended = await admin.auth.admin.signOut(session.access_token, "local");
+        if (ended.error) console.error("Revoked session logout failed");
+        const removed = await admin.from("devices").delete().eq("id", revoked.id);
+        if (removed.error) console.error("Revoked device cleanup failed");
+        headers.set("Set-Cookie", clearCookie(REFRESH_COOKIE));
+        return json({ error: "session_revoked" }, 401, headers);
+      }
+    }
     const aal = assurance(session.access_token);
     if (!publicSession(session).mfaRequired && body.device_fingerprint) {
       const registration = await adminClient()
@@ -113,6 +138,8 @@ export default async function handler(req: Request): Promise<Response> {
             device_type: "web",
             user_agent: (req.headers.get("user-agent") || "").slice(0, 1024),
             last_active_at: new Date().toISOString(),
+            session_id: sessionId ?? undefined,
+            revoked_at: null,
           },
           { onConflict: "user_id,device_fingerprint" },
         );

@@ -35,12 +35,12 @@ const user = {
   user_metadata: {},
   app_metadata: {},
 };
-function token(aal: string) {
-  return `${Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url")}.${Buffer.from(JSON.stringify({ sub: userId, aal, exp: Math.floor(Date.now() / 1000) + 3600, iat: Math.floor(Date.now() / 1000) })).toString("base64url")}.testsignature`;
+function token(aal: string, sessionId?: string) {
+  return `${Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url")}.${Buffer.from(JSON.stringify({ sub: userId, aal, ...(sessionId ? { session_id: sessionId } : {}), exp: Math.floor(Date.now() / 1000) + 3600, iat: Math.floor(Date.now() / 1000) })).toString("base64url")}.testsignature`;
 }
-function session(aal = "aal1", refresh_token = "rotated-first") {
+function session(aal = "aal1", refresh_token = "rotated-first", sessionId?: string) {
   return {
-    access_token: token(aal),
+    access_token: token(aal, sessionId),
     refresh_token,
     expires_in: 3600,
     expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -67,6 +67,8 @@ function request(path: string, body: unknown = {}, cookie = true, authorization 
   });
 }
 const context = { ip: "192.0.2.1" } as Context;
+const sessionId = "44444444-4444-4444-8444-444444444444";
+const deviceRowId = "55555555-5555-4555-8555-555555555555";
 
 test("cookie flags and parser preserve encoded values and ignore malformed values", () => {
   const value = buildSetCookie("sb-refresh-token", "a=b%", 604800);
@@ -561,6 +563,99 @@ test("refresh registers a fingerprint without persisting tokens", async () => {
     200,
   );
   assert.ok(registered);
+});
+test("refresh rejects a revoked device session and clears the rotated cookie", async () => {
+  let logoutScope: string | null = null;
+  let deleted = false;
+  let upserts = 0;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    if (url.includes("/token?")) return response(session("aal1", "rotated-first", sessionId));
+    if (url.endsWith("/user")) return response({ ...user, factors: [] });
+    if (url.includes("/rest/v1/devices")) {
+      if (method === "GET")
+        return response([{ id: deviceRowId, revoked_at: new Date().toISOString() }]);
+      if (method === "DELETE") {
+        assert.ok(url.includes(`id=eq.${deviceRowId}`));
+        deleted = true;
+        return new Response(null, { status: 204 });
+      }
+      if (method === "POST") {
+        upserts++;
+        return response(null, 201);
+      }
+    }
+    if (url.includes("/logout?scope=")) {
+      logoutScope = new URL(url).searchParams.get("scope");
+      assert.equal(
+        new Headers(init?.headers).get("authorization"),
+        `Bearer ${token("aal1", sessionId)}`,
+      );
+      return new Response(null, { status: 204 });
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const result = await refresh(request("refresh", { device_fingerprint: challengeId }));
+  assert.equal(result.status, 401);
+  assert.deepEqual(await result.json(), { error: "session_revoked" });
+  const cookie = result.headers.get("set-cookie") ?? "";
+  assert.ok(cookie.includes("Max-Age=0"));
+  assert.ok(!cookie.includes("rotated-first"));
+  assert.equal(logoutScope, "local");
+  assert.equal(deleted, true);
+  assert.equal(upserts, 0);
+});
+test("refresh binds the session and clears any previous revocation", async () => {
+  let lookedUp = false;
+  let upsertBody: Record<string, unknown> | null = null;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    if (url.includes("/token?")) return response(session("aal1", "rotated-first", sessionId));
+    if (url.endsWith("/user")) return response({ ...user, factors: [] });
+    if (url.includes("/rest/v1/devices")) {
+      if (method === "GET") {
+        lookedUp = true;
+        return response([]);
+      }
+      if (method === "POST") {
+        upsertBody = JSON.parse(String(init?.body));
+        return response(null, 201);
+      }
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const result = await refresh(
+    request("refresh", { device_fingerprint: challengeId, device_name: "Test browser" }),
+  );
+  assert.equal(result.status, 200);
+  assert.equal(lookedUp, true);
+  assert.equal(upsertBody?.session_id, sessionId);
+  assert.equal(upsertBody?.revoked_at, null);
+});
+test("refresh without a session claim skips revocation lookup and binding", async () => {
+  let upsertBody: Record<string, unknown> | null = null;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    if (url.includes("/token?")) return response(session("aal1"));
+    if (url.endsWith("/user")) return response({ ...user, factors: [] });
+    if (url.includes("/rest/v1/devices")) {
+      if (method === "GET") throw new Error("legacy sessions must not query revocations");
+      if (method === "POST") {
+        upsertBody = JSON.parse(String(init?.body));
+        return response(null, 201);
+      }
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const result = await refresh(
+    request("refresh", { device_fingerprint: challengeId, device_name: "Test browser" }),
+  );
+  assert.equal(result.status, 200);
+  assert.equal(upsertBody && "session_id" in upsertBody, false);
+  assert.equal(upsertBody?.revoked_at, null);
 });
 test("email change uses refreshed cookie session and returns only public session", async () => {
   let changed = false;
