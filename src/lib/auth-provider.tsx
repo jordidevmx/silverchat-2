@@ -21,6 +21,7 @@ import {
   logoutSession,
   refreshSession,
   SESSION_EXPIRED,
+  SESSION_REVOKED,
   settleBeforeSignOut,
   subscribeSession,
 } from "./auth";
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [isLoading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sessionExpired, setExpired] = useState(false);
+  const [sessionRevoked, setRevoked] = useState(false);
   const [offlineHydrated, setOfflineHydrated] = useState(false);
   const sequence = useRef(0);
   const refreshUser = useCallback(async () => {
@@ -85,14 +87,23 @@ export function AuthProvider({ children }: PropsWithChildren) {
     });
     const expired = () => {
       setExpired(true);
+      setRevoked(false);
+      setOfflineHydrated(false);
+      void clearOfflineSessionHint();
+      queryClient.clear();
+    };
+    const revoked = () => {
+      setRevoked(true);
       setOfflineHydrated(false);
       void clearOfflineSessionHint();
       queryClient.clear();
     };
     window.addEventListener(SESSION_EXPIRED, expired);
+    window.addEventListener(SESSION_REVOKED, revoked);
     return () => {
       active = false;
       window.removeEventListener(SESSION_EXPIRED, expired);
+      window.removeEventListener(SESSION_REVOKED, revoked);
     };
   }, [queryClient]);
   useEffect(() => {
@@ -147,6 +158,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setUser(result.data.user);
         setProfile(nextProfile);
         setExpired(false);
+        setRevoked(false);
         supabase.realtime.setAuth(session.accessToken);
         if (!session.mfaRequired && nextProfile) {
           void writeOfflineSessionHint(
@@ -209,6 +221,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await clearOfflineSessionHint();
       setUser(null);
       setProfile(null);
+      setExpired(false);
+      setRevoked(false);
       queryClient.clear();
       await supabase.removeAllChannels();
     }
@@ -285,6 +299,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         mfaChallengeId: session?.mfaChallengeId ?? null,
         factorId: session?.factorId ?? null,
         sessionExpired,
+        sessionRevoked,
         refreshUser,
         signOut,
         completeMfa,

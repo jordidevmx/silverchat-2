@@ -4,10 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useI18n } from "@/app/providers/i18n-provider";
 import { useChatUIStore } from "@/features/chat-settings/stores/uiStore";
-import {
-  createReconnectRefresh,
-  shouldRefreshProfilesForMembershipEvent,
-} from "@/features/messages/lib/chatQueryPolicy";
+import { shouldRefreshProfilesForMembershipEvent } from "@/features/messages/lib/chatQueryPolicy";
 import { detailKey, messageKey } from "@/features/messages/types";
 import { inAppNotification, playNotificationSound } from "@/features/settings/notifications";
 import { usePreferences } from "@/features/settings/preferences-provider";
@@ -20,7 +17,9 @@ import {
   readCachedChats,
   withOfflineFallback,
 } from "@/lib/message-cache";
+import { createRealtimeController, type RealtimeClientLike, realtimeEntropy } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
+import { chatsRealtimeInvalidations } from "../lib/realtime";
 import type { Chat, MessageType } from "../types";
 import { isMuted, orderChats, receiptStatus } from "../utils/computeChatDisplay";
 import {
@@ -488,24 +487,8 @@ export function useChatsRealtime() {
         const shouldRefreshProfiles = refreshProfiles;
         timer = undefined;
         refreshProfiles = false;
-        void cache.invalidateQueries({ queryKey: chatKey(userId) });
-        void cache.invalidateQueries({ queryKey: ["community-chats", userId] });
-        void cache.invalidateQueries({
-          queryKey: ["message-requests", userId],
-        });
-        if (shouldRefreshProfiles) {
-          for (const key of [
-            "direct-contacts",
-            "contacts",
-            "user-search",
-            "contact-profile",
-            "chat-members",
-            "chat-messages",
-            "chat-detail",
-            "avatar-url",
-          ]) {
-            void cache.invalidateQueries({ queryKey: [key] });
-          }
+        for (const queryKey of chatsRealtimeInvalidations(userId, shouldRefreshProfiles)) {
+          void cache.invalidateQueries({ queryKey });
         }
       }, 100);
     };
@@ -592,57 +575,68 @@ export function useChatsRealtime() {
       }
     };
 
-    const channel = supabase
-      .channel(`chats-list:${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () =>
-        refresh(false),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "message_reactions" },
-        (payload) => void handleReaction(payload as ReactionPayload),
-      )
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chats" }, () =>
-        refresh(false),
-      )
-      .on(
-        "postgres_changes",
+    const controller = createRealtimeController({
+      client: supabase.realtime as unknown as RealtimeClientLike,
+      baseTopic: `chats-list:${userId}`,
+      entropy: realtimeEntropy(),
+      bindings: [
         {
-          event: "*",
-          schema: "public",
-          table: "chat_members",
-          filter: `user_id=eq.${userId}`,
+          filter: { event: "*", schema: "public", table: "messages" },
+          handler: () => refresh(false),
         },
-        (payload) => refresh(shouldRefreshProfilesForMembershipEvent(payload.eventType)),
-      )
-      .on("postgres_changes", { event: "*", schema: "public", table: "message_receipts" }, () =>
-        refresh(false),
-      )
-      .on(
-        "postgres_changes",
         {
-          event: "*",
-          schema: "public",
-          table: "chat_requests",
-          filter: `recipient_id=eq.${userId}`,
+          filter: { event: "*", schema: "public", table: "message_reactions" },
+          handler: (payload) => void handleReaction(payload as ReactionPayload),
         },
-        () => refresh(true),
-      )
-      .on(
-        "postgres_changes",
         {
-          event: "*",
-          schema: "public",
-          table: "chat_requests",
-          filter: `sender_id=eq.${userId}`,
+          filter: { event: "*", schema: "public", table: "chats" },
+          handler: () => refresh(false),
         },
-        () => refresh(true),
-      )
-      .subscribe(createReconnectRefresh(() => refresh(false)));
+        {
+          filter: { event: "*", schema: "public", table: "chat_members" },
+          handler: (payload) => {
+            const eventType = (payload as { eventType?: string }).eventType;
+            refresh(shouldRefreshProfilesForMembershipEvent(eventType));
+          },
+        },
+        {
+          filter: { event: "*", schema: "public", table: "message_receipts" },
+          handler: () => refresh(false),
+        },
+        {
+          filter: {
+            event: "*",
+            schema: "public",
+            table: "message_deletions",
+            filter: `user_id=eq.${userId}`,
+          },
+          handler: () => refresh(false),
+        },
+        {
+          filter: {
+            event: "*",
+            schema: "public",
+            table: "chat_requests",
+            filter: `recipient_id=eq.${userId}`,
+          },
+          handler: () => refresh(true),
+        },
+        {
+          filter: {
+            event: "*",
+            schema: "public",
+            table: "chat_requests",
+            filter: `sender_id=eq.${userId}`,
+          },
+          handler: () => refresh(true),
+        },
+      ],
+      onRefresh: () => refresh(false),
+    });
     return () => {
       active = false;
       clearTimeout(timer);
-      void supabase.removeChannel(channel);
+      controller.dispose();
     };
   }, [cache, userId]);
 }

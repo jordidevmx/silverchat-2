@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cleanupDrafts, readDrafts } from "../src/features/chats/drafts.ts";
+import { chatsRealtimeInvalidations } from "../src/features/chats/lib/realtime.ts";
 import type { Chat } from "../src/features/chats/types.ts";
 import { validateChatSearch } from "../src/features/chats/utils/chatSearch.ts";
 import {
@@ -37,6 +38,25 @@ const chat: Chat = {
   isBlocked: false,
   isLastAdmin: false,
 };
+test("chat realtime always refreshes the list and every membership surface", () => {
+  assert.deepEqual(chatsRealtimeInvalidations("u1", false), [
+    ["chats", "u1"],
+    ["community-chats", "u1"],
+    ["message-requests", "u1"],
+    ["chat-detail", "u1"],
+    ["chat-members", "u1"],
+    ["group-members", "u1"],
+  ]);
+});
+
+test("membership events additionally refresh contact and profile caches", () => {
+  const keys = chatsRealtimeInvalidations("u1", true);
+  assert.ok(keys.some(([key]) => key === "contacts"));
+  assert.ok(keys.some(([key]) => key === "direct-contacts"));
+  assert.ok(keys.some(([key]) => key === "contact-profile"));
+  assert.equal(keys.length, 11);
+});
+
 test("seven filters scope local search; archived and blocked semantics", () => {
   const rows = [
     chat,

@@ -45,10 +45,20 @@ export function SessionExpiredModal() {
   const auth = useAuth();
   const router = useRouter();
   const t = useAuthText();
-  if (!auth.sessionExpired) return null;
+  if (!auth.sessionExpired && !auth.sessionRevoked) return null;
+  const revoked = auth.sessionRevoked;
   return (
-    <Modal title={t("Your session has expired")} className="session-expired-dialog">
-      <p>{t("Please log in again to continue.")}</p>
+    <Modal
+      title={revoked ? t("You were signed out on another device") : t("Your session has expired")}
+      className="session-expired-dialog"
+    >
+      <p>
+        {revoked
+          ? t(
+              "Your session was ended from Settings > Devices on another device. Log in again to continue.",
+            )
+          : t("Please log in again to continue.")}
+      </p>
       <Button
         className="w-full"
         type="button"

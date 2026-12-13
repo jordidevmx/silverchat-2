@@ -77,15 +77,27 @@ export function useChat(chatId: string) {
                   : request.recipient_id
                 : (other?.id ?? undefined);
           let isBlocked = false;
+          let isBlockedByOther = false;
           if (chat.data?.type === "direct" && user?.id && otherUserId) {
-            const blockRes = await supabase
-              .from("user_blocks")
-              .select("blocked_id")
-              .eq("blocker_id", user.id)
-              .eq("blocked_id", otherUserId)
-              .maybeSingle();
+            const [blockRes, inverseRes] = await Promise.all([
+              supabase
+                .from("user_blocks")
+                .select("blocked_id")
+                .eq("blocker_id", user.id)
+                .eq("blocked_id", otherUserId)
+                .maybeSingle(),
+              supabase
+                .from("user_blocks")
+                .select("blocker_id")
+                .eq("blocker_id", otherUserId)
+                .eq("blocked_id", user.id)
+                .maybeSingle(),
+            ]);
             if (!blockRes.error) {
               isBlocked = Boolean(blockRes.data);
+            }
+            if (!inverseRes.error) {
+              isBlockedByOther = Boolean(inverseRes.data);
             }
           }
           let communityName: string | undefined;
@@ -187,6 +199,7 @@ export function useChat(chatId: string) {
             onlyAdminsCanEditInfo: !!chat.data?.only_admins_can_edit_info,
             requireAdminApproval: !!chat.data?.require_admin_approval,
             isBlocked,
+            isBlockedByOther,
             readOnly: pendingRecipient,
           };
         },

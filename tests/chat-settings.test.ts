@@ -10,6 +10,95 @@ import {
   validReport,
 } from "../src/features/chat-settings/lib/chatActions.ts";
 import type { ChatDetails, Member } from "../src/features/messages/types.ts";
+import {
+  isRevokedDeviceEvent,
+  readBlockRealtimeEvent,
+} from "../src/features/settings/lib/realtime.ts";
+
+test("a block insert targets the blocked side; a delete clears it", () => {
+  assert.deepEqual(
+    readBlockRealtimeEvent(
+      {
+        eventType: "INSERT",
+        new: { blocker_id: "other", blocked_id: "me" },
+      },
+      "me",
+    ),
+    { refresh: true, blockedBy: "other", unblockedBy: null },
+  );
+  assert.deepEqual(
+    readBlockRealtimeEvent(
+      {
+        eventType: "DELETE",
+        old: { blocker_id: "other", blocked_id: "me" },
+      },
+      "me",
+    ),
+    { refresh: true, blockedBy: null, unblockedBy: "other" },
+  );
+});
+
+test("the blocker's other devices refresh without showing a blocked notice", () => {
+  assert.deepEqual(
+    readBlockRealtimeEvent(
+      {
+        eventType: "INSERT",
+        new: { blocker_id: "me", blocked_id: "other" },
+      },
+      "me",
+    ),
+    { refresh: true, blockedBy: null, unblockedBy: null },
+  );
+});
+
+test("only the revoked fingerprint signs out when another device revokes sessions", () => {
+  assert.equal(
+    isRevokedDeviceEvent(
+      {
+        eventType: "UPDATE",
+        new: { device_fingerprint: "mine", revoked_at: "2026-12-13T00:00:00Z" },
+      },
+      "mine",
+    ),
+    true,
+  );
+  assert.equal(
+    isRevokedDeviceEvent(
+      {
+        eventType: "UPDATE",
+        new: { device_fingerprint: "mine", revoked_at: null },
+      },
+      "mine",
+    ),
+    false,
+  );
+  assert.equal(
+    isRevokedDeviceEvent(
+      {
+        eventType: "UPDATE",
+        new: { device_fingerprint: "other", revoked_at: "2026-12-13T00:00:00Z" },
+      },
+      "mine",
+    ),
+    false,
+  );
+  assert.equal(isRevokedDeviceEvent({ eventType: "UPDATE" }, "mine"), false);
+});
+
+test("unrelated or malformed block events are ignored", () => {
+  assert.deepEqual(
+    readBlockRealtimeEvent(
+      { eventType: "INSERT", new: { blocker_id: "a", blocked_id: "b" } },
+      "me",
+    ),
+    { refresh: false, blockedBy: null, unblockedBy: null },
+  );
+  assert.deepEqual(readBlockRealtimeEvent({ eventType: "INSERT" }, "me"), {
+    refresh: false,
+    blockedBy: null,
+    unblockedBy: null,
+  });
+});
 
 const chat = (
   type: ChatDetails["type"] = "direct",

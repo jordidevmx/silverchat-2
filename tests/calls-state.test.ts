@@ -105,6 +105,10 @@ test("remote end statuses map to the right user-facing note", () => {
   assert.equal(mapRemoteEnd("missed", "busy"), "busy");
   assert.equal(mapRemoteEnd("canceled", "canceled"), "canceled");
   assert.equal(mapRemoteEnd("failed", null), "failed");
+  assert.equal(mapRemoteEnd("ended", null, "hangup"), "peer-hangup");
+  assert.equal(mapRemoteEnd("ended", null, "peer_hangup"), "peer-hangup");
+  assert.equal(mapRemoteEnd("ended", null, "network_lost"), "failed");
+  assert.equal(mapRemoteEnd("ended", null, "timeout"), "failed");
 });
 
 test("every end note resolves to a non-empty status string", () => {

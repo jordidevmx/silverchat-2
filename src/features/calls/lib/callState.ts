@@ -98,12 +98,17 @@ export function noteText(note: CallEndedNote, say: (text: string) => string): st
   }
 }
 
-/** Map a remote UPDATE on my outgoing call to the local "call ended" note. */
-export function mapRemoteEnd(status: string, declineReason: string | null): CallEndedNote {
+/** Map a remote UPDATE on my active call to the local "call ended" note. */
+export function mapRemoteEnd(
+  status: string,
+  declineReason: string | null,
+  endedReason: string | null = null,
+): CallEndedNote {
   if (declineReason === "busy") return "busy";
   if (status === "declined") return "declined";
   if (status === "missed") return "no-answer";
   if (status === "canceled") return "canceled";
+  if (endedReason === "hangup" || endedReason === "peer_hangup") return "peer-hangup";
   return "failed";
 }
 

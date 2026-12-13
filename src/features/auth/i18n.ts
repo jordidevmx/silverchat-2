@@ -114,6 +114,9 @@ const es: Record<string, string> = {
     "No pudimos guardar tus preferencias. Inténtalo de nuevo o saltalo por ahora.",
   // Session and app shell
   "Your session has expired": "Tu sesión ha expirado",
+  "You were signed out on another device": "Se cerró tu sesión en otro dispositivo",
+  "Your session was ended from Settings > Devices on another device. Log in again to continue.":
+    "Tu sesión se cerró desde Ajustes > Dispositivos en otro dispositivo. Inicia sesión de nuevo para continuar.",
   "Please log in again to continue.": "Inicia sesión de nuevo para continuar.",
   "Let’s reconnect": "Volvamos a conectar",
   "We couldn’t reconnect. Check your connection and try again.":

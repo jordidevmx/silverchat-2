@@ -4,6 +4,7 @@ import {
   applyFollowOptimistic,
   applyUnfollowOptimistic,
 } from "../src/features/novedades/lib/channelFollowCache.ts";
+import { novedadesRealtimeInvalidations } from "../src/features/novedades/lib/realtime.ts";
 import {
   orderStoryGroups,
   slugify,
@@ -17,6 +18,28 @@ const group = (user_id: string, last_created_at: string, has_unwatched: boolean)
   has_unwatched,
   stories: [],
 });
+test("stories realtime invalidates story and viewer caches", () => {
+  assert.deepEqual(novedadesRealtimeInvalidations({ table: "stories", userId: "u1" }), [
+    ["stories", "u1"],
+    ["my-stories", "u1"],
+    ["story-viewers"],
+  ]);
+});
+
+test("channel feed events invalidate channel and invitation caches", () => {
+  assert.deepEqual(novedadesRealtimeInvalidations({ table: "channel_feed_events", userId: "u1" }), [
+    ["channels", "u1"],
+    ["discover-channels", "u1"],
+    ["channel-info"],
+    ["channel-invitations-received", "u1"],
+    ["channel-invitations-sent", "u1"],
+  ]);
+});
+
+test("unknown realtime tables invalidate nothing", () => {
+  assert.deepEqual(novedadesRealtimeInvalidations({ table: "messages", userId: "u1" }), []);
+});
+
 test("stories keep mine separate, unseen before seen, newest first with stable ties", () => {
   const input = [
     group("seen", "2026-10-23", false),

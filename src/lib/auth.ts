@@ -9,6 +9,7 @@ let epoch = 0;
 let tail: Promise<unknown> = Promise.resolve();
 const listeners = new Set<() => void>();
 export const SESSION_EXPIRED = "silverchat:session-expired";
+export const SESSION_REVOKED = "silverchat:session-revoked";
 // Remove URL credentials before React mounts or any external resources are requested.
 if (typeof window !== "undefined" && window.location.pathname === "/auth/post-login") {
   const url = new URL(window.location.href);

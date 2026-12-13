@@ -10,14 +10,17 @@ import { ChatLayout } from "@/features/chats/components/ChatLayout";
 import { ChatList } from "@/features/chats/components/ChatList";
 import { CommunityChatSidebar } from "@/features/communities/components/CommunityChatSidebar";
 import { useCommunity } from "@/features/communities/hooks/useCommunity";
+import { useNovedadesRealtime } from "@/features/novedades/hooks/useNovedadesRealtime";
 import { AccountLanguageSync } from "@/features/settings/account-language-sync";
 import { PendingDeletionBanner } from "@/features/settings/components/PendingDeletionBanner";
 import { QueryState } from "@/features/settings/components/shared";
+import { useBlocksRealtime } from "@/features/settings/hooks/useBlocksRealtime";
+import { useSessionSecurityRealtime } from "@/features/settings/hooks/useSessionSecurityRealtime";
 import { usePreferences } from "@/features/settings/preferences-provider";
 import { useAuth } from "@/lib/auth-provider";
 import { usePushSubscriptionSync } from "@/pwa/usePushSubscription";
 export function requireAuthentication(auth: AuthState, href: string, pathname: string) {
-  if (auth.sessionExpired) return;
+  if (auth.sessionExpired || auth.sessionRevoked) return;
   if (!auth.user)
     throw redirect({
       href: `/auth/login?${new URLSearchParams({ redirect: safeRedirect(href) })}`,
@@ -40,6 +43,9 @@ export function AuthenticatedLayout() {
   });
   const activeUserId = auth.user && !auth.mfaRequired ? auth.user.id : null;
   usePushSubscriptionSync(activeUserId, settings ? settings.notifications_enabled : null);
+  useNovedadesRealtime(activeUserId);
+  useBlocksRealtime(activeUserId);
+  useSessionSecurityRealtime(activeUserId);
   if (!auth.user || auth.mfaRequired) return <AppSkeleton />;
   const content =
     section === "onboarding" ? (

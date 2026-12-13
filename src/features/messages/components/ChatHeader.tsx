@@ -16,10 +16,12 @@ import type { ChatDetails } from "../types";
 export function ChatHeader({
   chat,
   isBlocked = false,
+  isBlockedByOther = false,
   onSearch,
 }: {
   chat: ChatDetails;
   isBlocked?: boolean;
+  isBlockedByOther?: boolean;
   onSearch: () => void;
 }) {
   const ui = useChatUIStore();
@@ -48,17 +50,19 @@ export function ChatHeader({
         ? chat.communityName
         : chat.type === "group"
           ? `${chat.members.length} ${say("members", "miembros")}`
-          : isBlocked
-            ? say("Messaging disabled", "Mensajes desactivados")
-            : online
-              ? say("Online", "En línea")
-              : last
-                ? `${say("Last seen", "Última conexión")} ${relative}`
-                : say("Offline", "Desconectado");
+          : isBlockedByOther
+            ? say("You can’t message this user", "No puedes enviarle mensajes")
+            : isBlocked
+              ? say("Messaging disabled", "Mensajes desactivados")
+              : online
+                ? say("Online", "En línea")
+                : last
+                  ? `${say("Last seen", "Última conexión")} ${relative}`
+                  : say("Offline", "Desconectado");
   const name = chat.type === "self" ? say("You", "Tú") : chat.name;
   const callEligibility = getCallEligibility({
     ...chat,
-    isBlocked: Boolean(isBlocked || chat.isBlocked),
+    isBlocked: Boolean(isBlocked || isBlockedByOther || chat.isBlocked),
   });
   const showCallTrigger = (chat.type === "direct" || chat.type === "group") && !chat.channelMode;
   const needsCallPicker = chat.type === "group" && chat.members.length > GROUP_RING_ALL_LIMIT;
@@ -94,12 +98,16 @@ export function ChatHeader({
           {isBlocked && (
             <span className="blocked-status-pill" data-slot="blocked-header-badge">
               <Ban size={11} aria-hidden="true" />
-              <span>{say("Blocked", "Bloqueado")}</span>
+              <span>
+                {isBlockedByOther ? say("Blocked you", "Te bloqueó") : say("Blocked", "Bloqueado")}
+              </span>
             </span>
           )}
         </span>
         <small>
-          {online && chat.type === "direct" && !isBlocked && <i className="presence-dot" />}
+          {online && chat.type === "direct" && !isBlocked && !isBlockedByOther && (
+            <i className="presence-dot" />
+          )}
           {subtitle}
         </small>
       </span>
