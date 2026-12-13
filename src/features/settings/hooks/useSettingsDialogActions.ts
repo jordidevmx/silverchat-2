@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { signOutOtherDevices } from "@/lib/auth";
+import { revokeDevice, signOutOtherDevices } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
 import { usePreferences } from "../preferences-provider";
 import { useAction } from "./useAction";
@@ -39,8 +39,23 @@ export function useOtherDevicesConfirmation(onClose: () => void) {
     confirm: () =>
       action.run(async () => {
         await signOutOtherDevices();
+        queryClient.invalidateQueries({ queryKey: ["devices"] });
         queryClient.invalidateQueries({ queryKey: ["security-summary"] });
         onClose();
       }, "Other devices signed out"),
+  };
+}
+export function useDeviceRevoke(deviceId: string, onClose: () => void) {
+  const action = useAction();
+  const queryClient = useQueryClient();
+  return {
+    ...action,
+    confirm: () =>
+      action.run(async () => {
+        await revokeDevice(deviceId);
+        queryClient.invalidateQueries({ queryKey: ["devices"] });
+        queryClient.invalidateQueries({ queryKey: ["security-summary"] });
+        onClose();
+      }, "Device signed out"),
   };
 }

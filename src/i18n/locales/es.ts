@@ -94,4 +94,8 @@ export const es: Record<string, string> = {
   "Enabling…": "Activando…",
   "Enable notifications for messages and calls.":
     "Activa las notificaciones para mensajes y llamadas.",
+  "Sign out {device}": "Cerrar la sesión de {device}",
+  "Sign out {device}?": "¿Cerrar la sesión de {device}?",
+  "That device will need to sign in again.": "Ese dispositivo tendrá que iniciar sesión de nuevo.",
+  "Device signed out": "Sesión del dispositivo cerrada",
 };
