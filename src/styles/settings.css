@@ -355,6 +355,20 @@
     font-size: 0.65rem;
     white-space: nowrap;
   }
+  .device-row > .device-row-actions {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .device-row-actions [data-slot="button"] {
+    width: auto;
+    flex: none;
+  }
   .storage-row {
     justify-content: space-between;
     font-size: 0.9rem;

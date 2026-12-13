@@ -23,3 +23,21 @@ export function getDeviceName(): string {
   if (/Linux/i.test(ua)) return "Linux";
   return "Web Browser";
 }
+
+/** Only an explicit tombstone means revoked; a missing row does not. */
+export function isPresenceRevoked(row: { revoked_at: string | null } | null | undefined): boolean {
+  return Boolean(row?.revoked_at);
+}
+
+/**
+ * A heartbeat may only sign the device out when the live-row update matched
+ * nothing AND the confirmation row carries a tombstone. A missing row (first
+ * boot, legacy registry) and a still-live row must never force a sign-out.
+ */
+export function shouldKickDevice(
+  liveRows: readonly unknown[] | null | undefined,
+  confirmedRow: { revoked_at: string | null } | null | undefined,
+): boolean {
+  if (liveRows?.length) return false;
+  return isPresenceRevoked(confirmedRow);
+}

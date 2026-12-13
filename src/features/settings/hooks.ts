@@ -59,8 +59,10 @@ export function useDeviceList() {
     queryFn: async () => {
       const r = await supabase
         .from("devices")
-        .select("*")
+        .select("id, device_name, device_fingerprint, last_active_at")
         .eq("user_id", user?.id ?? "")
+        .is("revoked_at", null)
+        .not("session_id", "is", null)
         .order("last_active_at", { ascending: false });
       if (r.error) throw r.error;
       return r.data;

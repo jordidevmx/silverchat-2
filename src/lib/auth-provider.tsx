@@ -24,7 +24,7 @@ import {
   settleBeforeSignOut,
   subscribeSession,
 } from "./auth";
-import { getDeviceName, getOrCreateDeviceFingerprint } from "./devices";
+import { getDeviceName, getOrCreateDeviceFingerprint, shouldKickDevice } from "./devices";
 import { detectDeviceLanguage, readStoredLanguage } from "./language";
 import {
   clearOfflineSessionHint,
@@ -180,30 +180,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
       document.removeEventListener("visibilitychange", resume);
     };
   }, [session]);
-  const id = user?.id;
-  const mfaRequired = session?.mfaRequired ?? false;
-  useEffect(() => {
-    if (!id || mfaRequired) return;
-    const fingerprint = getOrCreateDeviceFingerprint();
-    const update = async () => {
-      if (document.visibilityState !== "visible" || !getAccessToken()) return;
-      const now = new Date().toISOString();
-      const results = await Promise.all([
-        supabase.from("profiles").update({ last_seen_at: now }).eq("id", id),
-        supabase
-          .from("devices")
-          .update({ last_active_at: now })
-          .eq("user_id", id)
-          .eq("device_fingerprint", fingerprint ?? ""),
-      ]);
-      if (results.some((r) => r.error)) console.error("Presence update failed");
-    };
-    void update();
-    const timer = window.setInterval(() => {
-      void update();
-    }, 90_000);
-    return () => clearInterval(timer);
-  }, [id, mfaRequired]);
   const signOut = async (all = false) => {
     const signingOutUserId = user?.id;
     await settleBeforeSignOut();
@@ -237,6 +213,54 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await supabase.removeAllChannels();
     }
   };
+  const id = user?.id;
+  const mfaRequired = session?.mfaRequired ?? false;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: signOut is recreated each render; depending on it would restart the 90s heartbeat instead of keeping its cadence.
+  useEffect(() => {
+    if (!id || mfaRequired) return;
+    const fingerprint = getOrCreateDeviceFingerprint() ?? "";
+    let kicked = false;
+    const update = async () => {
+      if (document.visibilityState !== "visible" || !getAccessToken()) return;
+      const now = new Date().toISOString();
+      const [profileResult, deviceResult] = await Promise.all([
+        supabase.from("profiles").update({ last_seen_at: now }).eq("id", id),
+        supabase
+          .from("devices")
+          .update({ last_active_at: now })
+          .eq("user_id", id)
+          .eq("device_fingerprint", fingerprint)
+          .is("revoked_at", null)
+          .select("id"),
+      ]);
+      if (profileResult.error || deviceResult.error) {
+        console.error("Presence update failed");
+        return;
+      }
+      // No live row is normal before the first registration or for legacy rows.
+      // Only an explicit tombstone proves the session was revoked elsewhere.
+      if (deviceResult.data?.length || kicked) return;
+      const confirm = await supabase
+        .from("devices")
+        .select("id, revoked_at")
+        .eq("user_id", id)
+        .eq("device_fingerprint", fingerprint)
+        .limit(1);
+      if (confirm.error) {
+        console.error("Presence check failed");
+        return;
+      }
+      if (shouldKickDevice(deviceResult.data, confirm.data?.[0])) {
+        kicked = true;
+        void signOut(false).catch(() => undefined);
+      }
+    };
+    void update();
+    const timer = window.setInterval(() => {
+      void update();
+    }, 90_000);
+    return () => clearInterval(timer);
+  }, [id, mfaRequired]);
   const completeMfa = async (code: string) => {
     if (!session?.factorId) throw new Error("Missing factor");
     const result = await refreshSession({ totp_code: code, factor_id: session.factorId });

@@ -13,7 +13,7 @@ let failPublicProfile = true;
 page.on("pageerror", (e) => errors.push(e.message));
 const id = "11111111-1111-4111-8111-111111111111";
 const otherId = "22222222-2222-4222-8222-222222222222";
-const jwt = `${Buffer.from('{"alg":"HS256"}').toString("base64url")}.${Buffer.from(JSON.stringify({ sub: id, aal: "aal2", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.signature`;
+const jwt = `${Buffer.from('{"alg":"HS256"}').toString("base64url")}.${Buffer.from(JSON.stringify({ sub: id, aal: "aal2", session_id: "session-current", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.signature`;
 const user = {
   id,
   email: "alice@example.test",
@@ -81,10 +81,35 @@ let enrollmentAal = "aal2";
 let authUserGate = null;
 let sessionAal = "aal2";
 let backupRowCount = 0;
-let deviceRowCount = 1;
+let deviceRowCount = null;
 let failCountOnce = false;
 let useOtherUser = false;
 const backupWrites = [];
+const revocations = [];
+// Stateful device registry so per-device revoke and bulk sign-out mutate the
+// same rows the page reads back; only live rows with a session are listed.
+let deviceRows = [
+  {
+    id: "device",
+    user_id: id,
+    device_name: "Linux",
+    device_fingerprint: "pending",
+    session_id: "session-current",
+    revoked_at: null,
+    push_subscription: null,
+    last_active_at: new Date().toISOString(),
+  },
+  {
+    id: "device-other",
+    user_id: id,
+    device_name: "Mac",
+    device_fingerprint: "other-device-fingerprint",
+    session_id: "session-other",
+    revoked_at: null,
+    push_subscription: null,
+    last_active_at: new Date().toISOString(),
+  },
+];
 let replacementHashes = [];
 let requestedUser = null;
 const reports = [];
@@ -97,6 +122,8 @@ await page.route("**/api/auth/**", async (route) => {
   if (path.endsWith("/refresh")) {
     fingerprint = body.device_fingerprint;
     assert.match(fingerprint, /^[a-f0-9-]{36}$/i);
+    const currentRow = deviceRows.find((row) => row.id === "device");
+    if (currentRow) currentRow.device_fingerprint = fingerprint;
     if (body.action === "change_email") changedEmail = body.email;
     if (body.totp_code && !body.action && enrollmentAal === "aal2")
       user.factors = [
@@ -132,6 +159,22 @@ await page.route("**/api/auth/**", async (route) => {
   }
   if (path.endsWith("/logout-all") || path.endsWith("/logout")) {
     logoutScope = body.scope;
+    if (logoutScope === "global") deviceRows = [];
+    else if (logoutScope === "others")
+      deviceRows = deviceRows.filter(
+        (row) => row.session_id === "session-current" || row.session_id === null,
+      );
+    else deviceRows = deviceRows.filter((row) => row.session_id !== "session-current");
+    return fulfill(route, { ok: true });
+  }
+  if (path.endsWith("/revoke-device")) {
+    const target = deviceRows.find((row) => row.id === body.device_id && row.user_id === id);
+    if (!target) return fulfill(route, { error: "device_not_found" }, 404);
+    if (target.session_id === "session-current")
+      return fulfill(route, { error: "current_device" }, 409);
+    target.revoked_at = new Date().toISOString();
+    target.push_subscription = null;
+    revocations.push(target.id);
     return fulfill(route, { ok: true });
   }
   throw new Error(`Unmocked auth ${path}`);
@@ -215,29 +258,45 @@ await page.route("https://supabase.test/**", async (route) => {
       : fulfill(route, []);
   }
   if (path.endsWith("/devices")) {
+    const userFilter = url.searchParams.get("user_id");
+    const revokedFilter = url.searchParams.get("revoked_at");
+    const matches = (row) =>
+      (!userFilter || userFilter === `eq.${row.user_id}`) &&
+      (!revokedFilter ||
+        (revokedFilter === "not.is.null" ? row.revoked_at !== null : row.revoked_at === null)) &&
+      (url.searchParams.get("session_id") !== "not.is.null" || row.session_id !== null);
+    if (method === "PATCH") {
+      const idFilter = url.searchParams.get("id");
+      const fingerprintFilter = url.searchParams.get("device_fingerprint");
+      const patch = request.postDataJSON() ?? {};
+      const updated = deviceRows.filter(
+        (row) =>
+          matches(row) &&
+          (!idFilter || `eq.${row.id}` === idFilter) &&
+          (!fingerprintFilter || `eq.${row.device_fingerprint}` === fingerprintFilter),
+      );
+      for (const row of updated) Object.assign(row, patch);
+      return fulfill(route, updated);
+    }
+    if (method === "DELETE") {
+      const idFilter = url.searchParams.get("id");
+      deviceRows = deviceRows.filter((row) => !idFilter || `eq.${row.id}` !== idFilter);
+      return fulfill(route, []);
+    }
+    const rows = deviceRows.filter(matches);
     if (request.method() === "HEAD" || url.searchParams.get("select") === "id") {
-      const rows = Array.from({ length: deviceRowCount }, (_, index) => ({
-        id: `device-${index}`,
-      }));
+      const count = deviceRowCount ?? rows.length;
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         headers: {
           "access-control-expose-headers": "content-range",
-          "content-range": `0-${Math.max(deviceRowCount - 1, 0)}/${deviceRowCount}`,
+          "content-range": `0-${Math.max(count - 1, 0)}/${count}`,
         },
-        body: JSON.stringify(rows),
+        body: JSON.stringify(rows.slice(0, count)),
       });
     }
-    return fulfill(route, [
-      {
-        id: "device",
-        user_id: id,
-        device_name: "Linux",
-        device_fingerprint: fingerprint,
-        last_active_at: new Date().toISOString(),
-      },
-    ]);
+    return fulfill(route, rows);
   }
   if (path.endsWith("/chats") || path.endsWith("/messages")) return fulfill(route, []);
   if (path.endsWith("/chat_requests")) return fulfill(route, []);
@@ -597,12 +656,36 @@ try {
   console.log("PASS read-receipt warning, exclusions and optimistic unblock");
   await visit("/settings/devices", "Devices");
   await page.getByText("This device", { exact: true }).waitFor();
+  const currentRow = page.locator(".device-row").filter({ hasText: "Linux" });
+  const otherRow = page.locator(".device-row").filter({ hasText: "Mac" });
+  assert.equal(await currentRow.getByRole("button", { name: /Sign out/ }).count(), 0);
+  await otherRow.getByRole("button", { name: "Sign out Mac", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click();
+  await otherRow.waitFor({ state: "detached" });
+  await page.getByText("Device signed out", { exact: true }).waitFor();
+  await currentRow.waitFor();
+  assert.deepEqual(revocations, ["device-other"]);
+  console.log("PASS per-device sign out removes only the revoked row");
+  deviceRows.push({
+    id: "device-other-2",
+    user_id: id,
+    device_name: "Mac",
+    device_fingerprint: "other-device-2-fingerprint",
+    session_id: "session-other-2",
+    revoked_at: null,
+    push_subscription: null,
+    last_active_at: new Date().toISOString(),
+  });
+  await page.reload();
+  await page.locator(".device-row").filter({ hasText: "Mac" }).waitFor();
   await page.getByRole("button", { name: "Sign out all other devices" }).click();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await page.getByText("Other devices signed out").waitFor();
+  await page.locator(".device-row").filter({ hasText: "Mac" }).waitFor({ state: "detached" });
   assert.equal(logoutScope, "others");
   await page.reload();
   await page.getByText("This device", { exact: true }).waitFor();
+  assert.equal(await page.locator(".device-row").count(), 1);
   console.log("PASS device identity and other-device sign-out preserves this session");
   await visit("/settings/account", "Account");
   await page.getByRole("button", { name: "Change email", exact: true }).click();
@@ -754,6 +837,16 @@ try {
   await page.getByRole("button", { name: "Preview notification" }).click();
   await page.getByText("New message", { exact: true }).waitFor();
   console.log("PASS notification master switch and preview privacy");
+  deviceRows.push({
+    id: "device-layout",
+    user_id: id,
+    device_name: "Mac",
+    device_fingerprint: "layout-device-fingerprint",
+    session_id: "session-layout",
+    revoked_at: null,
+    push_subscription: null,
+    last_active_at: new Date().toISOString(),
+  });
   for (const [width, height] of [
     [375, 844],
     [768, 1024],
@@ -778,12 +871,20 @@ try {
       ["/settings/privacy/blocked", "Blocked contacts"],
       ["/settings/account", "Account"],
       ["/settings/security", "Security"],
+      ["/settings/devices", "Devices"],
       ["/profile/alice_new", "Alice Updated"],
     ]) {
       await visit(path, title);
       await page.waitForFunction(
         () => !document.querySelector('[role="status"]')?.textContent?.includes("Loading"),
       );
+      if (path === "/settings/devices") {
+        assert.equal(
+          await page.getByRole("button", { name: "Sign out Mac", exact: true }).count(),
+          1,
+          `Per-device sign-out action at width ${width}`,
+        );
+      }
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         [path, "containment at", width].join(" "),

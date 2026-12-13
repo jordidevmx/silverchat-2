@@ -52,13 +52,18 @@ export async function authenticated(req: Request) {
   const { data, error } = await anonClient().auth.getUser(token);
   return error || !data.user ? null : { token, user: data.user };
 }
-export function assurance(token: string): string | null {
+export function claim(token: string, name: string): unknown {
   // Only call after GoTrue has validated or issued this JWT.
   try {
-    return JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()).aal ?? null;
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString());
+    return payload?.[name] ?? null;
   } catch {
     return null;
   }
+}
+export function assurance(token: string): string | null {
+  const value = claim(token, "aal");
+  return typeof value === "string" ? value : null;
 }
 export function publicSession(session: Session) {
   const factors =
