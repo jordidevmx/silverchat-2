@@ -15,6 +15,7 @@ END
 $$;
 
 DROP POLICY IF EXISTS user_blocks_select_own ON public.user_blocks;
+DROP POLICY IF EXISTS user_blocks_select_participant ON public.user_blocks;
 CREATE POLICY user_blocks_select_participant ON public.user_blocks
   FOR SELECT TO authenticated
   USING (blocker_id = (select auth.uid()) OR blocked_id = (select auth.uid()));

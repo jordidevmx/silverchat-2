@@ -66,25 +66,39 @@ test("a status transition helper mirrors the tracker for a single step", () => {
   assert.equal(shouldRefreshAfterSubscribe("SUBSCRIBED", "CHANNEL_ERROR", true), false);
 });
 
-test("a dropped channel is reopened and refreshes once it resubscribes", () => {
-  const scheduled: { fn: () => void; ms: number }[] = [];
-  let opened = 0;
+test("a dropped channel is reopened once and planned closes never schedule retries", () => {
+  const scheduled = new Map<number, { fn: () => void; ms: number }>();
+  let nextTimer = 1;
   let status = "";
   let refreshes = 0;
-  const holder: { subscription: ((next: string) => void) | null } = { subscription: null };
+  const opened: {
+    handler: ((next: string) => void) | null;
+    closed: boolean;
+  }[] = [];
 
-  const channel: RealtimeChannelLike = {
-    on: () => channel,
-    subscribe: (handler) => {
-      holder.subscription = handler;
-    },
-    unsubscribe: () => Promise.resolve(),
+  const makeChannel = (): RealtimeChannelLike => {
+    const state: { handler: ((next: string) => void) | null; closed: boolean } = {
+      handler: null,
+      closed: false,
+    };
+    opened.push(state);
+    const channel: RealtimeChannelLike = {
+      on: () => channel,
+      subscribe: (handler) => {
+        state.handler = handler;
+      },
+      unsubscribe: () => {
+        state.closed = true;
+        // realtime-js announces a planned leave as CLOSED.
+        state.handler?.("CLOSED");
+        return Promise.resolve();
+      },
+    };
+    return channel;
   };
+
   const controller = startRealtimeChannel({
-    open: () => {
-      opened++;
-      return channel;
-    },
+    open: makeChannel,
     onStatus: (next) => {
       status = next;
     },
@@ -92,30 +106,88 @@ test("a dropped channel is reopened and refreshes once it resubscribes", () => {
       refreshes++;
     },
     schedule: (fn, ms) => {
-      scheduled.push({ fn, ms });
-      return scheduled.length;
+      const id = nextTimer++;
+      scheduled.set(id, { fn, ms });
+      return id;
     },
-    cancel: () => undefined,
+    cancel: (timer) => {
+      scheduled.delete(timer as number);
+    },
   });
 
-  holder.subscription?.("SUBSCRIBED");
+  const runNextRetry = () => {
+    const entry = scheduled.entries().next().value;
+    assert.ok(entry, "expected a scheduled retry");
+    scheduled.delete(entry[0]);
+    entry[1].fn();
+  };
+
+  opened[0]?.handler?.("SUBSCRIBED");
   assert.equal(status, "SUBSCRIBED");
   assert.equal(refreshes, 0);
 
-  holder.subscription?.("CHANNEL_ERROR");
-  assert.equal(scheduled.length, 1);
-  assert.equal(scheduled[0]?.ms, 1000);
+  opened[0]?.handler?.("CHANNEL_ERROR");
+  assert.equal(scheduled.size, 1);
+  assert.equal([...scheduled.values()][0]?.ms, 1000);
 
-  scheduled.shift()?.fn();
-  assert.equal(opened, 2);
+  // A duplicate close/error must replace the pending retry, not stack another.
+  opened[0]?.handler?.("CLOSED");
+  assert.equal(scheduled.size, 1);
 
-  holder.subscription?.("SUBSCRIBED");
+  runNextRetry();
+  assert.equal(opened.length, 2);
+  assert.equal(opened[0]?.closed, true);
+  // Closing the previous channel emitted CLOSED, but it was ignored.
+  assert.equal(scheduled.size, 0);
+
+  opened[1]?.handler?.("SUBSCRIBED");
   assert.equal(refreshes, 1);
-  assert.equal(controller.getStatus(), "SUBSCRIBED");
+  assert.equal(scheduled.size, 0);
+
+  opened[1]?.handler?.("CLOSED");
+  assert.equal(scheduled.size, 1);
+  runNextRetry();
+  assert.equal(opened.length, 3);
+  opened[2]?.handler?.("SUBSCRIBED");
+  assert.equal(refreshes, 2);
 
   controller.dispose();
-  holder.subscription?.("CLOSED");
-  assert.equal(scheduled.length, 0);
+  assert.equal(opened[2]?.closed, true);
+  assert.equal(scheduled.size, 0);
+});
+
+test("a retry timer is cancelled when the channel resubscribes first", () => {
+  const scheduled = new Map<number, { fn: () => void; ms: number }>();
+  let nextTimer = 1;
+  const opened: { handler: ((next: string) => void) | null }[] = [];
+  const channel = (): RealtimeChannelLike => {
+    const state: { handler: ((next: string) => void) | null } = { handler: null };
+    opened.push(state);
+    const self: RealtimeChannelLike = {
+      on: () => self,
+      subscribe: (handler) => {
+        state.handler = handler;
+      },
+      unsubscribe: () => Promise.resolve(),
+    };
+    return self;
+  };
+  startRealtimeChannel({
+    open: channel,
+    schedule: (fn, ms) => {
+      const id = nextTimer++;
+      scheduled.set(id, { fn, ms });
+      return id;
+    },
+    cancel: (timer) => {
+      scheduled.delete(timer as number);
+    },
+  });
+
+  opened[0]?.handler?.("CHANNEL_ERROR");
+  assert.equal(scheduled.size, 1);
+  opened[0]?.handler?.("SUBSCRIBED");
+  assert.equal(scheduled.size, 0);
 });
 
 test("channel invitation events refresh invitations and channel caches", () => {
@@ -144,28 +216,37 @@ test("unknown user events invalidate nothing", () => {
   assert.deepEqual(userEventInvalidations({ kind: "something_else", payload: {} }, "u1"), []);
 });
 
-test("the controller installs every binding and removes the latest channel on dispose", () => {
+test("the controller installs every binding, uses a fresh topic per open, and removes the latest channel", () => {
   const topics: string[] = [];
   const installed: unknown[][] = [];
   const removed: RealtimeChannelLike[] = [];
-  const holder: { handler: ((status: string) => void) | null } = { handler: null };
-  const channel: RealtimeChannelLike = {
-    on: (...args) => {
-      installed.push(args);
-      return channel;
-    },
-    subscribe: (next) => {
-      holder.handler = next;
-    },
-    unsubscribe: () => Promise.resolve(),
-  };
+  const scheduled = new Map<number, () => void>();
+  let nextTimer = 1;
+  const opened: { handler: ((status: string) => void) | null }[] = [];
+
   const client = {
     channel: (topic: string) => {
       topics.push(topic);
+      const state: { handler: ((status: string) => void) | null } = { handler: null };
+      opened.push(state);
+      const channel: RealtimeChannelLike = {
+        on: (...args) => {
+          installed.push(args);
+          return channel;
+        },
+        subscribe: (next) => {
+          state.handler = next;
+        },
+        unsubscribe: () => {
+          state.handler?.("CLOSED");
+          return Promise.resolve();
+        },
+      };
       return channel;
     },
     removeChannel: (target: RealtimeChannelLike) => {
       removed.push(target);
+      void target.unsubscribe?.();
       return Promise.resolve();
     },
   };
@@ -180,12 +261,34 @@ test("the controller installs every binding and removes the latest channel on di
         handler: () => undefined,
       },
     ],
+    schedule: (fn) => {
+      const id = nextTimer++;
+      scheduled.set(id, fn);
+      return id;
+    },
+    cancel: (timer) => {
+      scheduled.delete(timer as number);
+    },
   });
 
-  assert.deepEqual(topics, ["app:user-1:once"]);
+  assert.deepEqual(topics, ["app:user-1:once:0"]);
   assert.equal(installed.length, 1);
   assert.deepEqual(installed[0]?.[1], { event: "INSERT", schema: "public", table: "stories" });
-  holder.handler?.("SUBSCRIBED");
-  controller.dispose();
+  opened[0]?.handler?.("SUBSCRIBED");
+
+  opened[0]?.handler?.("CHANNEL_ERROR");
+  assert.equal(scheduled.size, 1);
+  const [retry] = scheduled.keys();
+  assert.ok(retry !== undefined, "expected a scheduled retry");
+  const runRetry = scheduled.get(retry);
+  scheduled.delete(retry);
+  runRetry?.();
+  assert.deepEqual(topics, ["app:user-1:once:0", "app:user-1:once:1"]);
   assert.equal(removed.length, 1);
+  assert.equal(scheduled.size, 0);
+  opened[1]?.handler?.("SUBSCRIBED");
+
+  controller.dispose();
+  assert.equal(removed.length, 2);
+  assert.equal(scheduled.size, 0);
 });

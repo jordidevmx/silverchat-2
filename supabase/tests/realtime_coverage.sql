@@ -131,4 +131,82 @@ SELECT pg_temp.assert_true(
 );
 RESET ROLE;
 
+-- The triggers, not just their existence, must emit the right signals.
+INSERT INTO public.channels(id, name, slug) VALUES
+  ('c5555555-5555-4555-8555-555555555555', 'Coverage channel', 'coverage-channel');
+
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 1 FROM public.channel_events
+   WHERE channel_id = 'c5555555-5555-4555-8555-555555555555' AND kind = 'created'),
+  'creating a channel emits a created event'
+);
+
+UPDATE public.channels SET last_message_at = now()
+  WHERE id = 'c5555555-5555-4555-8555-555555555555';
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 1 FROM public.channel_events
+   WHERE channel_id = 'c5555555-5555-4555-8555-555555555555'),
+  'message activity does not fan out a channel event'
+);
+
+UPDATE public.channels SET name = 'Coverage channel 2'
+  WHERE id = 'c5555555-5555-4555-8555-555555555555';
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 2 AND bool_or(kind = 'updated') FROM public.channel_events
+   WHERE channel_id = 'c5555555-5555-4555-8555-555555555555'),
+  'metadata changes still emit an updated event'
+);
+
+INSERT INTO public.channel_invitations(channel_id, sender_id, recipient_id) VALUES
+  ('c5555555-5555-4555-8555-555555555555',
+   'c1111111-1111-4111-8111-111111111111',
+   'c2222222-2222-4222-8222-222222222222');
+
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 1 FROM public.channel_events
+   WHERE channel_id = 'c5555555-5555-4555-8555-555555555555' AND kind = 'invitation'),
+  'channel invitations emit a channel event'
+);
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 1 FROM public.user_events
+   WHERE user_id = 'c2222222-2222-4222-8222-222222222222'
+     AND kind = 'channel_invitation'
+     AND payload->>'channel_id' = 'c5555555-5555-4555-8555-555555555555'),
+  'channel invitations emit a per-user event with the channel payload'
+);
+
+INSERT INTO public.communities(id, name, owner_id) VALUES
+  ('c6666666-6666-4666-8666-666666666666', 'Coverage community',
+   'c1111111-1111-4111-8111-111111111111');
+INSERT INTO public.community_members(community_id, user_id, role) VALUES
+  ('c6666666-6666-4666-8666-666666666666',
+   'c2222222-2222-4222-8222-222222222222', 'member');
+
+UPDATE public.community_members SET role = 'admin'
+  WHERE community_id = 'c6666666-6666-4666-8666-666666666666'
+    AND user_id = 'c2222222-2222-4222-8222-222222222222';
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 1 FROM public.user_events
+   WHERE user_id = 'c2222222-2222-4222-8222-222222222222'
+     AND kind = 'community_role_changed'
+     AND payload->>'role' = 'admin'),
+  'community role changes emit a per-user event'
+);
+
+DELETE FROM public.community_members
+  WHERE community_id = 'c6666666-6666-4666-8666-666666666666'
+    AND user_id = 'c2222222-2222-4222-8222-222222222222';
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 1 FROM public.user_events
+   WHERE user_id = 'c2222222-2222-4222-8222-222222222222'
+     AND kind = 'community_removed'),
+  'community removals emit a per-user event'
+);
+
+SELECT pg_temp.assert_true(
+  NOT has_table_privilege('authenticated', 'public.user_events', 'INSERT')
+    AND NOT has_table_privilege('authenticated', 'public.channel_events', 'INSERT'),
+  'clients cannot forge event rows'
+);
+
 ROLLBACK;

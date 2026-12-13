@@ -22,6 +22,7 @@ import {
   refreshSession,
   SESSION_EXPIRED,
   SESSION_REVOKED,
+  setAccessToken,
   settleBeforeSignOut,
   subscribeSession,
 } from "./auth";
@@ -95,8 +96,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const revoked = () => {
       setRevoked(true);
       setOfflineHydrated(false);
+      // Complete the local sign-out: drop the access token and Realtime links
+      // so a still-valid JWT cannot keep the revoked device authenticated.
+      setAccessToken(null);
       void clearOfflineSessionHint();
       queryClient.clear();
+      void supabase.removeAllChannels();
     };
     window.addEventListener(SESSION_EXPIRED, expired);
     window.addEventListener(SESSION_REVOKED, revoked);

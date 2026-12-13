@@ -45,7 +45,7 @@ export function useCallLifecycle(onEnded: (note: CallEndedNote) => void) {
       const current = useCallStore.getState();
       if (disposed || current.call?.id !== callId) return;
       if (updated.status === "answered") {
-        if (isOutgoing && current.phase !== "answered")
+        if (isOutgoing && current.phase === "outgoing-ringing")
           useCallStore.setState({ phase: "answered", answeredAt: updated.answered_at });
       } else if (updated.status !== "ringing") {
         const note = mapRemoteEnd(

@@ -2,14 +2,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth-provider";
 import { useRealtimeChannel } from "@/lib/realtime-react";
-import { supabase } from "@/lib/supabase";
-import { type UserEvent, userEventInvalidations } from "../lib/userEvents";
-
-interface UserEventRow extends UserEvent {
-  id: string;
-  created_at: string;
-  read_at: string | null;
-}
+import { userEventInvalidations } from "../lib/userEvents";
+import {
+  fetchUnreadUserEvents,
+  MAX_CATCH_UP_PAGES,
+  markUserEventRead,
+  PAGE_SIZE,
+  type UserEventRow,
+} from "../lib/userEventsService";
 
 /** Catches up unread per-user events and processes new ones live. */
 export function useUserEvents(userId?: string | null) {
@@ -18,38 +18,27 @@ export function useUserEvents(userId?: string | null) {
   const cache = useQueryClient();
   const processed = useRef(new Set<string>());
 
-  const process = (row: UserEventRow) => {
-    if (!row.id || processed.current.has(row.id)) return;
+  const apply = (row: UserEventRow) => {
+    if (!row.id || processed.current.has(row.id)) return false;
     processed.current.add(row.id);
     for (const queryKey of userEventInvalidations(row, uid)) {
       void cache.invalidateQueries({ queryKey });
     }
-    void supabase
-      .from("user_events")
-      .update({ read_at: new Date().toISOString() })
-      .eq("id", row.id)
-      .is("read_at", null);
+    return true;
   };
 
   const catchUp = async () => {
     if (!uid) return;
-    const { data, error } = await supabase
-      .from("user_events")
-      .select("*")
-      .is("read_at", null)
-      .order("created_at", { ascending: true })
-      .limit(100);
-    if (error || !data) return;
-    for (const row of data as UserEventRow[]) process(row);
+    for (let page = 0; page < MAX_CATCH_UP_PAGES; page++) {
+      const rows = await fetchUnreadUserEvents(PAGE_SIZE);
+      if (rows.length === 0) return;
+      for (const row of rows) apply(row);
+      await Promise.all(rows.map((row) => markUserEventRead(row.id).catch(() => undefined)));
+      if (rows.length < PAGE_SIZE) return;
+    }
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: catch-up is intentionally scoped to the current uid.
-  useEffect(() => {
-    if (!uid) return;
-    void catchUp().catch(() => undefined);
-  }, [uid]);
-
-  useRealtimeChannel(
+  const status = useRealtimeChannel(
     `user-events:${uid}`,
     [
       {
@@ -61,13 +50,19 @@ export function useUserEvents(userId?: string | null) {
         },
         handler: (payload) => {
           const row = (payload as { new?: UserEventRow }).new;
-          if (row) process(row);
+          if (!row) return;
+          if (apply(row)) void markUserEventRead(row.id).catch(() => undefined);
         },
       },
     ],
-    {
-      enabled: Boolean(uid),
-      onRefresh: () => void catchUp().catch(() => undefined),
-    },
+    { enabled: Boolean(uid) },
   );
+
+  // Run only after the channel joins: a SELECT before the subscription could
+  // miss an event committed in between. A reconnect also re-enters SUBSCRIBED.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: catch-up is scoped to the current uid.
+  useEffect(() => {
+    if (!uid || status !== "SUBSCRIBED") return;
+    void catchUp().catch(() => undefined);
+  }, [uid, status]);
 }

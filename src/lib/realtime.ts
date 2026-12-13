@@ -71,6 +71,7 @@ export function shouldRefreshAfterSubscribe(
 
 export interface StartRealtimeChannelOptions {
   open: () => RealtimeChannelLike;
+  close?: (channel: RealtimeChannelLike) => void;
   onStatus?: (status: string) => void;
   onRefresh?: () => void;
   onRetry?: (attempt: number, delayMs: number) => void;
@@ -93,7 +94,13 @@ export interface RealtimeClientLike {
   removeChannel(channel: RealtimeChannelLike): Promise<unknown> | unknown;
 }
 
-/** Opens a supervised channel with all bindings and removes it on dispose. */
+/**
+ * Opens a supervised channel with all bindings and removes it on dispose.
+ *
+ * Every open uses a fresh topic suffix. `realtime-js` may keep a leaving
+ * channel in its registry until the server acknowledges the leave, so reusing
+ * the same topic can hand back the already-closed instance.
+ */
 export function createRealtimeController(options: {
   client: RealtimeClientLike;
   baseTopic: string;
@@ -104,50 +111,45 @@ export function createRealtimeController(options: {
   schedule?: (fn: () => void, ms: number) => unknown;
   cancel?: (timer: unknown) => void;
 }): RealtimeController {
-  let latest: RealtimeChannelLike | null = null;
-  const controller = startRealtimeChannel({
+  let opens = 0;
+  return startRealtimeChannel({
     open: () => {
-      if (latest) {
-        const previous = latest;
-        latest = null;
-        void options.client.removeChannel(previous);
-      }
       const channel = options.client.channel(
-        uniqueChannelTopic(options.baseTopic, options.entropy),
+        uniqueChannelTopic(options.baseTopic, `${options.entropy}:${opens++}`),
       );
       for (const binding of options.bindings) {
         channel.on("postgres_changes", binding.filter, binding.handler);
       }
-      latest = channel;
       return channel;
+    },
+    close: (channel) => {
+      void options.client.removeChannel(channel);
     },
     onStatus: options.onStatus,
     onRefresh: options.onRefresh,
     schedule: options.schedule,
     cancel: options.cancel,
   });
-  return {
-    getStatus: controller.getStatus,
-    dispose: () => {
-      controller.dispose();
-      if (latest) {
-        const target = latest;
-        latest = null;
-        void options.client.removeChannel(target);
-      }
-    },
-  };
 }
 
 /**
  * Opens a channel and re-opens it with bounded backoff whenever the server
  * closes it. The first SUBSCRIBED is silent; a reconnect refreshes once.
+ *
+ * Closing a channel emits CLOSED from realtime-js, so every open owns a
+ * generation: statuses from a replaced channel are ignored, and a planned
+ * close can never schedule another retry.
  */
 export function startRealtimeChannel(options: StartRealtimeChannelOptions): RealtimeController {
   const schedule =
     options.schedule ?? ((fn: () => void, ms: number) => setTimeout(fn, ms) as unknown);
   const cancel =
     options.cancel ?? ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
+  const close =
+    options.close ??
+    ((channel: RealtimeChannelLike) => {
+      void channel.unsubscribe?.();
+    });
 
   let state = initialRealtimeRefreshState;
   let status = "idle";
@@ -155,29 +157,47 @@ export function startRealtimeChannel(options: StartRealtimeChannelOptions): Real
   let disposed = false;
   let current: RealtimeChannelLike | null = null;
   let timer: unknown = null;
+  let generation = 0;
+
+  const cancelPending = () => {
+    if (timer === null) return;
+    cancel(timer);
+    timer = null;
+  };
 
   const open = () => {
     if (disposed) return;
+    const openGeneration = ++generation;
+    const previous = current;
     const channel = options.open();
     current = channel;
     channel.subscribe((next) => {
-      if (disposed) return;
+      // A replaced channel can report CLOSED long after its successor opened.
+      if (disposed || openGeneration !== generation) return;
       status = next;
       options.onStatus?.(next);
       const step = advanceRealtimeRefreshState(state, next);
       state = step.state;
       if (step.refresh) options.onRefresh?.();
-      if (next === "SUBSCRIBED") attempt = 0;
+      if (next === "SUBSCRIBED") {
+        attempt = 0;
+        cancelPending();
+        return;
+      }
       if (!shouldRetryRealtimeStatus(next)) return;
+      // Replace any pending retry so duplicated close/error statuses for the
+      // same channel cannot multiply timers.
+      cancelPending();
       const delay = nextRealtimeRetryDelay(attempt);
       attempt += 1;
       options.onRetry?.(attempt, delay);
       timer = schedule(() => {
         timer = null;
-        void current?.unsubscribe?.();
+        if (disposed || openGeneration !== generation) return;
         open();
       }, delay);
     });
+    if (previous && previous !== channel) close(previous);
   };
 
   open();
@@ -185,10 +205,13 @@ export function startRealtimeChannel(options: StartRealtimeChannelOptions): Real
   return {
     getStatus: () => status,
     dispose: () => {
+      if (disposed) return;
       disposed = true;
-      if (timer !== null) cancel(timer);
-      timer = null;
-      void current?.unsubscribe?.();
+      generation += 1;
+      cancelPending();
+      const target = current;
+      current = null;
+      if (target) close(target);
     },
   };
 }

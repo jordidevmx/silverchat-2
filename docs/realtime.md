@@ -1,13 +1,15 @@
 # Realtime coverage
 
-SilverChat keeps every receiver surface live through one supervised Realtime
-layer instead of ad-hoc `supabase.channel()` calls.
+SilverChat keeps receiver surfaces live with a shared supervised Realtime layer
+for new subscriptions; a few call/media surfaces keep their local channel (they
+predate the supervisor and are documented under intentional limits).
 
 ## Supervision
 
-- `src/lib/realtime.ts` owns topic uniqueness, exponential backoff, resubscribe
-  after `CHANNEL_ERROR`/`TIMED_OUT`/`CLOSED`, and one cache refresh per
-  successful reconnect.
+- `src/lib/realtime.ts` owns topic uniqueness (a fresh suffix per open),
+  exponential backoff, resubscribe after `CHANNEL_ERROR`/`TIMED_OUT`/`CLOSED`,
+  and one cache refresh per successful reconnect. Planned closes are ignored, so
+  a leave can never schedule another retry.
 - `src/lib/realtime-react.ts` (`useRealtimeChannel`) binds handlers, refreshes
   on reconnect, and disposes the exact channel instance it created.
 - Tokens come from the `accessToken` callback, so a refreshed session is picked
@@ -24,7 +26,7 @@ layer instead of ad-hoc `supabase.channel()` calls.
 | Invitations / communities | `user_events` INSERT (own rows), `communities` `*`, `community_members` `*` | Invitations, community removal/role changes, community lists and chats refresh |
 | Blocks | `user_blocks` INSERT/DELETE (both sides) | The blocked side gets the "you were blocked" state; the blocker's other devices refresh |
 | Devices / sessions | `devices` UPDATE and `devices` `*` for the current user | A revoked fingerprint gets the session-ended notice; revoked rows disappear |
-| Calls | `calls` INSERT/UPDATE, `call_participants` `*` | Incoming, answered, ended/canceled calls and group participant counts update without polling |
+| Calls | `calls` INSERT/UPDATE, `call_participants` `*` | Incoming, answered, ended/canceled calls and group participant counts update live; the old 10 s count poll is gone (heartbeat `last_seen_at` writes still trigger a reload) |
 | Security banners | `devices` `*` | Banner state follows device changes |
 
 ## Why the event tables
@@ -48,13 +50,34 @@ remove a story from receivers immediately.
 - Background/closed-tab delivery is push territory, not Realtime.
 - Realtime is an invalidation signal, not a second source of truth: handlers
   refetch through the same queries the UI already uses.
+- `useRealtimeMessages`, `useIncomingCall`, `useActiveCall`, `activeGroupCall`
+  and `security-banners` still own local `supabase.channel()` subscriptions;
+  they are candidates for the supervisor, not a second delivery path.
+- `channel_events` and `user_events` are delivery signals, not history. A
+  `pg_cron` job (`cleanup_realtime_events`) drops channel events after 7 days
+  and user events 30 days after read (90 days absolute).
+
+## Deployment order
+
+Apply the migrations before deploying the client and BFF:
+
+1. `devices.revoked_at` — the device list filters on it and the refresh BFF
+   writes it.
+2. `call_participants` publication — group counts no longer poll.
+3. `user_events` / `channel_events` — the audit hooks subscribe to them.
+
+The reverse order makes the device list error and freezes group-call counts
+until the migration lands.
 
 ## Verification
 
 - `supabase/tests/realtime_coverage.sql` (rollback-only): publication
-  membership, trigger presence, `user_events`/`channel_events` RLS,
-  `devices.revoked_at`, block visibility to both sides.
-- `supabase/tests/realtime_direct_call.sql`: direct-call terminal transition.
+  membership, trigger behavior (including metadata-only channel updates),
+  event-table RLS and write denial, `devices.revoked_at`, block visibility to
+  both sides.
+- `supabase/tests/realtime_direct_call.sql`: direct-call terminal transition,
+  including the receiver leaving first and a racing second leave.
 - `node tests/realtime-live.mjs`: two disposable Staging users assert live
-  delivery for messages, membership delete, blocks, device revocation,
-  `user_events`, `channel_events` and direct call end, then clean up.
+  delivery for messages, membership delete, blocks (insert and delete), story
+  insert/delete, device revocation, `user_events`, `channel_events`,
+  `call_participants` and direct call end, then clean up.

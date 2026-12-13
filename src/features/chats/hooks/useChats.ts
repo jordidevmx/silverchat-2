@@ -480,14 +480,22 @@ export function useChatsRealtime() {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let refreshProfiles = false;
-    const refresh = (includeProfiles = false) => {
+    let refreshMembership = false;
+    const refresh = (includeProfiles = false, includeMembership = false) => {
       if (includeProfiles) refreshProfiles = true;
+      if (includeMembership) refreshMembership = true;
       if (timer) return;
       timer = setTimeout(() => {
         const shouldRefreshProfiles = refreshProfiles;
+        const shouldRefreshMembership = refreshMembership;
         timer = undefined;
         refreshProfiles = false;
-        for (const queryKey of chatsRealtimeInvalidations(userId, shouldRefreshProfiles)) {
+        refreshMembership = false;
+        for (const queryKey of chatsRealtimeInvalidations(
+          userId,
+          shouldRefreshProfiles,
+          shouldRefreshMembership,
+        )) {
           void cache.invalidateQueries({ queryKey });
         }
       }, 100);
@@ -596,7 +604,8 @@ export function useChatsRealtime() {
           filter: { event: "*", schema: "public", table: "chat_members" },
           handler: (payload) => {
             const eventType = (payload as { eventType?: string }).eventType;
-            refresh(shouldRefreshProfilesForMembershipEvent(eventType));
+            const membership = eventType === "INSERT" || eventType === "DELETE";
+            refresh(shouldRefreshProfilesForMembershipEvent(eventType), membership);
           },
         },
         {

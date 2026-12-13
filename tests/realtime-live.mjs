@@ -160,14 +160,56 @@ async function main() {
     },
     predicate: (payload) => payload.new?.blocker_id === alice.user.id,
   });
-  // Direct calls are rejected while a block exists, so clear it before the
-  // call probes. The finally block is still the safety net on early failure.
-  const cleared = await admin
-    .from("user_blocks")
-    .delete()
-    .eq("blocker_id", alice.user.id)
-    .eq("blocked_id", bob.user.id);
-  assert.ifError(cleared.error);
+
+  console.log("probe block removal...");
+  await expectEvent(bob.client, {
+    label: "block-removed",
+    bindings: [
+      {
+        filter: {
+          event: "DELETE",
+          schema: "public",
+          table: "user_blocks",
+          filter: `blocked_id=eq.${bob.user.id}`,
+        },
+      },
+    ],
+    action: async () => {
+      const result = await admin
+        .from("user_blocks")
+        .delete()
+        .eq("blocker_id", alice.user.id)
+        .eq("blocked_id", bob.user.id);
+      assert.ifError(result.error);
+    },
+    predicate: (payload) => payload.old?.blocker_id === alice.user.id,
+  });
+
+  console.log("probe stories...");
+  const storyId = crypto.randomUUID();
+  await expectEvent(alice.client, {
+    label: "story-created",
+    bindings: [{ filter: { event: "INSERT", schema: "public", table: "stories" } }],
+    action: async () => {
+      const result = await admin.from("stories").insert({
+        id: storyId,
+        user_id: bob.user.id,
+        media_type: "text",
+        text_content: "live story",
+      });
+      assert.ifError(result.error);
+    },
+    predicate: (payload) => payload.new?.id === storyId,
+  });
+  await expectEvent(alice.client, {
+    label: "story-deleted",
+    bindings: [{ filter: { event: "DELETE", schema: "public", table: "stories" } }],
+    action: async () => {
+      const result = await admin.from("stories").delete().eq("id", storyId);
+      assert.ifError(result.error);
+    },
+    predicate: (payload) => payload.old?.id === storyId,
+  });
 
   console.log("probe devices revocation...");
   const deviceFingerprint = crypto.randomUUID();
@@ -253,8 +295,25 @@ async function main() {
   assert.ifError(started.error);
   const callId = started.data;
   assert.ok(callId);
-  const joined = await bob.client.rpc("join_call", { p_call_id: callId });
-  assert.ifError(joined.error);
+  console.log("probe call participants...");
+  await expectEvent(bob.client, {
+    label: "call-participants",
+    bindings: [
+      {
+        filter: {
+          event: "*",
+          schema: "public",
+          table: "call_participants",
+          filter: `call_id=eq.${callId}`,
+        },
+      },
+    ],
+    action: async () => {
+      const joined = await bob.client.rpc("join_call", { p_call_id: callId });
+      assert.ifError(joined.error);
+    },
+    predicate: (payload) => payload.new?.user_id === bob.user.id && payload.new?.state === "joined",
+  });
   await expectEvent(bob.client, {
     label: "call-ended",
     bindings: [
@@ -289,6 +348,7 @@ try {
 } finally {
   try {
     await admin.from("messages").delete().eq("chat_id", chatId);
+    await admin.from("stories").delete().in("user_id", userIds);
     await admin.from("chat_members").delete().eq("chat_id", chatId);
     await admin.from("chats").delete().eq("id", chatId);
     if (userIds[0] && userIds[1]) {

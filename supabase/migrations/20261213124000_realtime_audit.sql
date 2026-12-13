@@ -16,21 +16,27 @@ REVOKE ALL ON public.user_events FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.user_events TO authenticated;
 GRANT UPDATE (read_at) ON public.user_events TO authenticated;
 
-CREATE POLICY user_events_select_own ON public.user_events
-  FOR SELECT TO authenticated
-  USING (user_id = (select auth.uid()));
-
+DROP POLICY IF EXISTS user_events_mark_read ON public.user_events;
 CREATE POLICY user_events_mark_read ON public.user_events
   FOR UPDATE TO authenticated
   USING (user_id = (select auth.uid()))
   WITH CHECK (user_id = (select auth.uid()));
 
+DROP POLICY IF EXISTS user_events_select_own ON public.user_events;
+CREATE POLICY user_events_select_own ON public.user_events
+  FOR SELECT TO authenticated
+  USING (user_id = (select auth.uid()));
+
+DROP POLICY IF EXISTS mfa_assurance_required ON public.user_events;
 CREATE POLICY mfa_assurance_required ON public.user_events
   AS RESTRICTIVE FOR ALL TO authenticated
   USING ((select auth_mfa_satisfied()));
 
 CREATE INDEX IF NOT EXISTS idx_user_events_user_created
   ON public.user_events (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_events_read_created
+  ON public.user_events (created_at)
+  WHERE read_at IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.channel_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -44,10 +50,12 @@ ALTER TABLE public.channel_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.channel_events FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.channel_events TO authenticated;
 
+DROP POLICY IF EXISTS channel_events_select ON public.channel_events;
 CREATE POLICY channel_events_select ON public.channel_events
   FOR SELECT TO authenticated
   USING (true);
 
+DROP POLICY IF EXISTS mfa_assurance_required ON public.channel_events;
 CREATE POLICY mfa_assurance_required ON public.channel_events
   AS RESTRICTIVE FOR ALL TO authenticated
   USING ((select auth_mfa_satisfied()));
@@ -176,7 +184,9 @@ REVOKE ALL ON FUNCTION public.record_channel_event() FROM PUBLIC, anon, authenti
 
 DROP TRIGGER IF EXISTS channels_realtime_event ON public.channels;
 CREATE TRIGGER channels_realtime_event
-  AFTER INSERT OR UPDATE OR DELETE ON public.channels
+  AFTER INSERT OR DELETE
+  OR UPDATE OF name, slug, description, avatar_url, owner_id, is_verified
+  ON public.channels
   FOR EACH ROW EXECUTE FUNCTION public.record_channel_event();
 
 DROP TRIGGER IF EXISTS channel_invitation_realtime_event ON public.channel_invitations;
@@ -188,3 +198,16 @@ DROP TRIGGER IF EXISTS channel_follower_realtime_event ON public.channel_followe
 CREATE TRIGGER channel_follower_realtime_event
   AFTER INSERT OR DELETE ON public.channel_followers
   FOR EACH ROW EXECUTE FUNCTION public.record_channel_event();
+
+-- These tables are delivery signals, not history. Drop channel events quickly
+-- (clients only listen live) and keep user events long enough for catch-up.
+SELECT cron.schedule(
+  'cleanup_realtime_events',
+  '30 4 * * *',
+  $$
+    DELETE FROM public.channel_events WHERE created_at < now() - interval '7 days';
+    DELETE FROM public.user_events
+      WHERE (read_at IS NOT NULL AND read_at < now() - interval '30 days')
+         OR created_at < now() - interval '90 days';
+  $$
+);
