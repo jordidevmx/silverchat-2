@@ -175,6 +175,6 @@ SELECT pg_temp.rejects(
 );
 
 RESET ROLE;
-SELECT pg_temp.assert_true((SELECT count(*) = 5 FROM cron.job), 'No extra housekeeping jobs introduced');
+SELECT pg_temp.assert_true((SELECT count(*) = 6 FROM cron.job), 'Six housekeeping jobs including realtime retention');
 
 ROLLBACK;

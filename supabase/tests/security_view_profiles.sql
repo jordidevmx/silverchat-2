@@ -76,10 +76,11 @@ SET LOCAL request.jwt.claims =
 SELECT pg_temp.assert_true(
  (SELECT count(*)=0 FROM public.profiles_visible WHERE id='f9111111-1111-4111-8111-111111111111'),
  'Blocked user cannot see blocker');
-SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.profiles_blocked),'Bob cannot read Alice block list');
 SELECT pg_temp.assert_true(
- (SELECT count(*)=0 FROM public.user_blocks WHERE blocker_id='f9111111-1111-4111-8111-111111111111'),
- 'Base blocks table does not expose Alice block list');
+ (SELECT count(*)=1 AND bool_and(blocker_id='f9111111-1111-4111-8111-111111111111')
+  FROM public.user_blocks WHERE blocked_id=auth.uid()),
+ 'Blocked user can see who blocked them');
+SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.profiles_blocked),'Bob cannot read Alice block list');
 
 -- Mutual blocking hides ordinary profiles but preserves management identities.
 INSERT INTO public.user_blocks(blocker_id,blocked_id)
@@ -100,6 +101,7 @@ SELECT pg_temp.assert_true(
 SET LOCAL request.jwt.claims =
  '{"sub":"f9333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal1"}';
 SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.profiles_blocked),'Third party has no block rows');
+SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.user_blocks),'Third party cannot read block rows');
 RESET ROLE;
 
 DELETE FROM public.user_blocks

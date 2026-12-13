@@ -9,7 +9,13 @@ import type { Chat } from "@/features/chats/types";
 import { useMessageText } from "../i18n";
 import type { ChatDetails } from "../types";
 
-export function BlockedComposerBar({ chat }: { chat: ChatDetails }) {
+export function BlockedComposerBar({
+  chat,
+  blockedByOther = false,
+}: {
+  chat: ChatDetails;
+  blockedByOther?: boolean;
+}) {
   const { say } = useMessageText();
   const ui = useChatUIStore();
   const router = useRouter();
@@ -76,7 +82,11 @@ export function BlockedComposerBar({ chat }: { chat: ChatDetails }) {
       <section
         className="blocked-composer-bar"
         data-slot="blocked-composer-bar"
-        aria-label={say("Blocked contact actions", "Acciones de contacto bloqueado")}
+        aria-label={
+          blockedByOther
+            ? say("Blocked by contact", "Bloqueado por el contacto")
+            : say("Blocked contact actions", "Acciones de contacto bloqueado")
+        }
       >
         <div className="blocked-composer-panel">
           <div className="blocked-composer-copy" role="status">
@@ -85,13 +95,20 @@ export function BlockedComposerBar({ chat }: { chat: ChatDetails }) {
             </span>
             <span className="blocked-composer-text">
               <strong>
-                {say("You blocked {name}", "Bloqueaste a {name}", { name: contactName })}
+                {blockedByOther
+                  ? say("{name} blocked you", "{name} te bloqueó", { name: contactName })
+                  : say("You blocked {name}", "Bloqueaste a {name}", { name: contactName })}
               </strong>
               <small>
-                {say(
-                  "Unblock to send messages again.",
-                  "Desbloquéalo para volver a enviar mensajes.",
-                )}
+                {blockedByOther
+                  ? say(
+                      "You can’t send messages in this chat.",
+                      "No puedes enviar mensajes en este chat.",
+                    )
+                  : say(
+                      "Unblock to send messages again.",
+                      "Desbloquéalo para volver a enviar mensajes.",
+                    )}
               </small>
             </span>
           </div>
@@ -107,17 +124,19 @@ export function BlockedComposerBar({ chat }: { chat: ChatDetails }) {
               <Trash2 size={15} aria-hidden="true" />
               <span>{say("Delete chat", "Eliminar chat")}</span>
             </Button>
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              className="blocked-composer-unblock"
-              disabled={mutations.busy || !chat.otherUserId}
-              onClick={handleUnblock}
-            >
-              <Check size={15} aria-hidden="true" />
-              <span>{say("Unblock", "Desbloquear")}</span>
-            </Button>
+            {!blockedByOther && (
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                className="blocked-composer-unblock"
+                disabled={mutations.busy || !chat.otherUserId}
+                onClick={handleUnblock}
+              >
+                <Check size={15} aria-hidden="true" />
+                <span>{say("Unblock", "Desbloquear")}</span>
+              </Button>
+            )}
           </div>
         </div>
       </section>

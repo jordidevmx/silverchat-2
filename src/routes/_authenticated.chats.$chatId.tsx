@@ -101,10 +101,12 @@ export function Conversation({ chatId, scrollTo }: { chatId: string; scrollTo?: 
     );
   if (!chat.data) return null;
   const details = chat.data;
-  const isBlocked =
+  const blockedByMe =
     details.type === "direct" &&
     Boolean(details.otherUserId) &&
     Boolean(blockedUsers.data?.some((profile) => profile.id === details.otherUserId));
+  const isBlockedByOther = details.type === "direct" && details.isBlockedByOther === true;
+  const isBlocked = blockedByMe || isBlockedByOther;
   const addMembersChat =
     details.type === "group" && details.own?.role === "admin"
       ? details
@@ -130,7 +132,12 @@ export function Conversation({ chatId, scrollTo }: { chatId: string; scrollTo?: 
               }}
             />
           ) : (
-            <ChatHeader chat={details} isBlocked={isBlocked} onSearch={() => setSearchOpen(true)} />
+            <ChatHeader
+              chat={details}
+              isBlocked={isBlocked}
+              isBlockedByOther={isBlockedByOther}
+              onSearch={() => setSearchOpen(true)}
+            />
           )
         }
         banners={
@@ -182,7 +189,7 @@ export function Conversation({ chatId, scrollTo }: { chatId: string; scrollTo?: 
         }
         footer={
           isBlocked ? (
-            <BlockedComposerBar chat={details} />
+            <BlockedComposerBar chat={details} blockedByOther={isBlockedByOther} />
           ) : details.readOnly ? null : isWriteRestricted(details) ? (
             <RestrictedComposerNotice silencedUntil={details.communitySilencedUntil} />
           ) : (

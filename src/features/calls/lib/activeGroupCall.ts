@@ -53,6 +53,9 @@ export function subscribeToActiveCall(chatId: string, onChange: () => void): () 
       { event: "*", schema: "public", table: "calls", filter: `chat_id=eq.${chatId}` },
       () => onChange(),
     )
+    .on("postgres_changes", { event: "*", schema: "public", table: "call_participants" }, () =>
+      onChange(),
+    )
     .subscribe((status) => {
       if (status === "SUBSCRIBED") onChange();
     });

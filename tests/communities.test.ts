@@ -10,6 +10,7 @@ import {
 } from "../src/features/communities/lib/communityActions.ts";
 import { communityApi } from "../src/features/communities/lib/communityApi.ts";
 import { communityDetails } from "../src/features/communities/lib/communityDetails.ts";
+import { communityRealtimeInvalidations } from "../src/features/communities/lib/realtime.ts";
 import type { Community, CommunityChat } from "../src/features/communities/types.ts";
 
 const community: Community = {
@@ -278,4 +279,50 @@ test("migration has the required RPC privilege boundary and both succession trig
     2,
   );
   assert.ok(sql.trimEnd().endsWith("COMMIT;"));
+});
+
+test("member-count churn only refreshes community counts, metadata refreshes everything", () => {
+  assert.deepEqual(
+    communityRealtimeInvalidations(
+      {
+        eventType: "UPDATE",
+        table: "communities",
+        old: { id: "c1", name: "Friends", member_count: 10, updated_at: "a" },
+        new: { id: "c1", name: "Friends", member_count: 11, updated_at: "b" },
+      },
+      "u1",
+    ),
+    [
+      ["communities", "u1"],
+      ["community", "u1"],
+    ],
+  );
+
+  assert.deepEqual(
+    communityRealtimeInvalidations(
+      {
+        eventType: "UPDATE",
+        table: "communities",
+        old: { id: "c1", name: "Friends", member_count: 10 },
+        new: { id: "c1", name: "Renamed", member_count: 10 },
+      },
+      "u1",
+    ),
+    [
+      ["communities", "u1"],
+      ["community", "u1"],
+      ["community-chats", "u1"],
+      ["community-members", "u1"],
+      ["chats", "u1"],
+      ["chat-detail", "u1"],
+    ],
+  );
+
+  assert.equal(
+    communityRealtimeInvalidations(
+      { eventType: "DELETE", table: "community_members", old: { user_id: "u2" } },
+      "u1",
+    ).length,
+    6,
+  );
 });

@@ -58,6 +58,7 @@ export interface ChatDetails {
   onlyAdminsCanEditInfo?: boolean;
   requireAdminApproval?: boolean;
   isBlocked?: boolean;
+  isBlockedByOther?: boolean;
   readOnly: boolean;
 }
 export type SendInput = Pick<MessageRow, "type" | "content"> &

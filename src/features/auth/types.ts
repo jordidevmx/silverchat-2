@@ -27,6 +27,7 @@ export interface AuthState {
   mfaChallengeId: string | null;
   factorId: string | null;
   sessionExpired: boolean;
+  sessionRevoked: boolean;
   signIn: (
     email: string,
     mode: "login" | "signup" | "resend",

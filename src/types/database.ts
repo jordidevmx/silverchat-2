@@ -135,6 +135,28 @@ export type Database = {
           },
         ];
       };
+      channel_events: {
+        Row: {
+          channel_id: string;
+          created_at: string;
+          id: string;
+          kind: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+        };
+        Update: {
+          channel_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+        };
+        Relationships: [];
+      };
       channel_feed_events: {
         Row: {
           channel_id: string;
@@ -1586,6 +1608,34 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      user_events: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          payload: NonNullable<Json>;
+          read_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          payload?: NonNullable<Json>;
+          read_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          payload?: NonNullable<Json>;
+          read_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       user_settings: {
         Row: {

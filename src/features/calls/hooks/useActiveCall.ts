@@ -20,46 +20,63 @@ export function useCallLifecycle(onEnded: (note: CallEndedNote) => void) {
   const call = useCallStore((state) => state.call);
   const room = useCallStore((state) => state.room);
   const ringDeadline = useCallStore((state) => state.ringDeadline);
+  const selfId = useCallStore((state) => state.selfId);
   const callId = call?.id ?? null;
   const scope = call?.scope ?? null;
+  const initiatorId = call?.initiatorId ?? null;
 
   // Remote transitions of the active call row: the caller learns the callee
   // answered (or refused), and the callee learns the caller canceled before
   // answering (the simultaneous-cancel race resolves locally either way).
   useEffect(() => {
-    if ((phase !== "outgoing-ringing" && phase !== "incoming-ringing") || !callId) return;
-    const isOutgoing = phase === "outgoing-ringing";
+    if (
+      (phase !== "outgoing-ringing" && phase !== "incoming-ringing" && phase !== "answered") ||
+      !callId
+    )
+      return;
+    const isOutgoing = Boolean(selfId && initiatorId === selfId);
     let disposed = false;
     const applyStatus = (updated: {
       status: string;
       decline_reason: string | null;
       answered_at: string | null;
+      ended_reason?: string | null;
     }) => {
       const current = useCallStore.getState();
-      if (disposed || current.call?.id !== callId || current.phase !== phase) return;
+      if (disposed || current.call?.id !== callId) return;
       if (updated.status === "answered") {
-        if (isOutgoing)
+        if (isOutgoing && current.phase === "outgoing-ringing")
           useCallStore.setState({ phase: "answered", answeredAt: updated.answered_at });
       } else if (updated.status !== "ringing") {
-        const note = mapRemoteEnd(updated.status, updated.decline_reason);
+        const note = mapRemoteEnd(
+          updated.status,
+          updated.decline_reason,
+          updated.ended_reason ?? null,
+        );
         resetCallStore();
         if (isOutgoing && note === "busy") useCallStore.setState({ busyPeer: current.other });
-        else if (isOutgoing) notify.current(note);
+        else notify.current(note);
       }
     };
     const channel = supabase
       .channel(`call:${callId}`)
-      .on<{ status: string; decline_reason: string | null; answered_at: string | null }>(
+      .on<{
+        status: string;
+        decline_reason: string | null;
+        answered_at: string | null;
+        ended_reason: string | null;
+      }>(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "calls", filter: `id=eq.${callId}` },
         ({ new: updated }) => applyStatus(updated),
       )
       .subscribe((status) => {
-        // A quick busy reply may land between start_call and this subscription.
-        if (status === "SUBSCRIBED" && isOutgoing) {
+        // A quick busy reply or remote-end may land between the RPC and this
+        // subscription, including while the call is answered.
+        if (status === "SUBSCRIBED") {
           void supabase
             .from("calls")
-            .select("status, decline_reason, answered_at")
+            .select("status, decline_reason, answered_at, ended_reason")
             .eq("id", callId)
             .maybeSingle()
             .then(({ data }) => {
@@ -71,7 +88,7 @@ export function useCallLifecycle(onEnded: (note: CallEndedNote) => void) {
       disposed = true;
       void supabase.removeChannel(channel);
     };
-  }, [phase, callId]);
+  }, [phase, callId, initiatorId, selfId]);
 
   // 15s ring timeout (L1) measured on the monotonic clock. Incoming: mark
   // missed. Outgoing: silent reset — the cron marks the row missed within 20s.
