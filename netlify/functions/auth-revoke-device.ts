@@ -32,9 +32,9 @@ export default async function handler(req: Request): Promise<Response> {
     const row = found.data?.[0];
     if (!row?.session_id) return json({ error: "device_not_found" }, 404);
     if (row.session_id === currentSession) return json({ error: "current_device" }, 409);
-    if (row.revoked_at) return json({ ok: true }, 200);
     // Tombstone every row bound to that session; a device may have reported
-    // more than one fingerprint under the same auth session.
+    // more than one fingerprint under the same auth session. Re-running this
+    // for an already-revoked row is harmless and also covers live duplicates.
     const updated = await admin
       .from("devices")
       .update({ revoked_at: new Date().toISOString(), push_subscription: null })

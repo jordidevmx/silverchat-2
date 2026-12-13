@@ -114,7 +114,7 @@ export function DevicesPage() {
       />
       {notice && (
         <p className="settings-notice" role="status">
-          {t(notice)}
+          {notice}
         </p>
       )}
       <div className="settings-card">
@@ -125,7 +125,7 @@ export function DevicesPage() {
             current={Boolean(fingerprint && device.device_fingerprint === fingerprint)}
             canRevoke={Boolean(fingerprint)}
             language={language}
-            onSignedOut={() => setNotice("Device signed out")}
+            onSignedOut={() => setNotice(t("Device signed out"))}
           />
         ))}
       </div>

@@ -54,8 +54,7 @@ export function useDeviceRevoke(deviceId: string, onClose: () => void, onSignedO
     if (code === "current_device") return t("This device can’t sign itself out.");
     if (code === "device_not_found") return t("That device is no longer signed in.");
     if (code === "mfa_required") return t("Verify two-factor authentication first.");
-    if (code === "revoke_unavailable") return t("We couldn’t sign that device out. Try again.");
-    return "";
+    return t("We couldn’t sign that device out. Try again.");
   };
   return {
     ...action,

@@ -106,18 +106,22 @@ export default async function handler(req: Request): Promise<Response> {
     const sessionId = typeof rawSessionId === "string" && rawSessionId ? rawSessionId : null;
     const admin = adminClient();
     if (sessionId) {
+      // Existence query: only a tombstoned row matters, so the partial index
+      // is used and a session with many duplicate fingerprints stays cheap.
       const lookup = await admin
         .from("devices")
-        .select("id, revoked_at")
+        .select("id")
         .eq("user_id", session.user.id)
-        .eq("session_id", sessionId);
+        .eq("session_id", sessionId)
+        .not("revoked_at", "is", null)
+        .limit(1);
       if (lookup.error) {
         console.error("Device revocation lookup unavailable");
         return json({ error: "refresh_unavailable" }, 503, headers);
       }
       // Any tombstoned row for this session blocks it; a session may have been
       // reported by more than one fingerprint before revocation.
-      if (lookup.data?.some((row) => row.revoked_at)) {
+      if (lookup.data?.length) {
         // Revoked devices must not receive the rotated refresh cookie above.
         const ended = await admin.auth.admin.signOut(session.access_token, "local");
         if (ended.error) console.error("Revoked session logout failed");
@@ -147,9 +151,13 @@ export default async function handler(req: Request): Promise<Response> {
         .limit(1);
       if (existing.error) {
         console.error("Device registration lookup unavailable");
-      } else if (existing.data?.[0]?.session_id === sessionId) {
-        // Same session: presence only. Writing revoked_at here would let a
-        // refresh that raced the revoke clear the tombstone and survive.
+      } else if (
+        existing.data?.[0] &&
+        (sessionId === null || existing.data[0].session_id === sessionId)
+      ) {
+        // Same session (or a legacy token on its unbound row): presence only.
+        // Writing revoked_at here would let a refresh that raced the revoke
+        // clear the tombstone and survive.
         const touched = await admin.from("devices").update(presence).eq("id", existing.data[0].id);
         if (touched.error) console.error("Device presence update unavailable");
       } else {

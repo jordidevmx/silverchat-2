@@ -259,9 +259,11 @@ await page.route("https://supabase.test/**", async (route) => {
   }
   if (path.endsWith("/devices")) {
     const userFilter = url.searchParams.get("user_id");
+    const revokedFilter = url.searchParams.get("revoked_at");
     const matches = (row) =>
       (!userFilter || userFilter === `eq.${row.user_id}`) &&
-      (!url.searchParams.has("revoked_at") || row.revoked_at === null) &&
+      (!revokedFilter ||
+        (revokedFilter === "not.is.null" ? row.revoked_at !== null : row.revoked_at === null)) &&
       (url.searchParams.get("session_id") !== "not.is.null" || row.session_id !== null);
     if (method === "PATCH") {
       const idFilter = url.searchParams.get("id");
