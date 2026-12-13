@@ -885,6 +885,8 @@ export type Database = {
           id: string;
           last_active_at: string;
           push_subscription: Json | null;
+          revoked_at: string | null;
+          session_id: string | null;
           user_agent: string | null;
           user_id: string;
         };
@@ -897,6 +899,8 @@ export type Database = {
           id?: string;
           last_active_at?: string;
           push_subscription?: Json | null;
+          revoked_at?: string | null;
+          session_id?: string | null;
           user_agent?: string | null;
           user_id: string;
         };
@@ -908,6 +912,8 @@ export type Database = {
           id?: string;
           last_active_at?: string;
           push_subscription?: Json | null;
+          revoked_at?: string | null;
+          session_id?: string | null;
           user_agent?: string | null;
           user_id?: string;
         };
