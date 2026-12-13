@@ -133,7 +133,11 @@ export function MessageBubble({
       )}
       <div ref={swipe.trackRef} className="message-swipe-track">
         {showAvatar ? (
-          <Avatar profile={message.sender ?? { id: message.sender_id }} size="small" />
+          <Avatar
+            profile={message.sender ?? { id: message.sender_id }}
+            size="small"
+            viewerName={message.sender?.display_name ?? say("Member", "Miembro")}
+          />
         ) : chat.type === "group" || chat.type === "community_chat" ? (
           <span className="message-avatar-space" />
         ) : null}

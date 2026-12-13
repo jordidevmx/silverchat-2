@@ -27,6 +27,17 @@
     border-bottom: 1px solid var(--border);
     z-index: 3;
   }
+  .conversation-identity-shell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .conversation-avatar-source {
+    display: inline-flex;
+    flex: none;
+  }
   .conversation-identity {
     display: flex;
     align-items: center;
@@ -34,6 +45,13 @@
     min-width: 0;
     color: inherit;
     text-decoration: none;
+  }
+  .conversation-header[data-clickable="true"] {
+    cursor: pointer;
+  }
+  .conversation-identity-shell .avatar {
+    width: 40px;
+    height: 40px;
   }
   .conversation-identity > span:last-child {
     min-width: 0;
@@ -59,11 +77,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .conversation-header.is-blocked .conversation-identity {
+  .conversation-header.is-blocked .conversation-identity,
+  .conversation-header.is-blocked .conversation-identity-shell {
     opacity: 0.72;
     transition: opacity var(--duration-fast) var(--ease-out);
   }
-  .conversation-header.is-blocked .conversation-identity:hover {
+  .conversation-header.is-blocked .conversation-identity:hover,
+  .conversation-header.is-blocked .conversation-identity-shell:hover {
     opacity: 0.92;
   }
   .blocked-status-pill,
@@ -1155,7 +1175,8 @@
       max-width: 42vw;
       font-size: 14px;
     }
-    .conversation-identity .avatar {
+    .conversation-identity .avatar,
+    .conversation-identity-shell .avatar {
       width: 36px;
       height: 36px;
     }

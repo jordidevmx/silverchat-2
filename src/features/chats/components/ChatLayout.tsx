@@ -4,6 +4,7 @@ import { PwaTopBanners } from "@/components/pwa/PwaTopBanners";
 import { ShellBackdrop } from "@/components/ui/shell-backdrop";
 import { ActiveCallBanner } from "@/features/calls/components/ActiveCallBanner";
 import { useMessageText } from "@/features/messages/i18n";
+import { AvatarViewerProvider } from "@/features/settings/components/avatar-viewer";
 import { PendingDeletionBanner } from "@/features/settings/components/PendingDeletionBanner";
 import { AppNavigation } from "./AppNavigation";
 
@@ -33,30 +34,32 @@ export function ChatLayout({
 }>) {
   const size = useSyncExternalStore(subscribeViewport, viewport);
   return (
-    <div className="app-shell">
-      <AppNavigation />
-      <div className="authenticated-content">
-        <ShellBackdrop />
-        <PwaTopBanners />
-        <ActiveCallBanner />
-        <PendingDeletionBanner />
-        {list ? (
-          <div className="chat-workspace">
-            {(size !== "mobile" || listOnly) && (
-              <div id={listOnly ? "main" : undefined} className="chat-list-pane">
-                {list}
-              </div>
-            )}
-            {(size !== "mobile" || !listOnly) && (
-              <div className="chat-content-pane">{children}</div>
-            )}
-            {size === "wide" && details}
-          </div>
-        ) : (
-          children
-        )}
+    <AvatarViewerProvider>
+      <div className="app-shell">
+        <AppNavigation />
+        <div className="authenticated-content">
+          <ShellBackdrop />
+          <PwaTopBanners />
+          <ActiveCallBanner />
+          <PendingDeletionBanner />
+          {list ? (
+            <div className="chat-workspace">
+              {(size !== "mobile" || listOnly) && (
+                <div id={listOnly ? "main" : undefined} className="chat-list-pane">
+                  {list}
+                </div>
+              )}
+              {(size !== "mobile" || !listOnly) && (
+                <div className="chat-content-pane">{children}</div>
+              )}
+              {size === "wide" && details}
+            </div>
+          ) : (
+            children
+          )}
+        </div>
       </div>
-    </div>
+    </AvatarViewerProvider>
   );
 }
 

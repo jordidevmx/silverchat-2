@@ -15,11 +15,19 @@ import {
   Video,
   VolumeX,
 } from "lucide-react";
-import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+  type MouseEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useRef,
+} from "react";
 import { Badge } from "@/components/ui/badge";
 import { CallEventCard } from "@/features/calls/components/CallEventCard";
 import { parseCallEvent } from "@/features/calls/lib/callEvent";
 import type { OutboxEntry } from "@/features/messages/lib/outbox";
+import { AvatarViewerOverlay } from "@/features/settings/components/avatar-viewer";
 import { useAuth } from "@/lib/auth-provider";
 import type { Language } from "@/lib/language";
 import type { Chat, ChatAction, Draft } from "../types";
@@ -36,6 +44,62 @@ const mediaIcons = {
   location: MapPin,
   contact: User,
 };
+
+function useRowMenuGesture({
+  selecting,
+  onMenu,
+}: {
+  selecting: boolean;
+  onMenu: (x: number, y: number) => void;
+}) {
+  const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const origin = useRef({ x: 0, y: 0 });
+  const consumed = useRef(false);
+  useEffect(() => () => clearTimeout(hold.current), []);
+  return {
+    consumed,
+    handlers: {
+      onPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
+        consumed.current = false;
+        if (selecting || e.button !== 0) return;
+        origin.current = { x: e.clientX, y: e.clientY };
+        clearTimeout(hold.current);
+        hold.current = setTimeout(() => {
+          consumed.current = true;
+          onMenu(origin.current.x, origin.current.y);
+        }, 500);
+      },
+      onPointerMove(e: ReactPointerEvent<HTMLButtonElement>) {
+        if (
+          Math.abs(e.clientX - origin.current.x) > 8 ||
+          Math.abs(e.clientY - origin.current.y) > 8
+        )
+          clearTimeout(hold.current);
+      },
+      onPointerUp() {
+        clearTimeout(hold.current);
+      },
+      onPointerCancel() {
+        clearTimeout(hold.current);
+      },
+      onPointerLeave() {
+        clearTimeout(hold.current);
+      },
+      onContextMenu(e: MouseEvent<HTMLButtonElement>) {
+        e.preventDefault();
+        if (!selecting && !consumed.current) onMenu(e.clientX, e.clientY);
+      },
+      onKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
+        if (!selecting && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) {
+          e.preventDefault();
+          const r = e.currentTarget.getBoundingClientRect();
+          onMenu(r.left + 80, r.top + 20);
+        }
+      },
+    },
+  };
+}
+
 export function ChatListItemSurface({
   avatar,
   t,
@@ -67,10 +131,8 @@ export function ChatListItemSurface({
   onMenu: (x: number, y: number) => void;
   onAction: (action: ChatAction) => void;
 }) {
-  const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const origin = useRef({ x: 0, y: 0 });
-  const consumed = useRef(false);
-  useEffect(() => () => clearTimeout(hold.current), []);
+  const { consumed, handlers } = useRowMenuGesture({ selecting, onMenu });
+  const avatarRef = useRef<HTMLSpanElement>(null);
   const { user } = useAuth();
   const display = computeChatDisplay(chat, draft, language, outbox),
     muted = isMuted(chat),
@@ -108,44 +170,14 @@ export function ChatListItemSurface({
             aria-pressed={selecting ? selected : undefined}
             aria-label={`${t(chat.displayName)}${display.state === "failed" ? `. ${t("Tap to retry")}` : ""}`}
             onClick={activate}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              if (!selecting && !consumed.current) onMenu(e.clientX, e.clientY);
-            }}
-            onKeyDown={(e) => {
-              if (!selecting && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) {
-                e.preventDefault();
-                const r = e.currentTarget.getBoundingClientRect();
-                onMenu(r.left + 80, r.top + 20);
-              }
-            }}
-            onPointerDown={(e) => {
-              consumed.current = false;
-              if (selecting || e.button !== 0) return;
-              origin.current = { x: e.clientX, y: e.clientY };
-              clearTimeout(hold.current);
-              hold.current = setTimeout(() => {
-                consumed.current = true;
-                onMenu(origin.current.x, origin.current.y);
-              }, 500);
-            }}
-            onPointerMove={(e) => {
-              if (
-                Math.abs(e.clientX - origin.current.x) > 8 ||
-                Math.abs(e.clientY - origin.current.y) > 8
-              )
-                clearTimeout(hold.current);
-            }}
-            onPointerUp={() => clearTimeout(hold.current)}
-            onPointerCancel={() => clearTimeout(hold.current)}
-            onPointerLeave={() => clearTimeout(hold.current)}
+            {...handlers}
           >
             {selecting ? (
               <span className="chat-checkbox" aria-hidden="true">
                 {selected && <Check size={20} />}
               </span>
             ) : (
-              <span className="chat-avatar">
+              <span ref={avatarRef} className="chat-avatar">
                 {avatar}
                 {online && <span className="presence-dot" title={t("Online")} />}
               </span>
@@ -213,6 +245,16 @@ export function ChatListItemSurface({
               ) : null}
             </span>
           </button>
+          {!selecting && chat.avatarUrl && (
+            <AvatarViewerOverlay
+              profile={{ id: chat.otherUserId ?? chat.id, avatar_url: chat.avatarUrl }}
+              name={chat.displayName}
+              sourceRef={avatarRef}
+              consumedRef={consumed}
+              interaction={handlers}
+              className="chat-avatar-view-overlay"
+            />
+          )}
           {!selecting && (
             <div className="chat-hover-actions">
               {(
