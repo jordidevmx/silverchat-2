@@ -102,8 +102,9 @@ export default async function handler(req: Request): Promise<Response> {
     const { data: fresh, error: userError } = await client.auth.getUser(session.access_token);
     if (userError || !fresh.user) return json({ error: "refresh_unavailable" }, 503, headers);
     session.user = fresh.user;
-    const sessionId = claim(session.access_token, "session_id");
-    if (typeof sessionId === "string" && sessionId) {
+    const rawSessionId = claim(session.access_token, "session_id");
+    const sessionId = typeof rawSessionId === "string" && rawSessionId ? rawSessionId : null;
+    if (sessionId) {
       const admin = adminClient();
       const lookup = await admin
         .from("devices")
