@@ -441,9 +441,14 @@ test("concurrent backup redemption deletes factors only for the atomic winner", 
   assert.equal(deletions, 1);
 });
 test("global logout uses JWT and global scope after MFA", async () => {
-  globalThis.fetch = async (input) => {
-    if (String(input).endsWith("/user")) return response(user);
-    assert.ok(String(input).includes("scope=global"));
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/rest/v1/devices")) {
+      assert.equal(init?.method, "DELETE");
+      return new Response(null, { status: 204 });
+    }
+    assert.ok(url.includes("scope=global"));
     return new Response(null, { status: 204 });
   };
   const req = request("logout-all", { scope: "global" }, true, true);
@@ -508,9 +513,14 @@ test("backup regeneration requires fresh TOTP and submits ten hashes atomically"
 });
 
 test("sign out others preserves current cookie and sends JWT with others scope", async () => {
-  globalThis.fetch = async (input) => {
-    if (String(input).endsWith("/user")) return response(user);
-    assert.ok(String(input).includes("scope=others"));
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/rest/v1/devices")) {
+      assert.equal(init?.method, "DELETE");
+      return new Response(null, { status: 204 });
+    }
+    assert.ok(url.includes("scope=others"));
     return new Response(null, { status: 204 });
   };
   const req = request("logout-all", { scope: "others" }, true, true);
@@ -536,6 +546,90 @@ test("pending MFA cannot revoke other sessions", async () => {
   const result = await logout(request("logout-all", { scope: "others" }, true, true));
   assert.equal(result.status, 403);
   assert.equal(result.headers.get("set-cookie"), null);
+});
+test("local logout deletes the session-bound device row", async () => {
+  const deletes: string[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/logout?scope=local")) return new Response(null, { status: 204 });
+    if (url.includes("/rest/v1/devices")) {
+      assert.equal(init?.method, "DELETE");
+      deletes.push(url);
+      return new Response(null, { status: 204 });
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const req = request("logout", {}, true, true);
+  req.headers.set("authorization", `Bearer ${token("aal1", sessionId)}`);
+  assert.equal((await logout(req)).status, 200);
+  assert.equal(deletes.length, 1);
+  const params = new URL(deletes[0]).searchParams;
+  assert.equal(params.get("user_id"), `eq.${userId}`);
+  assert.equal(params.get("session_id"), `eq.${sessionId}`);
+});
+test("local logout without a session claim leaves legacy rows alone", async () => {
+  let deletes = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/rest/v1/devices")) deletes++;
+    return new Response(null, { status: 204 });
+  };
+  assert.equal((await logout(request("logout", {}, true, true))).status, 200);
+  assert.equal(deletes, 0);
+});
+test("sign out others deletes every other device row", async () => {
+  const deletes: string[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/logout?scope=others")) return new Response(null, { status: 204 });
+    if (url.includes("/rest/v1/devices")) {
+      assert.equal(init?.method, "DELETE");
+      deletes.push(url);
+      return new Response(null, { status: 204 });
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const req = request("logout-all", { scope: "others" }, true, true);
+  req.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
+  assert.equal((await logout(req)).status, 200);
+  assert.equal(deletes.length, 1);
+  const params = new URL(deletes[0]).searchParams;
+  assert.equal(params.get("user_id"), `eq.${userId}`);
+  assert.equal(params.get("or"), `(session_id.is.null,session_id.neq.${sessionId})`);
+});
+test("global logout deletes all device rows and tolerates cleanup failure", async () => {
+  const deletes: string[] = [];
+  let failDelete = false;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/user")) return response(user);
+    if (url.includes("/logout?scope=global")) return new Response(null, { status: 204 });
+    if (url.includes("/rest/v1/devices")) {
+      assert.equal(init?.method, "DELETE");
+      deletes.push(url);
+      return failDelete
+        ? response({ message: "cleanup unavailable" }, 503)
+        : new Response(null, { status: 204 });
+    }
+    throw new Error(`Unexpected mock path: ${url}`);
+  };
+  const req = request("logout-all", { scope: "global" }, true, true);
+  req.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
+  assert.equal((await logout(req)).status, 200);
+  const params = new URL(deletes[0]).searchParams;
+  assert.equal(params.get("user_id"), `eq.${userId}`);
+  assert.equal(params.has("session_id"), false);
+  assert.equal(params.has("or"), false);
+  failDelete = true;
+  const retry = request("logout-all", { scope: "global" }, true, true);
+  retry.headers.set("authorization", `Bearer ${token("aal2", sessionId)}`);
+  const result = await logout(retry);
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), { ok: true });
+  assert.equal(deletes.length, 2);
 });
 test("refresh registers a fingerprint without persisting tokens", async () => {
   let registered = false;
