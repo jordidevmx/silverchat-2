@@ -1575,34 +1575,6 @@ export type Database = {
           },
         ];
       };
-      user_events: {
-        Row: {
-          created_at: string;
-          id: string;
-          kind: string;
-          payload: Json;
-          read_at: string | null;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          id?: string;
-          kind: string;
-          payload?: Json;
-          read_at?: string | null;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: string;
-          kind?: string;
-          payload?: Json;
-          read_at?: string | null;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
       user_blocks: {
         Row: {
           blocked_id: string;
@@ -1636,6 +1608,34 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      user_events: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          payload: NonNullable<Json>;
+          read_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          payload?: NonNullable<Json>;
+          read_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          payload?: NonNullable<Json>;
+          read_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       user_settings: {
         Row: {
