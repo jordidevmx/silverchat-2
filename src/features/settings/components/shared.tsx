@@ -11,6 +11,7 @@ import { useInView } from "@/hooks/useInView";
 import { getInitials } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 import { useAvatarGradient, useAvatarUrl } from "../hooks/useAvatar";
+import { useAvatarViewer } from "./avatar-viewer";
 
 export { useAction } from "../hooks/useAction";
 export { useAvatarGradient, useAvatarUrl } from "../hooks/useAvatar";
@@ -170,6 +171,8 @@ export function Avatar({
   profile,
   size = "medium",
   enabled = true,
+  viewerName,
+  className,
 }: {
   profile: {
     id?: string | null;
@@ -182,7 +185,11 @@ export function Avatar({
   };
   size?: "small" | "medium" | "large";
   enabled?: boolean;
+  viewerName?: string;
+  className?: string;
 }) {
+  const { t } = useI18n();
+  const viewer = useAvatarViewer();
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { rootMargin: "100px" });
   const gradient = useAvatarGradient(profile.id ?? "");
@@ -192,7 +199,7 @@ export function Avatar({
     display_name: profile.display_name ?? "",
     username: profile.username ?? "",
   });
-  return (
+  const avatar = (
     <AvatarPrimitive
       ref={ref}
       className={cn("avatar", {
@@ -205,4 +212,19 @@ export function Avatar({
       initials={profile.initials ?? initials}
     />
   );
+  if (viewerName && url.data && viewer) {
+    return (
+      <button
+        type="button"
+        className={cn("avatar-view-trigger", className)}
+        aria-label={t("View photo of {name}", { name: viewerName })}
+        onClick={(event) =>
+          viewer.open({ src: url.data, name: viewerName, source: event.currentTarget })
+        }
+      >
+        {avatar}
+      </button>
+    );
+  }
+  return avatar;
 }

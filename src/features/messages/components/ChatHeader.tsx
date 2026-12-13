@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { Ban, MoreVertical, Phone, Pin, Search, Users } from "lucide-react";
-import { useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
 import { ConversationHeaderSurface } from "@/components/ui/conversation-surface";
 import { CallMemberPicker } from "@/features/calls/components/CallMemberPicker";
@@ -8,6 +8,7 @@ import { useVoiceCallStart } from "@/features/calls/hooks/useVoiceCallStart";
 import { getCallEligibility } from "@/features/calls/lib/callEligibility";
 import { GROUP_RING_ALL_LIMIT } from "@/features/calls/lib/groupCall";
 import { useChatUIStore } from "@/features/chat-settings/stores/uiStore";
+import { AvatarViewerOverlay } from "@/features/settings/components/avatar-viewer";
 import { Avatar } from "@/features/settings/components/shared";
 import { useAuth } from "@/lib/auth-provider";
 import { useChatPresence } from "../hooks/useChatPresence";
@@ -60,6 +61,33 @@ export function ChatHeader({
                   ? `${say("Last seen", "Última conexión")} ${relative}`
                   : say("Offline", "Desconectado");
   const name = chat.type === "self" ? say("You", "Tú") : chat.name;
+  const avatarRef = useRef<HTMLSpanElement>(null);
+  const menuWasOpenRef = useRef(false);
+  const avatarPath = chat.type === "direct" ? (chat.other?.avatar_url ?? null) : chat.avatar;
+  const openInfo = () => {
+    if (chat.type === "direct") {
+      if (chat.otherUserId) ui.open(chat.id, { kind: "contact", userId: chat.otherUserId });
+      return;
+    }
+    if (chat.type === "self") return;
+    void router.navigate({
+      href:
+        chat.type === "community_chat"
+          ? `/communities/${chat.communityId}/info`
+          : `/chats/${chat.id}/info`,
+    });
+  };
+  const handleHeaderClick = (event: MouseEvent<HTMLElement>) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest('button, a, input, select, textarea, [role="button"]')) return;
+    if (chat.type === "self") return;
+    if (menuWasOpenRef.current || (ui.chatId === chat.id && ui.modal?.kind === "menu")) {
+      menuWasOpenRef.current = false;
+      return;
+    }
+    openInfo();
+  };
   const callEligibility = getCallEligibility({
     ...chat,
     isBlocked: Boolean(isBlocked || isBlockedByOther || chat.isBlocked),
@@ -80,14 +108,16 @@ export function ChatHeader({
           <Users size={22} />
         </span>
       ) : (
-        <Avatar
-          profile={
-            chat.type === "direct"
-              ? (chat.other ?? {})
-              : { id: chat.id, display_name: name, avatar_url: chat.avatar }
-          }
-          size="small"
-        />
+        <span ref={avatarRef} className="conversation-avatar-source">
+          <Avatar
+            profile={
+              chat.type === "direct"
+                ? (chat.other ?? {})
+                : { id: chat.id, display_name: name, avatar_url: chat.avatar }
+            }
+            size="small"
+          />
+        </span>
       )}
       <span>
         <span className="chat-title-row">
@@ -118,6 +148,11 @@ export function ChatHeader({
       <ConversationHeaderSurface
         className={isBlocked ? "is-blocked" : undefined}
         data-blocked={isBlocked ? "true" : undefined}
+        data-clickable={chat.type !== "self" ? "true" : undefined}
+        onPointerDownCapture={() => {
+          menuWasOpenRef.current = ui.chatId === chat.id && ui.modal?.kind === "menu";
+        }}
+        onClick={handleHeaderClick}
       >
         {chat.type === "community_chat" && chat.communityId ? (
           <BackButton
@@ -132,28 +167,26 @@ export function ChatHeader({
             className="conversation-back [.chat-workspace_&]:lg:hidden"
           />
         )}
-        {chat.type === "self" ? (
-          <div className="conversation-identity">{identity}</div>
-        ) : (
-          <button
-            type="button"
-            className="conversation-identity"
-            onClick={() => {
-              if (chat.type === "direct") {
-                if (chat.otherUserId)
-                  ui.open(chat.id, { kind: "contact", userId: chat.otherUserId });
-              } else
-                void router.navigate({
-                  href:
-                    chat.type === "community_chat"
-                      ? `/communities/${chat.communityId}/info`
-                      : `/chats/${chat.id}/info`,
-                });
-            }}
-          >
-            {identity}
-          </button>
-        )}
+        <div className="conversation-identity-shell">
+          {chat.type === "self" ? (
+            <div className="conversation-identity">{identity}</div>
+          ) : (
+            <button type="button" className="conversation-identity" onClick={openInfo}>
+              {identity}
+            </button>
+          )}
+          {avatarPath && (
+            <AvatarViewerOverlay
+              profile={{
+                id: chat.type === "direct" ? chat.otherUserId : chat.id,
+                avatar_url: avatarPath,
+              }}
+              name={name}
+              sourceRef={avatarRef}
+              className="conversation-avatar-view-overlay"
+            />
+          )}
+        </div>
         <div className="conversation-actions">
           <button
             type="button"

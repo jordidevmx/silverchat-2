@@ -132,6 +132,13 @@
       transition: none;
     }
   }
+  .community-chat-row-shell {
+    position: relative;
+  }
+  .community-chat-avatar-source {
+    display: inline-flex;
+    flex: none;
+  }
   .community-chat-row {
     display: flex;
     align-items: center;

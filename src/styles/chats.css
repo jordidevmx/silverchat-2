@@ -71,6 +71,7 @@
     opacity: 0.6;
   }
   .chat-row {
+    --chat-row-pad-x: 12px;
     position: relative;
     background: var(--card);
     border-radius: inherit;
@@ -888,6 +889,9 @@
     }
     .chat-list {
       padding: 6px 8px 12px;
+    }
+    .chat-row {
+      --chat-row-pad-x: 10px;
     }
     .chat-row-main {
       gap: 12px;

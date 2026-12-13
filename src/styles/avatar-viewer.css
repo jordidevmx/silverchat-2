@@ -1,0 +1,278 @@
+@import "./layers.css";
+
+@layer components {
+  dialog.avatar-viewer {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  dialog.avatar-viewer::backdrop {
+    background: transparent;
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .avatar-viewer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--photo-viewer-scrim);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: background-color var(--duration-slow) var(--ease-out);
+  }
+
+  dialog.avatar-viewer[data-stage="2"] .avatar-viewer-backdrop {
+    background: var(--photo-viewer-solid);
+  }
+
+  .avatar-viewer-chrome {
+    position: absolute;
+    z-index: 2;
+    top: max(16px, env(safe-area-inset-top));
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+  }
+
+  .avatar-viewer-name {
+    min-width: 0;
+    max-width: min(60vw, 420px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+    background: color-mix(in oklab, var(--card) 82%, transparent);
+    color: var(--card-foreground);
+    backdrop-filter: blur(12px);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      visibility var(--duration-base) var(--ease-out);
+  }
+
+  dialog.avatar-viewer[data-stage="2"] .avatar-viewer-name {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .avatar-viewer-close {
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--card) 82%, transparent);
+    color: var(--card-foreground);
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .avatar-viewer-close:hover {
+    background: var(--card);
+  }
+
+  .avatar-viewer-close:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .avatar-viewer-stage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: max(76px, calc(env(safe-area-inset-top) + 64px)) 20px
+      max(48px, env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+
+  .avatar-viewer-image {
+    pointer-events: auto;
+    display: block;
+    max-inline-size: min(78vw, 560px);
+    max-block-size: 62dvh;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-2xl);
+    background: transparent;
+    box-shadow: var(--shadow-silver);
+    overflow: hidden;
+    line-height: 0;
+    cursor: zoom-in;
+  }
+
+  .avatar-viewer-image img {
+    display: block;
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: min(78vw, 560px);
+    max-block-size: 62dvh;
+    object-fit: contain;
+    opacity: 0;
+    user-select: none;
+    -webkit-user-drag: none;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  dialog.avatar-viewer[data-ready="true"] .avatar-viewer-image img {
+    opacity: 1;
+  }
+
+  .avatar-viewer-image:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  dialog.avatar-viewer[data-stage="2"] .avatar-viewer-stage {
+    padding: 0;
+  }
+
+  dialog.avatar-viewer[data-stage="2"] .avatar-viewer-image {
+    inline-size: min(100vw, calc(100dvh * var(--avatar-viewer-aspect, 1)));
+    block-size: min(100dvh, calc(100vw / var(--avatar-viewer-aspect, 1)));
+    max-inline-size: none;
+    max-block-size: none;
+    border-radius: 0;
+    box-shadow: none;
+    cursor: zoom-out;
+  }
+
+  dialog.avatar-viewer[data-stage="2"] .avatar-viewer-image img {
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+  }
+
+  .avatar-viewer-error {
+    pointer-events: auto;
+    margin: 0;
+    padding: 14px 18px;
+    border-radius: var(--radius-xl);
+    border: 1px solid color-mix(in oklab, var(--destructive) 36%, var(--border));
+    background: color-mix(in oklab, var(--destructive) 12%, var(--card));
+    color: var(--destructive);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .avatar-view-trigger {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    line-height: 0;
+    cursor: zoom-in;
+  }
+
+  .avatar-view-trigger::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+  }
+
+  .avatar-view-trigger:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .avatar-view-overlay {
+    position: absolute;
+    z-index: 2;
+    display: block;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    cursor: zoom-in;
+  }
+
+  .avatar-view-overlay::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+  }
+
+  .avatar-view-overlay:hover {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 45%, transparent);
+  }
+
+  .avatar-view-overlay:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .chat-avatar-view-overlay {
+    left: var(--chat-row-pad-x, 12px);
+    top: 50%;
+    inline-size: 48px;
+    block-size: 48px;
+    transform: translateY(-50%);
+  }
+
+  .conversation-avatar-view-overlay {
+    left: 0;
+    top: 50%;
+    inline-size: 40px;
+    block-size: 40px;
+    transform: translateY(-50%);
+  }
+
+  .community-chat-view-overlay {
+    left: 20px;
+    top: 50%;
+    inline-size: 38px;
+    block-size: 38px;
+    transform: translateY(-50%);
+  }
+
+  @media (max-width: 699px) {
+    .conversation-avatar-view-overlay {
+      inline-size: 36px;
+      block-size: 36px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar-viewer-backdrop,
+    .avatar-viewer-name,
+    .avatar-viewer-close,
+    .avatar-viewer-image img {
+      transition: none;
+    }
+  }
+}

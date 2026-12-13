@@ -10,6 +10,12 @@ export const es: Record<string, string> = {
   "Opening your space…": "Abriendo tu espacio…",
   "SilverChat home": "Inicio de SilverChat",
   Close: "Cerrar",
+  "View photo of {name}": "Ver foto de {name}",
+  "Photo of {name}": "Foto de {name}",
+  "Close photo": "Cerrar foto",
+  "View full screen": "Ver en pantalla completa",
+  "Exit full screen": "Salir de pantalla completa",
+  "Photo unavailable": "Foto no disponible",
   "Camera preview": "Vista previa de la cámara",
   "Requesting camera access…": "Solicitando acceso a la cámara…",
   "Camera access denied. Allow it in your browser settings or choose a file instead.":
