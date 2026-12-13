@@ -27,7 +27,7 @@ BEGIN
 END;
 $$;
 
-SELECT pg_temp.assert_true((SELECT count(*) = 31 FROM pg_tables WHERE schemaname = 'public'), '31 application tables including call participants, shared roles, channel privacy, and community moderation');
+SELECT pg_temp.assert_true((SELECT count(*) = 33 FROM pg_tables WHERE schemaname = 'public'), '33 application tables including call participants, shared roles, channel privacy, community moderation, and realtime event signals');
 SELECT pg_temp.assert_true((SELECT count(*) = 12 FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public' AND t.typtype='e'), '12 explicitly specified enums');
 SELECT pg_temp.assert_true((SELECT bool_and(rowsecurity) FROM pg_tables WHERE schemaname='public'), 'RLS on every table');
 SELECT pg_temp.assert_true((SELECT count(*) = 9 FROM public.app_config), 'nine app_config seeds');

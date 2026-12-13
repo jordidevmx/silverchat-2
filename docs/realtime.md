@@ -26,7 +26,7 @@ predate the supervisor and are documented under intentional limits).
 | Channels | `channel_events` INSERT | Created/updated/deleted channel, invitation and follower changes refresh channel and invitation caches |
 | Invitations / communities | `user_events` INSERT (own rows), `communities` `*`, `community_members` `*` | Invitations, community removal/role changes, community lists and chats refresh |
 | Blocks | `user_blocks` INSERT/DELETE (both sides) | The blocked side gets the "you were blocked" state; the blocker's other devices refresh |
-| Devices / sessions | `devices` UPDATE and `devices` `*` for the current user | A revoked fingerprint gets the session-ended notice; revoked rows disappear |
+| Devices / sessions | `devices` UPDATE (revocation tombstone) and `user_events` INSERT `device_revoked` (device row deletion) | A revoked or removed fingerprint gets the session-ended notice; revoked rows disappear |
 | Calls | `calls` INSERT/UPDATE, `call_participants` `*` | Incoming, answered, ended/canceled calls and group participant counts update live; the old 10 s count poll is gone (heartbeat `last_seen_at` writes still trigger a reload) |
 | Security banners | `devices` `*` | Banner state follows device changes |
 
@@ -43,6 +43,12 @@ blocked user can see who blocked them.
 
 `stories` uses `REPLICA IDENTITY FULL` so DELETE events can evaluate RLS and
 remove a story from receivers immediately.
+
+Device rows keep their default replica identity. Logout deletes the row (the
+session-bound registry from the device-revocation work), so an `AFTER DELETE`
+trigger writes a `device_revoked` row into `user_events` with the fingerprint.
+That avoids a devices DELETE subscription, extra WAL from `FULL` identity on
+every presence heartbeat, and a false notice during a self-initiated logout.
 
 ## Intentional limits
 
@@ -62,23 +68,25 @@ remove a story from receivers immediately.
 
 Apply the migrations before deploying the client and BFF:
 
-1. `devices.revoked_at` — the device list filters on it and the refresh BFF
-   writes it.
-2. `call_participants` publication — group counts no longer poll.
-3. `user_events` / `channel_events` — the audit hooks subscribe to them.
+1. The device session-binding migration already on `main` supplies
+   `session_id` and the `revoked_at` tombstone used by the settings screen,
+   refresh enforcement and per-device revoke.
+2. Our audit migration adds the `device_revoked` trigger, `user_events` /
+   `channel_events`, and the `call_participants` publication.
+3. Deploy the client/BFF after both.
 
-The reverse order makes the device list error and freezes group-call counts
-until the migration lands.
+The reverse order leaves the device list without its live filters, freezes
+group-call counts, and cannot deliver revocation/event signals.
 
 ## Verification
 
 - `supabase/tests/realtime_coverage.sql` (rollback-only): publication
-  membership, trigger behavior (including metadata-only channel updates),
-  event-table RLS and write denial, `devices.revoked_at`, block visibility to
-  both sides.
+  membership, trigger behavior (including metadata-only channel updates and
+  device-deletion revocation events), event-table RLS and write denial,
+  `devices.revoked_at`, block visibility to both sides.
 - `supabase/tests/realtime_direct_call.sql`: direct-call terminal transition,
   including the receiver leaving first and a racing second leave.
 - `node tests/realtime-live.mjs`: two disposable Staging users assert live
   delivery for messages, membership delete, blocks (insert and delete), story
-  insert/delete, device revocation, `user_events`, `channel_events`,
-  `call_participants` and direct call end, then clean up.
+  insert/delete, device revocation and deletion, `user_events`,
+  `channel_events`, `call_participants` and direct call end, then clean up.

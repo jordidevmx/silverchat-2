@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { SESSION_REVOKED } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
+import { getOrCreateDeviceFingerprint } from "@/lib/devices";
+import { isLoggingOut } from "@/lib/logout-state";
 import { useRealtimeChannel } from "@/lib/realtime-react";
-import { userEventInvalidations } from "../lib/userEvents";
+import { isDeviceRevocationEvent, userEventInvalidations } from "../lib/userEvents";
 import {
   fetchUnreadUserEvents,
   MAX_CATCH_UP_PAGES,
@@ -23,6 +26,12 @@ export function useUserEvents(userId?: string | null) {
     processed.current.add(row.id);
     for (const queryKey of userEventInvalidations(row, uid)) {
       void cache.invalidateQueries({ queryKey });
+    }
+    if (!isLoggingOut()) {
+      const fingerprint = getOrCreateDeviceFingerprint();
+      if (fingerprint && isDeviceRevocationEvent(row, fingerprint)) {
+        window.dispatchEvent(new Event(SESSION_REVOKED));
+      }
     }
     return true;
   };

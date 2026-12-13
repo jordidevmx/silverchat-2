@@ -86,6 +86,44 @@ BEGIN
 END
 $$;
 
+-- Logout deletes device rows (session-bound registry). A per-user event keeps
+-- the revoked device's UI immediate without exposing the devices table or
+-- requiring the client to guess why its row disappeared.
+CREATE OR REPLACE FUNCTION public.record_device_event()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    -- Account deletion cascades into devices; never reference a user that no
+    -- longer exists (the event FK would abort the account cleanup).
+    IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id = OLD.user_id) THEN
+      RETURN OLD;
+    END IF;
+    INSERT INTO public.user_events (user_id, kind, payload)
+    VALUES (
+      OLD.user_id,
+      'device_revoked',
+      jsonb_build_object(
+        'device_fingerprint', OLD.device_fingerprint,
+        'session_id', OLD.session_id
+      )
+    );
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+ALTER FUNCTION public.record_device_event() OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.record_device_event() FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS devices_user_event ON public.devices;
+CREATE TRIGGER devices_user_event
+  AFTER DELETE ON public.devices
+  FOR EACH ROW EXECUTE FUNCTION public.record_device_event();
+
 -- Per-user notifications: channel invitations, community removal and role
 -- changes. Writes are SECURITY DEFINER so clients never insert their own.
 CREATE OR REPLACE FUNCTION public.record_user_event()

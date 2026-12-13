@@ -243,6 +243,32 @@ async function main() {
     predicate: (payload) => payload.new?.device_fingerprint === deviceFingerprint,
   });
 
+  console.log("probe device revocation event...");
+  await expectEvent(bob.client, {
+    label: "device-revoked-event",
+    bindings: [
+      {
+        filter: {
+          event: "INSERT",
+          schema: "public",
+          table: "user_events",
+          filter: `user_id=eq.${bob.user.id}`,
+        },
+      },
+    ],
+    action: async () => {
+      const result = await admin
+        .from("devices")
+        .delete()
+        .eq("user_id", bob.user.id)
+        .eq("device_fingerprint", deviceFingerprint);
+      assert.ifError(result.error);
+    },
+    predicate: (payload) =>
+      payload.new?.kind === "device_revoked" &&
+      payload.new?.payload?.device_fingerprint === deviceFingerprint,
+  });
+
   console.log("probe user_events...");
   const eventUserId = alice.user.id;
   await expectEvent(alice.client, {

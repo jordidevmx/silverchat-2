@@ -23,5 +23,14 @@ export function userEventInvalidations(event: UserEvent, userId: string): unknow
       ["chat-detail", userId],
     ];
   }
+  if (event.kind === "device_revoked") {
+    return [["devices", userId], ["security-summary"]];
+  }
   return [];
+}
+
+/** A device-row deletion is only ours when the fingerprint matches this browser. */
+export function isDeviceRevocationEvent(event: UserEvent, fingerprint: string): boolean {
+  if (event.kind !== "device_revoked" || !fingerprint) return false;
+  return event.payload.device_fingerprint === fingerprint;
 }

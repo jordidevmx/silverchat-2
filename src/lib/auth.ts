@@ -1,6 +1,10 @@
 import type { RefreshBody, SessionPayload } from "@/features/auth/types";
 
 import { getDeviceName, getOrCreateDeviceFingerprint } from "./devices";
+import { beginLogout, endLogout } from "./logout-state";
+import { sessionEventForAuthError } from "./session-events";
+
+export { SESSION_EXPIRED, SESSION_REVOKED } from "./session-events";
 
 let accessToken: string | null = null;
 let snapshot: SessionPayload | null = null;
@@ -8,8 +12,6 @@ let refreshPromise: Promise<SessionPayload> | null = null;
 let epoch = 0;
 let tail: Promise<unknown> = Promise.resolve();
 const listeners = new Set<() => void>();
-export const SESSION_EXPIRED = "silverchat:session-expired";
-export const SESSION_REVOKED = "silverchat:session-revoked";
 // Remove URL credentials before React mounts or any external resources are requested.
 if (typeof window !== "undefined" && window.location.pathname === "/auth/post-login") {
   const url = new URL(window.location.href);
@@ -90,10 +92,11 @@ export function refreshSession(body: RefreshBody = {}): Promise<SessionPayload> 
       for (const listener of listeners) listener();
       return data;
     } catch (error) {
-      if (error instanceof AuthError && error.status === 401 && error.code !== "invalid_totp") {
+      const event = error instanceof AuthError ? sessionEventForAuthError(error) : null;
+      if (event) {
         const wasAuthenticated = !!snapshot;
         setAccessToken(null);
-        if (wasAuthenticated) window.dispatchEvent(new Event(SESSION_EXPIRED));
+        if (wasAuthenticated) window.dispatchEvent(new Event(event));
       }
       throw error;
     }
@@ -116,13 +119,18 @@ export async function refreshAccessToken(): Promise<string | null> {
   }
 }
 export async function logoutSession(all = false) {
-  await withSessionLock(async () => {
-    try {
-      await authApi(all ? "logout-all" : "logout", { scope: all ? "global" : "local" });
-    } finally {
-      setAccessToken(null);
-    }
-  });
+  beginLogout();
+  try {
+    await withSessionLock(async () => {
+      try {
+        await authApi(all ? "logout-all" : "logout", { scope: all ? "global" : "local" });
+      } finally {
+        setAccessToken(null);
+      }
+    });
+  } finally {
+    endLogout();
+  }
 }
 
 export async function signOutOtherDevices() {

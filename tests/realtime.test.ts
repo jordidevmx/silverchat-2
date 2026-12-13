@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { userEventInvalidations } from "../src/features/settings/lib/userEvents.ts";
+import {
+  isDeviceRevocationEvent,
+  userEventInvalidations,
+} from "../src/features/settings/lib/userEvents.ts";
 import {
   advanceRealtimeRefreshState,
   createRealtimeController,
@@ -13,6 +16,11 @@ import {
   startRealtimeChannel,
   uniqueChannelTopic,
 } from "../src/lib/realtime.ts";
+import {
+  SESSION_EXPIRED,
+  SESSION_REVOKED,
+  sessionEventForAuthError,
+} from "../src/lib/session-events.ts";
 
 test("uniqueChannelTopic keeps the base and appends per-subscription entropy", () => {
   assert.equal(uniqueChannelTopic("chats-list:user-1", "abc"), "chats-list:user-1:abc");
@@ -214,6 +222,31 @@ test("community removal and role changes refresh every community surface", () =>
 
 test("unknown user events invalidate nothing", () => {
   assert.deepEqual(userEventInvalidations({ kind: "something_else", payload: {} }, "u1"), []);
+});
+
+test("device revocation events refresh device and security caches", () => {
+  assert.deepEqual(
+    userEventInvalidations({ kind: "device_revoked", payload: { device_fingerprint: "fp" } }, "u1"),
+    [["devices", "u1"], ["security-summary"]],
+  );
+});
+
+test("a device revocation only matches the local fingerprint", () => {
+  const event = { kind: "device_revoked", payload: { device_fingerprint: "fp-1" } };
+  assert.equal(isDeviceRevocationEvent(event, "fp-1"), true);
+  assert.equal(isDeviceRevocationEvent(event, "fp-2"), false);
+  assert.equal(isDeviceRevocationEvent({ kind: "other", payload: {} }, "fp-1"), false);
+  assert.equal(isDeviceRevocationEvent({ kind: "device_revoked", payload: {} }, "fp-1"), false);
+});
+
+test("a refresh 401 maps session_revoked to the revocation notice", () => {
+  assert.equal(sessionEventForAuthError({ status: 401, code: "session_revoked" }), SESSION_REVOKED);
+  assert.equal(
+    sessionEventForAuthError({ status: 401, code: "refresh_required" }),
+    SESSION_EXPIRED,
+  );
+  assert.equal(sessionEventForAuthError({ status: 401, code: "invalid_totp" }), null);
+  assert.equal(sessionEventForAuthError({ status: 503, code: "refresh_unavailable" }), null);
 });
 
 test("the controller installs every binding, uses a fresh topic per open, and removes the latest channel", () => {

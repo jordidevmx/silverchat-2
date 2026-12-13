@@ -86,19 +86,28 @@ Commit: `feat(blocks): notify the blocked user live`.
 
 ## Task 5: Device revocation and sign-out-others
 
-Migration: add `devices.revoked_at timestamptz` and a partial index for active devices.
+> **Integration note (2026-12-13):** PR #145 merged the session-bound device
+> registry (`session_id`, `revoked_at`, delete-on-logout, refresh enforcement).
+> This branch therefore does **not** add its own `devices` migration or mark
+> rows in `auth-logout`; those paths follow #145. The immediate Realtime signal
+> is a `devices` `AFTER DELETE` trigger that writes `device_revoked` into
+> `user_events`, plus the existing `devices` UPDATE tombstone subscription.
+
+Migration: `devices.revoked_at`/`session_id` come from the merged #145
+migration; the audit migration adds the device-deletion event trigger.
 
 BFF:
 
-- `auth-logout` accepts `device_fingerprint` for `scope: "others"`.
-- Mark the user's other device rows `revoked_at = now()` after `admin.signOut`.
-- `auth-refresh` clears `revoked_at` when the device signs in again.
+- Follow the merged #145 behavior: `auth-logout` deletes session-bound device
+  rows and `auth-refresh` enforces revocation by `session_id`.
 
 Client:
 
-- `signOutOtherDevices` sends the fingerprint.
-- `useSessionSecurityRealtime` subscribes to `devices` UPDATE for the current user; if the current fingerprint is revoked, show a session-ended notice and sign out locally.
-- `useDevices` hides revoked rows.
+- `useSessionSecurityRealtime` subscribes to `devices` UPDATE for the current
+  user; a tombstone on the current fingerprint shows the session-ended notice.
+- `useUserEvents` consumes `device_revoked` rows emitted by the devices DELETE
+  trigger and applies the same notice; a self-initiated logout is suppressed.
+- `useDevices` hides revoked rows (from #145).
 
 Tests: `tests/auth-bff.test.ts` for the BFF contract; pure mapping for the realtime payload.
 

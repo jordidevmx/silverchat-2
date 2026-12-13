@@ -57,6 +57,15 @@ SELECT pg_temp.assert_true(
    WHERE NOT tgisinternal AND tgname = 'channel_follower_realtime_event'),
   'follower changes produce channel events'
 );
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 1 FROM pg_trigger
+   WHERE NOT tgisinternal AND tgname = 'devices_user_event'),
+  'device row deletions produce per-user revocation events'
+);
+SELECT pg_temp.assert_true(
+  EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'cleanup_realtime_events'),
+  'realtime event retention is scheduled'
+);
 
 INSERT INTO auth.users(id, email, raw_user_meta_data) VALUES
   ('c1111111-1111-4111-8111-111111111111', 'realtime-a@example.test', '{}'),
@@ -201,6 +210,31 @@ SELECT pg_temp.assert_true(
    WHERE user_id = 'c2222222-2222-4222-8222-222222222222'
      AND kind = 'community_removed'),
   'community removals emit a per-user event'
+);
+
+INSERT INTO public.devices(user_id, device_name, device_fingerprint) VALUES
+  ('c2222222-2222-4222-8222-222222222222', 'Coverage device', 'coverage-device');
+DELETE FROM public.devices WHERE device_fingerprint = 'coverage-device';
+
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 1 FROM public.user_events
+   WHERE user_id = 'c2222222-2222-4222-8222-222222222222'
+     AND kind = 'device_revoked'
+     AND payload->>'device_fingerprint' = 'coverage-device'),
+  'deleting a device row emits a per-user revocation event'
+);
+
+INSERT INTO auth.users(id, email, raw_user_meta_data) VALUES
+  ('c7777777-7777-4777-8777-777777777777', 'realtime-delete@example.test', '{}');
+INSERT INTO public.devices(user_id, device_name, device_fingerprint) VALUES
+  ('c7777777-7777-4777-8777-777777777777', 'Account device', 'account-device');
+DELETE FROM auth.users WHERE id = 'c7777777-7777-4777-8777-777777777777';
+SELECT pg_temp.assert_true(
+  NOT EXISTS (
+    SELECT 1 FROM public.user_events
+    WHERE user_id = 'c7777777-7777-4777-8777-777777777777'
+  ),
+  'account deletion skips the device revocation event'
 );
 
 SELECT pg_temp.assert_true(
