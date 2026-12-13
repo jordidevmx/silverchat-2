@@ -4,12 +4,17 @@ function normalizePath(pathname: string): string {
 }
 
 /**
- * Floating prompts and update banners must not cover the first-run onboarding
- * or the chat home. Every other route keeps them.
+ * PWA banners belong to the signed-in app shell. They stay visible from login
+ * onward, including the chats home, and never interrupt the public landing,
+ * auth flows or first-run onboarding.
  */
-export function shouldHideFloatingBanner(pathname: string): boolean {
+export function shouldHidePwaBanner(pathname: string): boolean {
   const path = normalizePath(pathname);
   return (
-    path === "/" || path === "/chats" || path === "/onboarding" || path.startsWith("/onboarding/")
+    path === "/" ||
+    path === "/auth" ||
+    path.startsWith("/auth/") ||
+    path === "/onboarding" ||
+    path.startsWith("/onboarding/")
   );
 }

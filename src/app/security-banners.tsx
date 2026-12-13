@@ -19,6 +19,7 @@ import {
 } from "@/lib/security-banners";
 import { supabase } from "@/lib/supabase";
 import { useSupabaseHealth } from "@/lib/supabase-health";
+import { useTopBannerSlot } from "@/lib/top-banner-slot";
 import { useI18n } from "./providers/i18n-provider";
 
 const DEVICE_POLL_INTERVAL_MS = 60_000;
@@ -43,6 +44,13 @@ export function SecurityBanners() {
 
   const [newDevice, setNewDevice] = useState<DeviceRecord | null>(null);
   const [reenrollVisible, setReenrollVisible] = useState(false);
+  const setSecurityActive = useTopBannerSlot((s) => s.setSecurityActive);
+  const securityActive = Boolean(active && !down && (newDevice || reenrollVisible));
+
+  useEffect(() => {
+    setSecurityActive(securityActive);
+    return () => setSecurityActive(false);
+  }, [securityActive, setSecurityActive]);
 
   useEffect(() => {
     if (!userId || !active) {

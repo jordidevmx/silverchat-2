@@ -27,7 +27,7 @@ test("OfflineBanner and ConnectionBanner never stack simultaneously while offlin
   assert.equal(shouldShowConnectionBanner({ online: true, supabaseDown: false }), false);
 });
 
-test("IOSInstallInstructions clears the desktop left nav rail and UpdateAvailableBanner clears mobile bottom tabs", () => {
+test("IOSInstallInstructions clears the desktop left nav rail and the update prompt uses the inline top banner", () => {
   const iosSrc = readFileSync(
     resolve(root, "src/components/pwa/IOSInstallInstructions.tsx"),
     "utf8",
@@ -43,14 +43,14 @@ test("IOSInstallInstructions clears the desktop left nav rail and UpdateAvailabl
     "utf8",
   );
   assert.equal(
-    updateSrc.includes("bottom-[calc(80px+env(safe-area-inset-bottom))]"),
+    updateSrc.includes('placement="inline"'),
     true,
-    "UpdateAvailableBanner must sit above the 68px mobile bottom tab bar",
+    "UpdateAvailableBanner must render in the authenticated top banner slot",
   );
   assert.equal(
-    updateSrc.includes("lg:bottom-4"),
+    updateSrc.includes('tone="accent"'),
     true,
-    "UpdateAvailableBanner should return to bottom-4 on desktop where nav is a left rail",
+    "UpdateAvailableBanner must use the SilverChat accent banner tone",
   );
 });
 

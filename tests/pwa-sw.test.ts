@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
-import { registerServiceWorker } from "../src/pwa/registerSW.ts";
+import { registerServiceWorker, UPDATE_POLL_INTERVAL_MS } from "../src/pwa/registerSW.ts";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -241,6 +241,152 @@ test("registerServiceWorker skips non-prod and handles waiting -> messageSkipWai
   assert.equal(skipWaitingCalls, 1);
   assert.equal(reloadCalls, 1);
   dispose();
+});
+
+test("registerServiceWorker checks for updates on focus, visibility and reconnect", () => {
+  assert.equal(UPDATE_POLL_INTERVAL_MS, 15 * 60 * 1000);
+  const source = readFileSync(resolve(root, "src/pwa/registerSW.ts"), "utf8");
+  assert.match(source, /visibilitychange/);
+  assert.match(source, /"focus"/);
+  assert.match(source, /"online"/);
+  assert.match(source, /registration\??\.update/);
+  assert.match(source, /removeEventListener/);
+});
+
+test("lifecycle triggers call registration.update and dispose removes them", async () => {
+  const documentListeners = new Map<string, () => void>();
+  const windowListeners = new Map<string, () => void>();
+  const removed: string[] = [];
+  const fakeDocument = {
+    visibilityState: "visible",
+    addEventListener(type: string, handler: () => void) {
+      documentListeners.set(type, handler);
+    },
+    removeEventListener(type: string) {
+      removed.push(`document:${type}`);
+      documentListeners.delete(type);
+    },
+  };
+  const fakeWindow = {
+    addEventListener(type: string, handler: () => void) {
+      windowListeners.set(type, handler);
+    },
+    removeEventListener(type: string) {
+      removed.push(`window:${type}`);
+      windowListeners.delete(type);
+    },
+  };
+  Object.defineProperty(globalThis, "document", { value: fakeDocument, configurable: true });
+  Object.defineProperty(globalThis, "window", { value: fakeWindow, configurable: true });
+  try {
+    let updateCalls = 0;
+    let intervalHandler: (() => void) | undefined;
+    let cleared = false;
+    const dispose = registerServiceWorker(() => {}, {
+      isProd: true,
+      hasServiceWorker: true,
+      setIntervalFn: (handler) => {
+        intervalHandler = handler;
+        return 1;
+      },
+      clearIntervalFn: () => {
+        cleared = true;
+      },
+      createWorkbox: () => ({
+        addEventListener() {},
+        messageSkipWaiting() {},
+        async register() {
+          return {
+            update: async () => {
+              updateCalls++;
+            },
+          } as unknown as ServiceWorkerRegistration;
+        },
+      }),
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.ok(documentListeners.has("visibilitychange"));
+    assert.ok(windowListeners.has("focus"));
+    assert.ok(windowListeners.has("online"));
+
+    documentListeners.get("visibilitychange")?.();
+    assert.equal(updateCalls, 1);
+    fakeDocument.visibilityState = "hidden";
+    documentListeners.get("visibilitychange")?.();
+    assert.equal(updateCalls, 1);
+    windowListeners.get("focus")?.();
+    assert.equal(updateCalls, 2);
+    windowListeners.get("online")?.();
+    assert.equal(updateCalls, 3);
+    intervalHandler?.();
+    assert.equal(updateCalls, 4);
+
+    const focusHandler = windowListeners.get("focus");
+    dispose();
+    assert.equal(cleared, true);
+    assert.deepEqual(
+      [...removed].sort(),
+      ["document:visibilitychange", "window:focus", "window:online"],
+      "dispose must remove every lifecycle listener",
+    );
+    focusHandler?.();
+    assert.equal(updateCalls, 4, "disposed registrations must not poll again");
+  } finally {
+    delete (globalThis as { document?: unknown }).document;
+    delete (globalThis as { window?: unknown }).window;
+  }
+});
+
+test("a disposed registration never attaches lifecycle checks", async () => {
+  const documentListeners = new Map<string, () => void>();
+  const windowListeners = new Map<string, () => void>();
+  const fakeDocument = {
+    visibilityState: "visible",
+    addEventListener(type: string, handler: () => void) {
+      documentListeners.set(type, handler);
+    },
+    removeEventListener() {},
+  };
+  const fakeWindow = {
+    addEventListener(type: string, handler: () => void) {
+      windowListeners.set(type, handler);
+    },
+    removeEventListener() {},
+  };
+  Object.defineProperty(globalThis, "document", { value: fakeDocument, configurable: true });
+  Object.defineProperty(globalThis, "window", { value: fakeWindow, configurable: true });
+  try {
+    let resolveRegister: ((registration: ServiceWorkerRegistration) => void) | undefined;
+    let intervalCalls = 0;
+    const dispose = registerServiceWorker(() => {}, {
+      isProd: true,
+      hasServiceWorker: true,
+      setIntervalFn: () => {
+        intervalCalls++;
+        return 1;
+      },
+      clearIntervalFn: () => {},
+      createWorkbox: () => ({
+        addEventListener() {},
+        messageSkipWaiting() {},
+        register: () =>
+          new Promise<ServiceWorkerRegistration>((resolve) => {
+            resolveRegister = resolve;
+          }),
+      }),
+    });
+
+    dispose();
+    resolveRegister?.({ update: async () => {} } as unknown as ServiceWorkerRegistration);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(intervalCalls, 0);
+    assert.equal(documentListeners.size, 0);
+    assert.equal(windowListeners.size, 0);
+  } finally {
+    delete (globalThis as { document?: unknown }).document;
+    delete (globalThis as { window?: unknown }).window;
+  }
 });
 
 function pngSize(filePath: string) {

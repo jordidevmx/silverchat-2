@@ -1,29 +1,51 @@
-import { RefreshCw } from "lucide-react";
+import { LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 import { useI18n } from "@/app/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
-import { useServiceWorkerUpdate } from "@/pwa/useServiceWorkerUpdate";
+import { TopBanner } from "@/components/ui/top-banner";
+import { useServiceWorkerUpdateStatus } from "@/pwa/ServiceWorkerUpdateProvider";
 
 export function UpdateAvailableBanner() {
-  const { needUpdate, reloadToUpdate } = useServiceWorkerUpdate();
+  const { needUpdate, isUpdating, reloadToUpdate } = useServiceWorkerUpdateStatus();
   const { t } = useI18n();
   if (!needUpdate) return null;
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-4 right-4 z-50 flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/95 p-3 shadow-xl backdrop-blur-xl md:left-auto md:right-4 md:max-w-sm lg:bottom-4"
-    >
-      <span className="text-sm font-medium">{t("New version available.")}</span>
-      <Button
-        type="button"
-        size="sm"
-        className="shrink-0 cursor-pointer"
-        onClick={() => void reloadToUpdate()}
+    <>
+      <TopBanner
+        tone="accent"
+        placement="inline"
+        busy={isUpdating}
+        icon={<Sparkles size={18} aria-hidden="true" />}
+        className="app-banner app-banner-update"
+        action={
+          <Button
+            type="button"
+            size="sm"
+            disabled={isUpdating}
+            aria-busy={isUpdating || undefined}
+            className="app-banner-action no-underline transition-[color,background-color,transform,filter,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:translate-y-px active:scale-[0.97] active:brightness-95 active:shadow-none disabled:cursor-progress disabled:opacity-100"
+            onClick={() => void reloadToUpdate()}
+          >
+            {isUpdating ? (
+              <LoaderCircle size={14} className="app-banner-spinner" aria-hidden="true" />
+            ) : (
+              <RefreshCw size={14} aria-hidden="true" />
+            )}
+            {isUpdating ? t("Updating…") : t("Update")}
+          </Button>
+        }
       >
-        <RefreshCw size={14} aria-hidden="true" />
-        {t("Reload")}
-      </Button>
-    </div>
+        {t("New version available.")}
+      </TopBanner>
+      <span
+        className="sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        data-pwa-live="update"
+      >
+        {isUpdating ? t("Updating…") : ""}
+      </span>
+    </>
   );
 }

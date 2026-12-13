@@ -12,6 +12,7 @@ import { PreferencesProvider } from "@/features/settings/preferences-provider";
 import { AuthProvider, useAuth } from "@/lib/auth-provider";
 import { ClipboardPasteProvider } from "@/lib/clipboard-paste";
 import { isServerError, useSupabaseHealth } from "@/lib/supabase-health";
+import { ServiceWorkerUpdateProvider } from "@/pwa/ServiceWorkerUpdateProvider";
 import { useOnlineStatus } from "@/pwa/useOnlineStatus";
 import { ConnectionBanner } from "./connection-banner";
 import { ChatBackgroundProvider } from "./providers/chat-background-provider";
@@ -78,7 +79,9 @@ export default function App() {
             <AuthProvider>
               <PreferencesProvider>
                 <ChatBackgroundProvider>
-                  <AuthenticatedRouter />
+                  <ServiceWorkerUpdateProvider>
+                    <AuthenticatedRouter />
+                  </ServiceWorkerUpdateProvider>
                 </ChatBackgroundProvider>
               </PreferencesProvider>
             </AuthProvider>

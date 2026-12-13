@@ -1,4 +1,4 @@
-const UPDATE_POLL_INTERVAL_MS = 60 * 60 * 1000;
+export const UPDATE_POLL_INTERVAL_MS = 15 * 60 * 1000;
 
 export interface WorkboxLike {
   addEventListener: (event: string, listener: () => void) => void;
@@ -49,6 +49,7 @@ export function registerServiceWorker(
     ((handle: unknown) => clearInterval(handle as ReturnType<typeof setInterval>));
 
   let updateTimer: unknown;
+  let removeLifecycleListeners: (() => void) | null = null;
   let disposed = false;
   let reloading = false;
 
@@ -72,9 +73,26 @@ export function registerServiceWorker(
       .register()
       .then((registration) => {
         if (!registration || disposed) return;
-        updateTimer = setIntervalFn(() => {
+        const checkForUpdate = () => {
+          if (disposed) return;
           void registration.update().catch(() => undefined);
-        }, UPDATE_POLL_INTERVAL_MS);
+        };
+        updateTimer = setIntervalFn(checkForUpdate, UPDATE_POLL_INTERVAL_MS);
+
+        if (typeof window === "undefined" || typeof document === "undefined") return;
+        const handleVisibility = () => {
+          if (document.visibilityState === "visible") checkForUpdate();
+        };
+        const handleFocus = () => checkForUpdate();
+        const handleOnline = () => checkForUpdate();
+        document.addEventListener("visibilitychange", handleVisibility);
+        window.addEventListener("focus", handleFocus);
+        window.addEventListener("online", handleOnline);
+        removeLifecycleListeners = () => {
+          document.removeEventListener("visibilitychange", handleVisibility);
+          window.removeEventListener("focus", handleFocus);
+          window.removeEventListener("online", handleOnline);
+        };
       })
       .catch(() => undefined);
   };
@@ -88,6 +106,8 @@ export function registerServiceWorker(
 
   const cleanup = () => {
     disposed = true;
+    removeLifecycleListeners?.();
+    removeLifecycleListeners = null;
     if (updateTimer !== undefined) {
       clearIntervalFn(updateTimer);
       updateTimer = undefined;
