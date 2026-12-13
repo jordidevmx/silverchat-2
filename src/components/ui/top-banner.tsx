@@ -4,11 +4,14 @@ import { useI18n } from "@/app/providers/i18n-provider";
 import { cn } from "@/lib/utils";
 import { InfrastructureNotice } from "./auth-surfaces";
 
-export type TopBannerTone = "danger" | "warning" | "info";
+export type TopBannerTone = "danger" | "warning" | "info" | "accent";
+export type TopBannerPlacement = "fixed" | "inline";
 
 export interface TopBannerProps {
   children: ReactNode;
   tone?: TopBannerTone;
+  placement?: TopBannerPlacement;
+  busy?: boolean;
   role?: "status" | "alert";
   icon?: ReactNode;
   action?: ReactNode;
@@ -18,11 +21,15 @@ export interface TopBannerProps {
 }
 
 /**
- * Reusable fixed top-of-viewport banner for infrastructure and security alerts.
+ * Reusable top banner for infrastructure, security and authenticated app
+ * notices. The default fixed placement overlays the viewport edge; inline
+ * placement joins the authenticated shell without covering page headers.
  */
 export function TopBanner({
   children,
   tone = "info",
+  placement = "fixed",
+  busy = false,
   role,
   icon,
   action,
@@ -34,7 +41,12 @@ export function TopBanner({
   const resolvedRole = role ?? (tone === "danger" ? "alert" : "status");
   const resolvedDismissLabel = dismissLabel ?? t("Dismiss");
   return (
-    <div className={cn("top-banner", `top-banner-${tone}`, className)} data-tone={tone}>
+    <div
+      className={cn("top-banner", `top-banner-${tone}`, className)}
+      data-tone={tone}
+      data-placement={placement}
+      aria-busy={busy || undefined}
+    >
       <div className="top-banner-inner">
         <InfrastructureNotice role={resolvedRole} icon={icon}>
           <div className="top-banner-content">

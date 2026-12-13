@@ -504,6 +504,10 @@
     color: var(--foreground);
     border-bottom-color: color-mix(in oklab, var(--primary) 45%, var(--border));
   }
+  .top-banner-accent {
+    color: var(--foreground);
+    border-bottom-color: color-mix(in oklab, var(--neon) 45%, var(--border));
+  }
   .auth-shell,
   .landing {
     min-height: 100dvh;

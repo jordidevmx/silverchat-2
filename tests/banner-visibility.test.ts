@@ -1,32 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { shouldHideFloatingBanner } from "../src/lib/banner-visibility.ts";
+import { shouldHidePwaBanner } from "../src/lib/banner-visibility.ts";
 
-test("floating banners hide on the landing, chats home and onboarding", () => {
+test("PWA banners hide on the landing, auth routes and onboarding", () => {
   for (const path of [
     "/",
-    "/chats",
-    "/chats/",
+    "/auth/login",
+    "/auth/signup",
     "/onboarding",
     "/onboarding/",
     "/onboarding/welcome",
     "/onboarding/pick-username/",
   ]) {
-    assert.equal(shouldHideFloatingBanner(path), true, path);
+    assert.equal(shouldHidePwaBanner(path), true, path);
   }
 });
 
-test("floating banners stay on conversations and every other route", () => {
+test("PWA banners stay on the chats home, conversations and the rest of the app", () => {
   for (const path of [
+    "/chats",
+    "/chats/",
     "/chats/123",
     "/chats/123/",
     "/settings",
     "/settings/appearance",
-    "/auth/login",
     "/novedades",
     "/communities/abc",
     "/profile/alice",
   ]) {
-    assert.equal(shouldHideFloatingBanner(path), false, path);
+    assert.equal(shouldHidePwaBanner(path), false, path);
   }
 });

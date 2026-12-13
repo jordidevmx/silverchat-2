@@ -89,4 +89,9 @@ export const es: Record<string, string> = {
   "Someone just took this username. Try another.":
     "Alguien acaba de tomar este nombre de usuario. Prueba con otro.",
   "Bio must be 160 characters or fewer": "La biografía debe tener 160 caracteres o menos",
+  Update: "Actualizar",
+  "Updating…": "Actualizando…",
+  "Enabling…": "Activando…",
+  "Enable notifications for messages and calls.":
+    "Activa las notificaciones para mensajes y llamadas.",
 };

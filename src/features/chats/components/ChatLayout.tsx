@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { type PropsWithChildren, type ReactNode, useSyncExternalStore } from "react";
+import { PwaTopBanners } from "@/components/pwa/PwaTopBanners";
 import { ShellBackdrop } from "@/components/ui/shell-backdrop";
 import { ActiveCallBanner } from "@/features/calls/components/ActiveCallBanner";
 import { useMessageText } from "@/features/messages/i18n";
@@ -36,6 +37,7 @@ export function ChatLayout({
       <AppNavigation />
       <div className="authenticated-content">
         <ShellBackdrop />
+        <PwaTopBanners />
         <ActiveCallBanner />
         <PendingDeletionBanner />
         {list ? (

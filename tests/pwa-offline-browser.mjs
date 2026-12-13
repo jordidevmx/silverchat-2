@@ -276,6 +276,21 @@ try {
   // One-time notification permission prompt (when VITE_VAPID_PUBLIC_KEY is set on test server).
   const notifPrompt = page.locator("aside[aria-label='Notifications']");
   if ((await notifPrompt.count()) > 0) {
+    assert.equal(
+      await notifPrompt.locator(".top-banner").getAttribute("data-placement"),
+      "inline",
+      "Notification prompt must render as an inline top banner",
+    );
+    assert.equal(
+      await notifPrompt.evaluate((el) => Boolean(el.closest(".pwa-banner-stack"))),
+      true,
+      "Notification prompt must sit in the authenticated PWA banner stack",
+    );
+    assert.equal(
+      await notifPrompt.evaluate((el) => Boolean(el.closest(".authenticated-content"))),
+      true,
+      "PWA banner stack must live inside the authenticated content",
+    );
     await notifPrompt.getByRole("button", { name: "Not now", exact: true }).click();
     await notifPrompt.waitFor({ state: "detached" });
     const dismissedFlag = await page.evaluate(() =>

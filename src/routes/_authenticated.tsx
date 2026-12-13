@@ -1,6 +1,5 @@
 import { Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { IOSInstallInstructions } from "@/components/pwa/IOSInstallInstructions";
-import { NotificationPermissionPrompt } from "@/components/pwa/NotificationPermissionPrompt";
 import { AppSkeleton } from "@/features/auth/components";
 import { nextDestination, safeRedirect } from "@/features/auth/navigation";
 import type { AuthState } from "@/features/auth/types";
@@ -16,7 +15,6 @@ import { PendingDeletionBanner } from "@/features/settings/components/PendingDel
 import { QueryState } from "@/features/settings/components/shared";
 import { usePreferences } from "@/features/settings/preferences-provider";
 import { useAuth } from "@/lib/auth-provider";
-import { shouldHideFloatingBanner } from "@/lib/banner-visibility";
 import { usePushSubscriptionSync } from "@/pwa/usePushSubscription";
 export function requireAuthentication(auth: AuthState, href: string, pathname: string) {
   if (auth.sessionExpired) return;
@@ -40,8 +38,6 @@ export function AuthenticatedLayout() {
   const section = useRouterState({
     select: (state) => state.location.pathname.split("/")[1]?.toLowerCase(),
   });
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const hideFloating = shouldHideFloatingBanner(pathname);
   const activeUserId = auth.user && !auth.mfaRequired ? auth.user.id : null;
   usePushSubscriptionSync(activeUserId, settings ? settings.notifications_enabled : null);
   if (!auth.user || auth.mfaRequired) return <AppSkeleton />;
@@ -65,7 +61,6 @@ export function AuthenticatedLayout() {
     <CallProvider>
       <AccountLanguageSync />
       {content}
-      {!hideFloating && <NotificationPermissionPrompt />}
     </CallProvider>
   );
 }
