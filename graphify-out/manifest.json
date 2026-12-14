@@ -756,15 +756,15 @@
     "semantic_hash": ""
   },
   "src/features/calls/components/ActiveCallBanner.tsx": {
-    "mtime": 1796749703.0118985,
-    "seen": 1796757364.7672513,
-    "ast_hash": "94b8e9a2ee84dc17b439840558f4f5de",
+    "mtime": 1797268090.445604,
+    "seen": 1797268111.9725015,
+    "ast_hash": "8a2c54e4338d81f2bed009dcac1cdb0a",
     "semantic_hash": ""
   },
   "src/features/calls/components/ActiveCallModal.tsx": {
-    "mtime": 1796749703.012899,
-    "seen": 1796757364.7672522,
-    "ast_hash": "448c3e33738cb800272d7c2342a25901",
+    "mtime": 1797268090.445604,
+    "seen": 1797268111.9725027,
+    "ast_hash": "5c3f32b60cd9e2bf48775d41a724c96c",
     "semantic_hash": ""
   },
   "src/features/calls/components/CallAvatar.tsx": {
@@ -774,9 +774,9 @@
     "semantic_hash": ""
   },
   "src/features/calls/components/CallControls.tsx": {
-    "mtime": 1795152303.84015,
-    "seen": 1796330807.8503997,
-    "ast_hash": "4322b0ea01df544da8204d4497d7a916",
+    "mtime": 1797268090.4466043,
+    "seen": 1797268111.9725046,
+    "ast_hash": "29908c972a94e7252d60aac4d676e4c4",
     "semantic_hash": ""
   },
   "src/features/calls/components/CallEventCard.tsx": {
@@ -798,9 +798,9 @@
     "semantic_hash": ""
   },
   "src/features/calls/components/CallProvider.tsx": {
-    "mtime": 1796749703.0159,
-    "seen": 1796757364.7672615,
-    "ast_hash": "b0b050993380a33f316e65f551ef63b9",
+    "mtime": 1797268090.447604,
+    "seen": 1797268111.9725158,
+    "ast_hash": "fe45db70ece1e150fd0b40dda8325182",
     "semantic_hash": ""
   },
   "src/features/calls/components/CallVideo.tsx": {
@@ -816,21 +816,21 @@
     "semantic_hash": ""
   },
   "src/features/calls/components/FloatingCallWindow.tsx": {
-    "mtime": 1796749703.0169065,
-    "seen": 1796757364.767265,
-    "ast_hash": "e8afc219b2fd55f1c18fde48258a03cc",
+    "mtime": 1797268090.447604,
+    "seen": 1797268111.9725192,
+    "ast_hash": "b545aa04ee828014d6175d16e7c6a30d",
     "semantic_hash": ""
   },
   "src/features/calls/components/IncomingCallModal.tsx": {
-    "mtime": 1796749703.0169065,
-    "seen": 1796757364.767266,
-    "ast_hash": "521e0c0dad8cef7fffddd2a7a304cb75",
+    "mtime": 1797268090.448604,
+    "seen": 1797268111.9725196,
+    "ast_hash": "4be90667c6b81607c2b7c26b996f3a88",
     "semantic_hash": ""
   },
   "src/features/calls/components/NewCallModal.tsx": {
-    "mtime": 1796749703.017899,
-    "seen": 1796757364.7672675,
-    "ast_hash": "e2387e399ff346d94f69ea6c7f146f8a",
+    "mtime": 1797268090.448604,
+    "seen": 1797268111.9725215,
+    "ast_hash": "ce31389d72eb9ee7c90aa628ef59bec0",
     "semantic_hash": ""
   },
   "src/features/calls/components/OutgoingCallModal.tsx": {
@@ -846,9 +846,9 @@
     "semantic_hash": ""
   },
   "src/features/calls/hooks/useActiveCallControls.ts": {
-    "mtime": 1796749703.0188985,
-    "seen": 1796757364.7672698,
-    "ast_hash": "368d6264eff7a122fcbea384ad092c43",
+    "mtime": 1797268090.4496043,
+    "seen": 1797268111.972525,
+    "ast_hash": "e24ebf0e738fee1ddbc10036fd64eeb9",
     "semantic_hash": ""
   },
   "src/features/calls/hooks/useCallSounds.ts": {
@@ -882,27 +882,27 @@
     "semantic_hash": ""
   },
   "src/features/calls/hooks/useStartCall.ts": {
-    "mtime": 1796749703.0211701,
-    "seen": 1796757364.7672787,
-    "ast_hash": "15712e212f53f668bbe6981bf9025e08",
+    "mtime": 1797268090.4506042,
+    "seen": 1797268111.9725342,
+    "ast_hash": "cc4af52ee0f8099448ab0b37d06f818b",
     "semantic_hash": ""
   },
   "src/features/calls/hooks/useVoiceCallStart.ts": {
-    "mtime": 1796749703.0221684,
-    "seen": 1796757364.7672794,
-    "ast_hash": "a4310f43659d3a8696375216b53a642c",
+    "mtime": 1797268090.4506042,
+    "seen": 1797268111.9725351,
+    "ast_hash": "fffaecd83a525aa9d17f8c75a3ef244c",
     "semantic_hash": ""
   },
   "src/features/calls/i18n.ts": {
-    "mtime": 1796749703.0221684,
-    "seen": 1796757364.76728,
-    "ast_hash": "2b5511247b7b7d5d834064e954aca11e",
+    "mtime": 1797268090.4506042,
+    "seen": 1797268111.9725358,
+    "ast_hash": "26a014b4339ea79103bdd08d93df3cfb",
     "semantic_hash": ""
   },
   "src/features/calls/lib/callActions.ts": {
-    "mtime": 1796749703.023176,
-    "seen": 1796757364.7672818,
-    "ast_hash": "b02a7b842e2b33b0828ddc4bb51cf04f",
+    "mtime": 1797268090.4516044,
+    "seen": 1797268111.9725375,
+    "ast_hash": "d6ad89d68dcba46abc99a089847b0022",
     "semantic_hash": ""
   },
   "src/features/calls/lib/callEligibility.ts": {
@@ -936,9 +936,9 @@
     "semantic_hash": ""
   },
   "src/features/calls/lib/cameraPromotion.ts": {
-    "mtime": 1795630915.579719,
-    "seen": 1796330807.850419,
-    "ast_hash": "36505d5bb07d23244ce1f465b3b41c85",
+    "mtime": 1797268090.4526038,
+    "seen": 1797268111.972548,
+    "ast_hash": "4b7ecab0e56ceb98d7fb62229115cc61",
     "semantic_hash": ""
   },
   "src/features/calls/lib/floatingWindowGeometry.ts": {
@@ -954,9 +954,9 @@
     "semantic_hash": ""
   },
   "src/features/calls/lib/roomConnection.ts": {
-    "mtime": 1796749703.0271754,
-    "seen": 1796757364.7672958,
-    "ast_hash": "03f3a8d92e284456d213f59b772c4bf8",
+    "mtime": 1797268090.455604,
+    "seen": 1797268111.9725592,
+    "ast_hash": "f1d97560d30f248eb059ed958507e0b9",
     "semantic_hash": ""
   },
   "src/features/calls/lib/startCallRpc.ts": {
@@ -966,15 +966,15 @@
     "semantic_hash": ""
   },
   "src/features/calls/stores/callStore.ts": {
-    "mtime": 1796749703.0281684,
-    "seen": 1796757364.7672973,
-    "ast_hash": "67ceb16d9a6d2ff4b91dd02579c639c8",
+    "mtime": 1797268090.455604,
+    "seen": 1797268111.9725616,
+    "ast_hash": "3b2a42598d0289b4dd3bc318c13723bc",
     "semantic_hash": ""
   },
   "src/features/calls/types.ts": {
-    "mtime": 1796749703.0281684,
-    "seen": 1796757364.7672982,
-    "ast_hash": "e9f2b1f8005aa47802eb25696c8eef33",
+    "mtime": 1797268090.4566038,
+    "seen": 1797268111.9725623,
+    "ast_hash": "d45346b7029aa25f5959fea8cc27fa1f",
     "semantic_hash": ""
   },
   "src/features/chat-growth/components/ChannelInviteAdminModal.tsx": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   "src/features/chat-settings/components/ContactProfileModal.tsx": {
-    "mtime": 1796749703.0291684,
-    "seen": 1796757364.7673097,
-    "ast_hash": "2016a70dad563e5ca842b8406f17587b",
+    "mtime": 1797268090.4566038,
+    "seen": 1797268111.9725726,
+    "ast_hash": "93c1ad3cbda3de92a06e1dccf845e561",
     "semantic_hash": ""
   },
   "src/features/chat-settings/components/GroupInviteSection.tsx": {
@@ -3654,9 +3654,9 @@
     "semantic_hash": ""
   },
   "tests/call-events.test.ts": {
-    "mtime": 1796749703.0511682,
-    "seen": 1796757364.767738,
-    "ast_hash": "91e83bdaea79be3d9b28993e75801442",
+    "mtime": 1797268090.458604,
+    "seen": 1797268111.9730275,
+    "ast_hash": "3bae8115c496d9eccadfb96a2cfa36d6",
     "semantic_hash": ""
   },
   "tests/call-minimized-browser.mjs": {
@@ -3672,9 +3672,9 @@
     "semantic_hash": ""
   },
   "tests/calls-room-connection.test.ts": {
-    "mtime": 1796749703.0531695,
-    "seen": 1796757364.7677436,
-    "ast_hash": "363d2306875d95d6e39aee76090df684",
+    "mtime": 1797268090.4616039,
+    "seen": 1797268111.973039,
+    "ast_hash": "791f79c9c2307163de82e57c1137c91b",
     "semantic_hash": ""
   },
   "tests/calls-start-rpc.test.ts": {
@@ -5250,9 +5250,9 @@
     "semantic_hash": ""
   },
   "src/features/calls/components/JoinCallBanner.tsx": {
-    "mtime": 1796749703.017899,
-    "seen": 1796757364.7672668,
-    "ast_hash": "683ea07b560518e08811b7b74d63c299",
+    "mtime": 1797268090.448604,
+    "seen": 1797268111.9725206,
+    "ast_hash": "c36a2fa7c9a09e2c37ef81908562fe29",
     "semantic_hash": ""
   },
   "src/features/calls/hooks/useActiveGroupCall.ts": {
@@ -5274,9 +5274,9 @@
     "semantic_hash": ""
   },
   "src/features/calls/lib/activeGroupCall.ts": {
-    "mtime": 1797203832.6748893,
-    "seen": 1797203853.5830865,
-    "ast_hash": "38fc9e2722ad5b4ce628f024203a2389",
+    "mtime": 1797268090.4516044,
+    "seen": 1797268111.9725366,
+    "ast_hash": "2da43b56ae0fd936e0da3039c4916f6d",
     "semantic_hash": ""
   },
   "src/features/calls/lib/callParticipantsQuery.ts": {
@@ -5340,9 +5340,9 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/source-keys.json": {
-    "mtime": 1797203832.688889,
-    "seen": 1797203853.5833852,
-    "ast_hash": "1d7759a7e6a8baa8639bf1926acd273c",
+    "mtime": 1797268090.4576042,
+    "seen": 1797268111.972842,
+    "ast_hash": "811d0677565dcc7e1e6f233d490b080b",
     "semantic_hash": ""
   },
   "src/lib/language-registry.ts": {
@@ -6141,6 +6141,180 @@
     "mtime": 1797196692.2549796,
     "seen": 1797203853.5837998,
     "ast_hash": "da3f4a2e9d19f1dbb30d5f78b98b082a",
+    "semantic_hash": ""
+  },
+  "src/features/calls/components/CallMediaGuide.tsx": {
+    "mtime": 1797268090.4466043,
+    "seen": 1797268111.9725106,
+    "ast_hash": "5a6bd0f412b4c22c02027e1a3671086e",
+    "semantic_hash": ""
+  },
+  "src/features/calls/components/CallMediaNotice.tsx": {
+    "mtime": 1797268090.447604,
+    "seen": 1797268111.9725115,
+    "ast_hash": "a2e9896029e054a5320fb628c04b8341",
+    "semantic_hash": ""
+  },
+  "src/features/calls/components/PendingCallResume.tsx": {
+    "mtime": 1797268090.4496043,
+    "seen": 1797268111.972523,
+    "ast_hash": "00486646d29ebbe0b13923a38157750b",
+    "semantic_hash": ""
+  },
+  "src/features/calls/hooks/useMediaRecoveryWatcher.ts": {
+    "mtime": 1797268090.4496043,
+    "seen": 1797268111.9725335,
+    "ast_hash": "ea1db65de21f7010d5cd5cc13e28c84a",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/callStartError.ts": {
+    "mtime": 1797268090.4526038,
+    "seen": 1797268111.9725444,
+    "ast_hash": "bbf4ef333cec6ba8a4f8bfa10e70c3f2",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/callStartFeedback.ts": {
+    "mtime": 1797268090.4526038,
+    "seen": 1797268111.9725456,
+    "ast_hash": "cbb13a9beddea98f2544de68f8fa324e",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/mediaAccess.ts": {
+    "mtime": 1797268090.4536037,
+    "seen": 1797268111.9725513,
+    "ast_hash": "b22af0094273d5113b0ba884864098f2",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/mediaDiagnosis.ts": {
+    "mtime": 1797268090.4536037,
+    "seen": 1797268111.9725523,
+    "ast_hash": "c5abee270ccaa9eaf27725031900e978",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/mediaGuidePlatform.ts": {
+    "mtime": 1797268090.4536037,
+    "seen": 1797268111.9725533,
+    "ast_hash": "2c3c508738b7e37bba1766aee8809a1f",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/mediaGuideSteps.ts": {
+    "mtime": 1797268090.4536037,
+    "seen": 1797268111.972554,
+    "ast_hash": "216b52d5b1c3f1a1d9d1570fd8d6b9b1",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/mediaRecovery.ts": {
+    "mtime": 1797268090.4546037,
+    "seen": 1797268111.9725544,
+    "ast_hash": "b05116084d4fed4944f8362824b8de09",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/mediaRepair.ts": {
+    "mtime": 1797268090.4546037,
+    "seen": 1797268111.9725552,
+    "ast_hash": "13965e86911ea0ee0aeb5d3c785c8010",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/pendingCall.ts": {
+    "mtime": 1797268090.4546037,
+    "seen": 1797268111.972558,
+    "ast_hash": "ebfe192cb2fe99c5fe892c9f503c217c",
+    "semantic_hash": ""
+  },
+  "src/features/calls/lib/startMedia.ts": {
+    "mtime": 1797268090.455604,
+    "seen": 1797268111.972561,
+    "ast_hash": "26066e20f8ccc7b598c8629261e7c526",
+    "semantic_hash": ""
+  },
+  "tests/call-media-recovery-browser.mjs": {
+    "mtime": 1797268090.458604,
+    "seen": 1797268111.9730284,
+    "ast_hash": "874c1109c7bbe9bb5f9e3ac6403a0e49",
+    "semantic_hash": ""
+  },
+  "tests/calls-media-access.test.ts": {
+    "mtime": 1797268090.459604,
+    "seen": 1797268111.9730308,
+    "ast_hash": "1f24390dab6bbce9a23a34b77a5922a0",
+    "semantic_hash": ""
+  },
+  "tests/calls-media-diagnosis.test.ts": {
+    "mtime": 1797268090.459604,
+    "seen": 1797268111.9730318,
+    "ast_hash": "da5927f0406afe7339d0ad02a8bea87c",
+    "semantic_hash": ""
+  },
+  "tests/calls-media-guide.test.ts": {
+    "mtime": 1797268090.459604,
+    "seen": 1797268111.9730325,
+    "ast_hash": "bb51e5337a1d21a435c44c6630aa4339",
+    "semantic_hash": ""
+  },
+  "tests/calls-media-platform.test.ts": {
+    "mtime": 1797268090.4606042,
+    "seen": 1797268111.973033,
+    "ast_hash": "282550ffbd1d262cf68fd2e35d29bc9f",
+    "semantic_hash": ""
+  },
+  "tests/calls-media-repair.test.ts": {
+    "mtime": 1797268090.4606042,
+    "seen": 1797268111.9730337,
+    "ast_hash": "a86788c7f7f4b67077ec5636672ff41d",
+    "semantic_hash": ""
+  },
+  "tests/calls-media-store.test.ts": {
+    "mtime": 1797268090.4606042,
+    "seen": 1797268111.9730344,
+    "ast_hash": "e2b8b415b2f471023c452f612104c534",
+    "semantic_hash": ""
+  },
+  "tests/calls-start-feedback.test.ts": {
+    "mtime": 1797268090.4616039,
+    "seen": 1797268111.9730396,
+    "ast_hash": "c71b91f8cc4e8b44b5aad85f7ffe8c4f",
+    "semantic_hash": ""
+  },
+  "tests/calls-start-media.test.ts": {
+    "mtime": 1797268090.4626033,
+    "seen": 1797268111.9730403,
+    "ast_hash": "5b68370898258bf4f07a55fa4c4ce949",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-10-call-media-recovery.md": {
+    "mtime": 1797268090.442604,
+    "seen": 1797268111.973232,
+    "ast_hash": "680ae0ee7c5a5f9f50aa4e855288e9e4",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-11-call-media-diagnosis.md": {
+    "mtime": 1797268090.4436035,
+    "seen": 1797268111.973235,
+    "ast_hash": "2c08f1015f74b27ec2e6004eb2309baa",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-13-call-media-consent.md": {
+    "mtime": 1797268090.4436035,
+    "seen": 1797268111.9732385,
+    "ast_hash": "946176e47af7aa448eab7db650c38560",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-10-call-media-recovery-design.md": {
+    "mtime": 1797268090.4436035,
+    "seen": 1797268111.9732625,
+    "ast_hash": "351454f2f0307dc2e279813aa947030c",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-11-call-media-diagnosis-design.md": {
+    "mtime": 1797268090.4446034,
+    "seen": 1797268111.973265,
+    "ast_hash": "44f8ccf548623044815dd73924cd8a23",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-13-call-media-consent-design.md": {
+    "mtime": 1797268090.445604,
+    "seen": 1797268111.9732678,
+    "ast_hash": "286a81ca786002dc83b0efeea449d168",
     "semantic_hash": ""
   }
 }
