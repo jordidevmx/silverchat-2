@@ -7,11 +7,16 @@ import type { LocalAudioTrack, LocalVideoTrack, Room } from "livekit-client";
 import { create } from "zustand";
 import { ringDeadlineFrom } from "../lib/callState.ts";
 import {
+  type CallMediaState,
   type CallMember,
   type CallParticipant,
   type CallPhase,
   type CallScope,
   type CallType,
+  type MediaAvailability,
+  type MediaDevice,
+  type MediaDiagnosis,
+  type PendingCall,
   RING_TIMEOUT_MS,
 } from "../types.ts";
 
@@ -44,6 +49,18 @@ const defaults = {
   isMicEnabled: true,
   isCameraEnabled: false,
   isSpeakerOn: true,
+  /** Local capture truth. "unknown" until the call resolves it; a failed
+   * publish sets isMicEnabled/isCameraEnabled false and the cause here. */
+  media: {
+    mic: "unknown",
+    camera: "unknown",
+    cameraConnecting: false,
+    diagnosis: {},
+    preferred: {},
+    help: null,
+  } as CallMediaState,
+  /** A start/join the user could not complete because of media. */
+  pendingCall: null as PendingCall | null,
   isMinimized: false,
   floatingVideoClosed: false,
   answeredAt: null as string | null,
@@ -76,6 +93,49 @@ export function resetCallStoreIfCurrent(callId: string): void {
 /** Set the transient status note. */
 export function notifyCall(note: string | null) {
   useCallStore.setState({ note });
+}
+
+/** Record how a local device is doing without disturbing the other one. */
+export function setMediaAvailability(device: MediaDevice, value: MediaAvailability) {
+  const { media } = useCallStore.getState();
+  useCallStore.setState({ media: { ...media, [device]: value } });
+}
+
+/** Store the precise cause for one device, so the guide opens with it. */
+export function setMediaDiagnosis(device: MediaDevice, value: MediaDiagnosis) {
+  const { media } = useCallStore.getState();
+  useCallStore.setState({
+    media: { ...media, diagnosis: { ...media.diagnosis, [device]: value } },
+  });
+}
+
+/** Remember (or clear) the input that actually worked, per device. */
+export function setPreferredDevice(device: MediaDevice, deviceId: string | undefined) {
+  const { media } = useCallStore.getState();
+  const preferred = { ...media.preferred };
+  if (deviceId) preferred[device] = deviceId;
+  else delete preferred[device];
+  useCallStore.setState({ media: { ...media, preferred } });
+}
+
+/** Open the step-by-step guide for one device. Consent mode shows the
+ * friendly pre-permission card instead of the error framing. */
+export function openMediaHelp(device: MediaDevice, mode?: "consent") {
+  const { media } = useCallStore.getState();
+  useCallStore.setState({
+    media: { ...media, help: mode ? { device, mode } : { device } },
+  });
+}
+
+export function closeMediaHelp() {
+  const { media } = useCallStore.getState();
+  if (!media.help) return;
+  useCallStore.setState({ media: { ...media, help: null } });
+}
+
+/** Remember (or clear) the call a media failure interrupted. */
+export function setPendingCall(pending: PendingCall | null) {
+  useCallStore.setState({ pendingCall: pending });
 }
 
 /** Minimize the active call so the user can navigate the app freely. */
@@ -132,6 +192,7 @@ export function enterIncomingCall(
   expiresInMs: number,
   selfId: string | null = null,
 ) {
+  const { media } = useCallStore.getState();
   useCallStore.setState({
     ...defaults,
     phase: "incoming-ringing",
@@ -139,6 +200,7 @@ export function enterIncomingCall(
     other,
     selfId,
     ringDeadline: ringDeadlineFrom(expiresInMs),
+    media: { ...defaults.media, preferred: media.preferred },
   });
 }
 
@@ -148,6 +210,7 @@ export function enterOutgoingCall(
   other: CallParticipant,
   selfId: string | null = null,
 ) {
+  const { media } = useCallStore.getState();
   useCallStore.setState({
     ...defaults,
     phase: "outgoing-ringing",
@@ -155,5 +218,6 @@ export function enterOutgoingCall(
     other,
     selfId,
     ringDeadline: ringDeadlineFrom(RING_TIMEOUT_MS),
+    media: { ...defaults.media, preferred: media.preferred },
   });
 }

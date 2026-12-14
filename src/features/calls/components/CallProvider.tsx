@@ -9,6 +9,7 @@ import { useCallParticipantProfiles } from "../hooks/useCallParticipantProfiles"
 import { useCallSounds } from "../hooks/useCallSounds";
 import { useIncomingCall } from "../hooks/useIncomingCall";
 import { useLiveKitRoom } from "../hooks/useLiveKitRoom";
+import { useMediaRecoveryWatcher } from "../hooks/useMediaRecoveryWatcher";
 import { useCallText } from "../i18n";
 import { resolveActiveCallSurface, shouldResetFloatingVideoClosed } from "../lib/callPresentation";
 import { primaryRemoteVideo } from "../lib/callSelectors";
@@ -19,6 +20,7 @@ import { CallModalShell } from "./CallModalShell";
 import { FloatingCallWindow } from "./FloatingCallWindow";
 import { IncomingCallModal } from "./IncomingCallModal";
 import { OutgoingCallModal } from "./OutgoingCallModal";
+import { PendingCallResume } from "./PendingCallResume";
 
 function CallNotice() {
   const note = useCallStore((state) => state.note);
@@ -87,6 +89,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   useIncomingCall(user && !mfaRequired ? user.id : undefined);
   useCallLifecycle((note) => notifyCall(noteText(note, say)));
   useCallSounds(phase);
+  useMediaRecoveryWatcher();
 
   const activeSurface = resolveActiveCallSurface({
     phase,
@@ -119,6 +122,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       {phase === "answered" && call && <ActiveCallSession />}
       {activeSurface.surface === "fullscreen" && <ActiveCallModal />}
       {activeSurface.surface === "floating-video" && <FloatingCallWindow />}
+      <PendingCallResume />
     </>
   );
 }

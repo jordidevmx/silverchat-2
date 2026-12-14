@@ -14,11 +14,13 @@ function ActionButton({
   label,
   className,
   onClick,
+  disabled,
   children,
 }: {
   label: string;
   className: string;
   onClick: () => void;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -27,7 +29,8 @@ function ActionButton({
         type="button"
         aria-label={label}
         onClick={onClick}
-        className={`grid size-16 cursor-pointer place-items-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${className}`}
+        disabled={disabled}
+        className={`grid size-16 cursor-pointer place-items-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-60 ${className}`}
       >
         {children}
       </button>
@@ -42,6 +45,7 @@ export function IncomingCallModal() {
   const other = useCallStore((state) => state.other);
   const ringDeadline = useCallStore((state) => state.ringDeadline);
   const [remaining, setRemaining] = useState(RING_TIMEOUT_MS);
+  const [accepting, setAccepting] = useState(false);
 
   useEffect(() => {
     const tick = () => setRemaining(ringRemainingMs(ringDeadline));
@@ -53,13 +57,17 @@ export function IncomingCallModal() {
   if (!call || !other) return null;
 
   const accept = async () => {
-    const outcome = await acceptIncomingCall();
-    if (outcome === "permission") {
-      notifyCall(say("Camera/microphone access is required. Enable it in your browser settings."));
-    } else if (outcome === "full") {
-      notifyCall(say("Call is full"));
-    } else if (outcome === "error") {
-      notifyCall(say("Call failed. Try again."));
+    if (accepting) return;
+    setAccepting(true);
+    try {
+      const outcome = await acceptIncomingCall();
+      if (outcome === "full") {
+        notifyCall(say("Call is full"));
+      } else if (outcome === "error") {
+        notifyCall(say("Call failed. Try again."));
+      }
+    } finally {
+      setAccepting(false);
     }
   };
 
@@ -126,6 +134,7 @@ export function IncomingCallModal() {
           label={say("Accept")}
           className="call-breathe bg-neon hover:brightness-110"
           onClick={() => void accept()}
+          disabled={accepting}
         >
           <Phone size={26} />
         </ActionButton>

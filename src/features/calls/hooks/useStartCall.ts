@@ -3,27 +3,20 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-provider";
 import { supabase } from "@/lib/supabase";
-import { fetchActiveCallInChat, joinActiveGroupCall } from "../lib/activeGroupCall";
-import { requestCallPermissions } from "../lib/callActions";
+import {
+  enterJoinedGroupCall,
+  fetchActiveCallInChat,
+  joinActiveGroupCall,
+} from "../lib/activeGroupCall";
 import { canStartCallInPhase } from "../lib/callPresentation";
+import { CallStartError } from "../lib/callStartError";
 import { GROUP_RING_ALL_LIMIT } from "../lib/groupCall";
 import { invokeStartCall } from "../lib/startCallRpc";
+import { checkStartMedia } from "../lib/startMedia";
 import { enterOutgoingCall, useCallStore } from "../stores/callStore";
 import type { CallParticipant, CallType } from "../types";
 
-/** Typed start failure so the UI can pick the right toast. Parameter
- * properties are avoided (erasableSyntaxOnly tsconfig). */
-export class CallStartError extends Error {
-  kind: "permission" | "busy" | "error" | "selection-required" | "unavailable";
-  constructor(
-    kind: "permission" | "busy" | "error" | "selection-required" | "unavailable",
-    cause?: unknown,
-  ) {
-    super(kind);
-    this.kind = kind;
-    this.cause = cause;
-  }
-}
+export { CallStartError } from "../lib/callStartError";
 
 function isBusyError(message: string): boolean {
   // Covers all three start_call rejections: caller busy ("You are already in
@@ -42,6 +35,10 @@ interface StartCallInput {
   type: CallType;
   /** Group calls above 20 members pass the selected invitees. */
   memberIds?: string[];
+  /** Input that worked during recovery; the pre-check probes it first. */
+  deviceId?: string;
+  /** A completed consent repair: the resume probes instead of re-consenting. */
+  consented?: boolean;
 }
 
 async function resolveParticipant(chatId: string, userId: string): Promise<CallParticipant> {
@@ -88,26 +85,28 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     // second call instead of letting a member who left come back.
     const active = await fetchActiveCallInChat(input.chatId);
     if (active) {
-      const granted = await requestCallPermissions(false);
-      if (granted !== "ok") throw new CallStartError(granted);
+      const media = await checkStartMedia(
+        { type: "voice", deviceId: input.deviceId },
+        {},
+        { consented: input.consented },
+      );
+      if (!media.ok) {
+        throw new CallStartError(
+          media.consent ? "media-consent" : "media",
+          undefined,
+          media.diagnosis,
+          media.device,
+        );
+      }
       const joined = await joinActiveGroupCall(active.id);
       if (!joined.ok) throw new CallStartError(joined.full ? "busy" : "error");
-      useCallStore.setState({
-        phase: "answered",
-        selfId: userId,
-        answeredAt: new Date().toISOString(),
-        isCameraEnabled: false,
-        isMicEnabled: true,
-        call: {
-          id: active.id,
-          chatId: input.chatId,
-          type: active.type,
-          scope: "group",
-          title: chatRow.name ?? "",
-          avatarUrl: chatRow.avatar_url ?? null,
-          roomName: "",
-          initiatorId: null,
-        },
+      enterJoinedGroupCall({
+        id: active.id,
+        chatId: input.chatId,
+        type: active.type,
+        title: chatRow.name ?? "",
+        userId,
+        avatarUrl: chatRow.avatar_url ?? null,
       });
       return;
     }
@@ -121,8 +120,19 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     }
   }
 
-  const granted = await requestCallPermissions(input.type === "video");
-  if (granted !== "ok") throw new CallStartError(granted);
+  const media = await checkStartMedia(
+    { type: input.type, deviceId: input.deviceId },
+    {},
+    { consented: input.consented },
+  );
+  if (!media.ok) {
+    throw new CallStartError(
+      media.consent ? "media-consent" : "media",
+      undefined,
+      media.diagnosis,
+      media.device,
+    );
+  }
 
   const { data: callId, error } = await invokeStartCall(supabase, {
     p_chat_id: input.chatId,

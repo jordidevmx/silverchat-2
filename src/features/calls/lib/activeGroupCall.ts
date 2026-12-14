@@ -1,8 +1,42 @@
 // Active-call lookup for the group chat surface. Provider calls stay here so
 // the banner component never imports the Supabase client.
+
 import { supabase } from "@/lib/supabase";
+import { useCallStore } from "../stores/callStore.ts";
 import type { CallType } from "../types.ts";
 import { invokeCallRpc, invokeJoinCall } from "./callRpc.ts";
+
+/** Enter an answered group call after a successful join. Shared by the chat
+ * banner and the pending-call recovery path so both write identical state. */
+export function enterJoinedGroupCall(input: {
+  id: string;
+  chatId: string;
+  type: CallType;
+  title: string;
+  userId: string | null;
+  avatarUrl?: string | null;
+}): void {
+  useCallStore.setState({
+    phase: "answered",
+    selfId: input.userId,
+    answeredAt: new Date().toISOString(),
+    isCameraEnabled: false,
+    // The truth is only known after the room publishes; the store must not
+    // claim the mic is on before then.
+    isMicEnabled: false,
+    pendingCall: null,
+    call: {
+      id: input.id,
+      chatId: input.chatId,
+      type: input.type,
+      scope: "group",
+      title: input.title,
+      avatarUrl: input.avatarUrl ?? null,
+      roomName: "",
+      initiatorId: null,
+    },
+  });
+}
 
 export interface ActiveChatCall {
   id: string;

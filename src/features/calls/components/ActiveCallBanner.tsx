@@ -5,7 +5,8 @@ import { useCallText } from "../i18n";
 import { formatDuration } from "../lib/callFormatter";
 import { resolveActiveCallSurface } from "../lib/callPresentation";
 import { primaryRemoteVideo } from "../lib/callSelectors";
-import { maximizeActiveCall, useCallStore } from "../stores/callStore";
+import { isMediaFailure } from "../lib/mediaAccess";
+import { maximizeActiveCall, openMediaHelp, useCallStore } from "../stores/callStore";
 
 /** Sticky in-flow top banner rendered while an active voice call (or a video
  * call whose floating window was closed) is minimized. */
@@ -19,6 +20,7 @@ export function ActiveCallBanner() {
   const floatingVideoClosed = useCallStore((state) => state.floatingVideoClosed);
   const isMicEnabled = useCallStore((state) => state.isMicEnabled);
   const isCameraEnabled = useCallStore((state) => state.isCameraEnabled);
+  const mediaMic = useCallStore((state) => state.media.mic);
   const hasRemoteVideo = useCallStore((state) => Boolean(primaryRemoteVideo(state)));
 
   const { toggleMic, hangup } = useActiveCallControls();
@@ -40,7 +42,18 @@ export function ActiveCallBanner() {
       ? call.title || say("Group call")
       : other?.display_name?.trim() || say("Unavailable contact");
   const isVideoBanner = resolved.bannerKind === "video";
-  const micLabel = isMicEnabled ? say("Mute microphone") : say("Unmute microphone");
+  const micBlocked = isMediaFailure(mediaMic);
+  const micSilent = mediaMic === "silent";
+  const micPending = mediaMic === "unknown";
+  const micLabel = micSilent
+    ? say("Microphone silent")
+    : micBlocked
+      ? say("Microphone blocked")
+      : micPending
+        ? say("Connecting microphone…")
+        : isMicEnabled
+          ? say("Mute microphone")
+          : say("Unmute microphone");
 
   return (
     <aside
@@ -52,11 +65,22 @@ export function ActiveCallBanner() {
         type="button"
         className="call-top-banner-btn call-top-banner-mic"
         aria-label={micLabel}
-        aria-pressed={!isMicEnabled}
+        aria-pressed={micBlocked || micPending ? undefined : !isMicEnabled}
+        aria-disabled={micPending || undefined}
+        data-call-media-control="mic"
         title={micLabel}
-        onClick={toggleMic}
+        onClick={
+          micBlocked
+            ? () => {
+                maximizeActiveCall();
+                openMediaHelp("mic");
+              }
+            : micPending
+              ? () => {}
+              : toggleMic
+        }
       >
-        {isMicEnabled ? (
+        {isMicEnabled && !micBlocked ? (
           <Mic size={18} aria-hidden="true" />
         ) : (
           <MicOff size={18} aria-hidden="true" />

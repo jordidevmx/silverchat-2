@@ -1,6 +1,8 @@
-// Pure guard for mid-call camera toggle resolution and voice-to-video promotion.
-// Keeps stale rooms/calls and absent camera publications from mutating store
-// state or invoking mark_call_video.
+// Pure guards for mid-call camera toggle resolution, control readiness and
+// voice-to-video promotion. Keeps stale rooms/calls and absent camera
+// publications from mutating store state or invoking mark_call_video.
+import type { MediaAvailability } from "../types.ts";
+import { isMediaFailure } from "./mediaAccess.ts";
 
 export interface CameraToggleResolutionInput {
   next: boolean;
@@ -40,4 +42,18 @@ export function resolveCameraToggle(input: CameraToggleResolutionInput): CameraT
     hasTrack,
     shouldPromoteToVideo: hasTrack && input.currentPhase === "answered",
   };
+}
+
+export type CameraControlState = "pending" | "blocked" | "ready";
+
+/** Resolve the camera button state from the explicit in-flight flag plus the
+ * last resolved availability. "unknown" means the camera was never attempted
+ * (a voice call does not publish it), so the button must stay actionable. */
+export function cameraControlState(
+  availability: MediaAvailability,
+  connecting: boolean,
+): CameraControlState {
+  if (connecting) return "pending";
+  if (isMediaFailure(availability)) return "blocked";
+  return "ready";
 }

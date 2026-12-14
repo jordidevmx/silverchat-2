@@ -12,29 +12,7 @@ import {
   invokeMarkCallVideo,
 } from "./callRpc.ts";
 
-export type CallActionOutcome = "ok" | "permission" | "full" | "error";
-
-export function isPermissionError(error: unknown): boolean {
-  const name = (error as { name?: string } | null)?.name ?? "";
-  return name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError";
-}
-
-export async function requestCallPermissions(
-  video: boolean,
-): Promise<"ok" | "permission" | "error"> {
-  try {
-    // L6: permissions BEFORE connecting to LiveKit, so denied access never
-    // reaches token minting or the calls table.
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
-    // Tracks are released immediately; LiveKit re-acquires its own.
-    stream.getTracks().forEach((track) => {
-      track.stop();
-    });
-    return "ok";
-  } catch (error) {
-    return isPermissionError(error) ? "permission" : "error";
-  }
-}
+export type CallActionOutcome = "ok" | "full" | "error";
 
 /** Promote an answered voice call to video the first time the camera is
  * enabled mid-call. Idempotent on the server; the terminal event then records
@@ -48,12 +26,12 @@ export async function markCallVideo(callId: string): Promise<boolean> {
   return true;
 }
 
-/** Incoming side accepts (9.1): permissions → join_call → answered phase. */
+/** Incoming side accepts (9.1): join_call → answered phase. Permissions are
+ * NOT checked here: a blocked mic must not cost the user the call. The room
+ * publishes what it can and the store records any failure (listen-only). */
 export async function acceptIncomingCall(): Promise<CallActionOutcome> {
   const state = useCallStore.getState();
   if (state.phase !== "incoming-ringing" || !state.call) return "ok";
-  const granted = await requestCallPermissions(state.call.type === "video");
-  if (granted !== "ok") return granted;
 
   const callId = state.call.id;
   const { error } = await invokeJoinCall(supabase, callId);
@@ -66,7 +44,10 @@ export async function acceptIncomingCall(): Promise<CallActionOutcome> {
   useCallStore.setState({
     phase: "answered",
     answeredAt,
-    isCameraEnabled: state.call.type === "video",
+    // Publication truth only: the room connection flips these once the
+    // tracks actually publish.
+    isMicEnabled: false,
+    isCameraEnabled: false,
   });
   return "ok";
 }

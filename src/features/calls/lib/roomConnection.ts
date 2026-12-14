@@ -16,9 +16,12 @@ import type {
 import {
   clearParticipants,
   removeParticipant,
+  setPreferredDevice,
   upsertParticipant,
   useCallStore,
 } from "../stores/callStore.ts";
+import type { MediaAvailability, MediaDiagnosis } from "../types.ts";
+import { diagnoseMedia, toAvailability } from "./mediaDiagnosis.ts";
 
 /** Structural shape of the livekit-client Room surface this module uses.
  * The real Room satisfies it; tests pass a fake. Event names and track
@@ -28,6 +31,8 @@ export interface RoomLike {
   on(event: string, cb: (...args: never[]) => void): RoomLike;
   connect(url: string, token: string): Promise<void>;
   disconnect(): Promise<void>;
+  /** Present on the real Room; optional so tests can omit it. */
+  switchActiveDevice?(kind: "audioinput" | "videoinput", deviceId: string): Promise<unknown>;
   localParticipant: {
     identity: string;
     setMicrophoneEnabled(enabled: boolean): Promise<unknown>;
@@ -67,6 +72,34 @@ interface SpeakerLike {
   audioLevel: number;
 }
 
+/** Publish local media without letting a denied or missing device end the
+ * call: the room stays connected in listen-only mode and the caller records
+ * why, so the UI can guide the user. A stale preferred device falls back to
+ * the default instead of failing. */
+async function publishTrack(
+  room: RoomLike,
+  device: "mic" | "camera",
+  deviceId?: string,
+  isDisposed?: () => boolean,
+): Promise<{ status: MediaAvailability; diagnosis?: MediaDiagnosis }> {
+  if (deviceId && typeof room.switchActiveDevice === "function") {
+    try {
+      await room.switchActiveDevice(device === "mic" ? "audioinput" : "videoinput", deviceId);
+    } catch (error) {
+      console.warn("[call-media] preferred device is no longer available", error);
+      if (!isDisposed?.()) setPreferredDevice(device, undefined);
+    }
+  }
+  try {
+    if (device === "mic") await room.localParticipant.setMicrophoneEnabled(true);
+    else await room.localParticipant.setCameraEnabled(true);
+    return { status: "ok" };
+  } catch (error) {
+    const diagnosis = await diagnoseMedia(device, {}, { active: false, error });
+    return { status: toAvailability(diagnosis), diagnosis };
+  }
+}
+
 /** Start the room connection for a call. Returns the dispose function the
  * effect cleanup must call. AUD-003 (rounds 4-5): StrictMode — and any
  * remount with the same call id — runs two attempts sharing ONE call id,
@@ -94,6 +127,17 @@ export function startRoomConnection(
     if (!room || roomTornDown) return;
     roomTornDown = true;
     await room.disconnect();
+    // The store may already have been reset or claimed by a replacement; only
+    // release fields that still belong to this attempt.
+    if (useCallStore.getState().room !== (room as Room)) return;
+    useCallStore.setState((state) => ({
+      room: null,
+      localAudioTrack: null,
+      localVideoTrack: null,
+      isMicEnabled: false,
+      isCameraEnabled: false,
+      media: { ...state.media, cameraConnecting: false },
+    }));
   };
 
   const connect = async () => {
@@ -230,7 +274,19 @@ export function startRoomConnection(
     }
 
     // Publish order matters on Safari: mic first, then camera (L-decision).
-    await room.localParticipant.setMicrophoneEnabled(true);
+    // Claim the store before publishing so a failed device can be retried
+    // against the live room; teardown releases it if this attempt is disposed.
+    const localIdentity = room.localParticipant.identity;
+    useCallStore.setState((state) => ({
+      room: room as Room,
+      selfId: localIdentity,
+      isMicEnabled: false,
+      isCameraEnabled: false,
+      media: { ...state.media, cameraConnecting: mode === "video" },
+    }));
+
+    const preferred = useCallStore.getState().media.preferred;
+    const micResult = await publishTrack(room, "mic", preferred.mic, () => disposed);
     // AUD-003 (round 5): check between the publishes too — the probe caught
     // a disposed attempt requesting an obsolete camera enable. A disposed
     // room unwinds without ever starting the camera.
@@ -238,7 +294,10 @@ export function startRoomConnection(
       await teardownRoom();
       return;
     }
-    await room.localParticipant.setCameraEnabled(mode === "video");
+    const cameraResult =
+      mode === "video"
+        ? await publishTrack(room, "camera", preferred.camera, () => disposed)
+        : null;
     // Re-check after the awaited publishes: the effect may have been
     // disposed meanwhile; a disposed room must never claim the store.
     if (disposed) {
@@ -246,19 +305,41 @@ export function startRoomConnection(
       return;
     }
 
-    useCallStore.setState({
-      room: room as Room,
-      selfId: room.localParticipant.identity,
-      localAudioTrack:
-        (room.localParticipant.getTrackPublication("microphone")?.track as
-          | LocalAudioTrack
-          | undefined) ?? null,
-      localVideoTrack:
-        (room.localParticipant.getTrackPublication("camera")?.track as
-          | LocalVideoTrack
-          | undefined) ?? null,
-      isMicEnabled: true,
-      isCameraEnabled: mode === "video",
+    useCallStore.setState((state) => {
+      const diagnosis = { ...state.media.diagnosis };
+      if (micResult.diagnosis) diagnosis.mic = micResult.diagnosis;
+      else if (micResult.status === "ok") delete diagnosis.mic;
+      if (cameraResult?.diagnosis) diagnosis.camera = cameraResult.diagnosis;
+      else if (cameraResult?.status === "ok") delete diagnosis.camera;
+      // A voice call does not publish the camera at connect, but the user can
+      // toggle it on while the mic publish is still settling. Keep that newer
+      // camera truth instead of overwriting it with connect-time defaults.
+      const cameraPublished = cameraResult?.status === "ok";
+      return {
+        localAudioTrack:
+          micResult.status === "ok"
+            ? ((room?.localParticipant.getTrackPublication("microphone")?.track as
+                | LocalAudioTrack
+                | undefined) ?? null)
+            : null,
+        localVideoTrack:
+          cameraResult === null
+            ? state.localVideoTrack
+            : cameraPublished
+              ? ((room?.localParticipant.getTrackPublication("camera")?.track as
+                  | LocalVideoTrack
+                  | undefined) ?? null)
+              : null,
+        isMicEnabled: micResult.status === "ok",
+        isCameraEnabled: cameraResult === null ? state.isCameraEnabled : cameraPublished,
+        media: {
+          ...state.media,
+          mic: micResult.status,
+          camera: cameraResult === null ? state.media.camera : cameraResult.status,
+          cameraConnecting: cameraResult === null ? state.media.cameraConnecting : false,
+          diagnosis,
+        },
+      };
     });
   };
 

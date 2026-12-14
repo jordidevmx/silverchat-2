@@ -1,43 +1,63 @@
-// Single entry point for starting a call. Every call starts as voice; the
-// camera can be enabled later from the in-call controls.
+// Single entry point for starting a call. Every call starts as voice unless a
+// combo media repair proved the camera works; the camera can also be enabled
+// later from the in-call controls.
 import { useCallback } from "react";
 import { useCallText } from "../i18n";
-import { notifyCall } from "../stores/callStore";
-import { CallStartError, useStartCall } from "./useStartCall";
+import { reportStartFailure } from "../lib/callStartFeedback";
+import { setPendingCall } from "../stores/callStore";
+import type { CallType } from "../types";
+import { useStartCall } from "./useStartCall";
 
 export function useVoiceCallStart() {
   const say = useCallText();
   const startCall = useStartCall();
 
   const start = useCallback(
-    (chatId: string, options?: { onSuccess?: () => void; memberIds?: string[] }) => {
+    (
+      chatId: string,
+      options?: {
+        onSuccess?: () => void;
+        onDismiss?: () => void;
+        memberIds?: string[];
+        deviceId?: string;
+        type?: CallType;
+        /** A completed consent repair: the resume probes instead of re-consenting. */
+        consented?: boolean;
+      },
+    ) => {
       if (startCall.isPending) return;
+      const type = options?.type ?? "voice";
+      // Remember the call so a media recovery can continue it without losing
+      // the chat or the selected members.
+      setPendingCall({
+        kind: "start",
+        chatId,
+        type,
+        memberIds: options?.memberIds,
+        deviceId: options?.deviceId,
+      });
       startCall.mutate(
-        { chatId, type: "voice", memberIds: options?.memberIds },
         {
-          onSuccess: options?.onSuccess,
+          chatId,
+          type,
+          memberIds: options?.memberIds,
+          deviceId: options?.deviceId,
+          consented: options?.consented,
+        },
+        {
+          onSuccess: () => {
+            setPendingCall(null);
+            options?.onSuccess?.();
+          },
           onError: (error) => {
-            if (error instanceof CallStartError && error.kind === "selection-required") {
-              notifyCall(say("Choose who to call from the chat header."));
+            // A media failure keeps the pending call (the guide resumes it)
+            // and dismisses the source picker/profile first: native dialogs
+            // must never stack under the recovery guide.
+            if (reportStartFailure(error, say)) {
+              options?.onDismiss?.();
               return;
             }
-            if (error instanceof CallStartError && error.kind === "unavailable") {
-              notifyCall(say("No one in this group is available to call."));
-              return;
-            }
-            if (error instanceof CallStartError && error.kind === "permission") {
-              notifyCall(
-                say("Camera/microphone access is required. Enable it in your browser settings."),
-              );
-              return;
-            }
-            notifyCall(
-              say(
-                error instanceof CallStartError && error.kind === "busy"
-                  ? "You are already in a call"
-                  : "Failed to start call. Try again.",
-              ),
-            );
+            setPendingCall(null);
           },
         },
       );
