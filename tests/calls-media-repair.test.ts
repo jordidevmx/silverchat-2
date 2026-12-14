@@ -198,25 +198,31 @@ test("background mode never prompts or hides a precise failure", async () => {
 });
 
 test("no-device waits for a device and continues when one appears", async () => {
-  let enumerations = 0;
+  let probes = 0;
   const outcome = await repairMedia(
     "mic",
     { mode: "interactive" },
     {
       ...base,
       queryPermission: async () => "granted",
-      enumerateDevices: async () => (enumerations++ === 0 ? [] : [input()]),
-      getUserMedia: async () => stream(),
+      enumerateDevices: async () => [],
+      getUserMedia: async () => {
+        probes++;
+        if (probes === 1) throw new DOMException("none yet", "NotFoundError");
+        return stream();
+      },
       waitForDevice: async () => true,
       measureLevel: async () => 0.2,
     },
   );
   assert.equal(outcome.kind, "fixed");
   if (outcome.kind === "fixed") assert.equal(outcome.levelCheck, "heard");
+  assert.equal(probes, 2);
   assert.equal(useCallStore.getState().media.mic, "ok");
 });
 
-test("no-device fails truthfully when no device appears", async () => {
+test("no-device probes first and fails truthfully when no device appears", async () => {
+  let probes = 0;
   const outcome = await repairMedia(
     "mic",
     { mode: "interactive" },
@@ -226,12 +232,17 @@ test("no-device fails truthfully when no device appears", async () => {
       enumerateDevices: async () => [],
       waitForDevice: async () => false,
       getUserMedia: async () => {
-        throw new Error("must not probe without a device");
+        probes++;
+        throw new DOMException("none", "NotFoundError");
       },
     },
   );
   assert.equal(outcome.kind, "failed");
-  if (outcome.kind === "failed") assert.equal(outcome.diagnosis.cause, "no-device");
+  if (outcome.kind === "failed") {
+    assert.equal(outcome.diagnosis.cause, "no-device");
+    assert.equal(outcome.diagnosis.errorName, "NotFoundError");
+  }
+  assert.equal(probes, 1);
   assert.equal(useCallStore.getState().media.mic, "missing");
 });
 
@@ -371,7 +382,9 @@ test("abort during the device wait cancels without writing the store", async () 
       ...base,
       queryPermission: async () => "granted",
       enumerateDevices: async () => [],
-      getUserMedia: async () => stream(),
+      getUserMedia: async () => {
+        throw new DOMException("none", "NotFoundError");
+      },
       waitForDevice: async () => {
         controller.abort();
         return false;
@@ -464,4 +477,229 @@ test("a successful enable marks the device available", () => {
   assert.equal(useCallStore.getState().media.mic, "ok");
   applyToggleSuccess("mic", false);
   assert.equal(useCallStore.getState().media.mic, "ok", "disabling keeps the device available");
+});
+
+test("interactive repair calls getUserMedia before any permission query or enumeration", async () => {
+  const order: string[] = [];
+  await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      getUserMedia: async () => {
+        order.push("gum");
+        return stream();
+      },
+      queryPermission: async () => {
+        order.push("permission");
+        return "granted";
+      },
+      enumerateDevices: async () => {
+        order.push("enumerate");
+        return [input()];
+      },
+      measureLevel: async () => 0.2,
+    },
+  );
+  assert.equal(order[0], "gum");
+});
+
+test("interactive granted with zero inputs probes once and succeeds", async () => {
+  let probes = 0;
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [],
+      getUserMedia: async () => {
+        probes++;
+        return stream();
+      },
+      measureLevel: async () => 0.2,
+    },
+  );
+  assert.equal(outcome.kind, "fixed");
+  assert.equal(probes, 1);
+});
+
+test("interactive prompt with zero inputs succeeds on Allow without a second click", async () => {
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      queryPermission: async () => "prompt",
+      enumerateDevices: async () => [],
+      getUserMedia: async () => stream(),
+      measureLevel: async () => 0.2,
+    },
+  );
+  assert.equal(outcome.kind, "fixed");
+  assert.equal(useCallStore.getState().media.mic, "ok");
+});
+
+test("NotFoundError probes first, waits, re-probes once, then fails truthfully", async () => {
+  let probes = 0;
+  let waits = 0;
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [],
+      getUserMedia: async () => {
+        probes++;
+        throw new DOMException("none", "NotFoundError");
+      },
+      waitForDevice: async () => {
+        waits++;
+        return true;
+      },
+    },
+  );
+  assert.equal(outcome.kind, "failed");
+  if (outcome.kind === "failed") {
+    assert.equal(outcome.diagnosis.cause, "no-device");
+    assert.equal(outcome.diagnosis.errorName, "NotFoundError");
+  }
+  assert.equal(probes, 2);
+  assert.equal(waits, 1);
+});
+
+test("abort while the first probe is pending cancels and stops the late track", async () => {
+  const controller = new AbortController();
+  const stopped: string[] = [];
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", signal: controller.signal },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input()],
+      getUserMedia: async () => {
+        controller.abort();
+        return stream(stopped);
+      },
+    },
+  );
+  assert.equal(outcome.kind, "cancelled");
+  assert.deepEqual(stopped, ["audio"]);
+  assert.equal(useCallStore.getState().media.mic, "unknown");
+});
+
+test("a stale preferred device after consent falls back to the working default", async () => {
+  useCallStore.setState({
+    media: { ...useCallStore.getState().media, preferred: { mic: "gone" } },
+  });
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive" },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input("dev-1")],
+      getUserMedia: async (constraints) => {
+        const exact = (constraints.audio as { deviceId?: { exact?: string } } | undefined)?.deviceId
+          ?.exact;
+        if (exact === "gone") throw new DOMException("stale", "OverconstrainedError");
+        return stream();
+      },
+      measureLevel: async () => 0.2,
+    },
+  );
+  assert.equal(outcome.kind, "fixed");
+  assert.equal(useCallStore.getState().media.mic, "ok");
+});
+
+test("interactive logs once with the raw error; background stays silent", async () => {
+  const logs: unknown[][] = [];
+  const original = console.info;
+  console.info = (...args: unknown[]) => {
+    logs.push(args);
+  };
+  try {
+    await repairMedia(
+      "mic",
+      { mode: "interactive" },
+      {
+        ...base,
+        queryPermission: async () => "granted",
+        enumerateDevices: async () => [],
+        getUserMedia: async () => {
+          throw new DOMException("none", "NotFoundError");
+        },
+        waitForDevice: async () => false,
+      },
+    );
+    assert.equal(logs.length, 1);
+    const entry = logs[0];
+    assert.ok(entry);
+    const payload = entry[1] as Record<string, unknown>;
+    assert.equal(payload.errorName, "NotFoundError");
+    assert.equal(payload.errorMessage, "none");
+    assert.equal(payload.inputs, 0);
+    logs.length = 0;
+    await repairMedia(
+      "mic",
+      { mode: "background" },
+      {
+        ...base,
+        queryPermission: async () => "denied",
+        enumerateDevices: async () => [],
+      },
+    );
+    assert.equal(logs.length, 0);
+  } finally {
+    console.info = original;
+  }
+});
+
+test("combo asks for both devices in one getUserMedia and reports camera", async () => {
+  const seen: MediaStreamConstraints[] = [];
+  const stopped: string[] = [];
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", combo: true },
+    {
+      ...base,
+      queryPermission: async () => "prompt",
+      enumerateDevices: async () => [],
+      getUserMedia: async (constraints) => {
+        seen.push(constraints);
+        return {
+          getTracks: () => [
+            { kind: "audio", stop: () => stopped.push("audio") },
+            { kind: "video", stop: () => stopped.push("video") },
+          ],
+        } as unknown as MediaStream;
+      },
+      measureLevel: async () => 0.2,
+    },
+  );
+  assert.equal(outcome.kind, "fixed");
+  if (outcome.kind === "fixed") assert.equal(outcome.camera, true);
+  assert.deepEqual(seen, [{ audio: true, video: true }]);
+  // Predial: the video track is released immediately (the room reopens it on
+  // resume); the audio probe track is stopped by the engine's cleanup.
+  assert.ok(stopped.includes("video"));
+});
+
+test("combo failure maps the error and does not claim camera", async () => {
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", combo: true },
+    {
+      ...base,
+      queryPermission: async () => "prompt",
+      enumerateDevices: async () => [],
+      getUserMedia: async () => {
+        throw new DOMException("denied", "NotAllowedError");
+      },
+    },
+  );
+  assert.equal(outcome.kind, "failed");
+  if (outcome.kind === "failed") assert.equal(outcome.diagnosis.cause, "blocked");
 });

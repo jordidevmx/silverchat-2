@@ -38,7 +38,7 @@ export interface MediaRepairStep {
 export type MediaLevelCheck = "heard" | "silent" | "unavailable";
 
 export type MediaRepairOutcome =
-  | { kind: "fixed"; deviceId?: string; levelCheck: MediaLevelCheck }
+  | { kind: "fixed"; deviceId?: string; levelCheck: MediaLevelCheck; camera?: boolean }
   | { kind: "failed"; diagnosis: MediaDiagnosis }
   | { kind: "cancelled" };
 
@@ -46,6 +46,9 @@ export interface MediaRepairOptions {
   mode: "interactive" | "background";
   /** Omitted → Boolean(useCallStore.getState().room). */
   inCall?: boolean;
+  /** Ask for microphone AND camera in one getUserMedia call; a fixed outcome
+   * reports camera:true so the resumed call can start as video. */
+  combo?: boolean;
   signal?: AbortSignal;
   onStep?: (steps: MediaRepairStep[]) => void;
   onLevel?: (rms: number) => void;
@@ -122,15 +125,71 @@ function candidatesFor(device: MediaDevice, ids: string[]): (string | undefined)
   );
 }
 
-function logDiagnosis(diagnosis: MediaDiagnosis) {
+function debugLogging(): boolean {
+  return (
+    typeof location !== "undefined" && new URLSearchParams(location.search).has("call-media-debug")
+  );
+}
+
+function logDiagnosis(diagnosis: MediaDiagnosis, mode: MediaRepairOptions["mode"]) {
   if (typeof console === "undefined") return;
+  // Background watcher runs stay silent: one log per interactive run, or
+  // behind ?call-media-debug=1 when investigating a live session.
+  if (mode === "background" && !debugLogging()) return;
   console.info("[call-media]", {
     cause: diagnosis.cause,
     permission: diagnosis.permission,
     inputs: diagnosis.inputs,
+    enumerated: diagnosis.enumerated,
     browser: diagnosis.browser,
     os: diagnosis.os,
+    errorName: diagnosis.errorName,
+    errorMessage: diagnosis.errorMessage,
+    mode,
   });
+}
+
+function defaultGetUserMedia(): MediaDiagnosisDeps["getUserMedia"] {
+  if (typeof navigator === "undefined") return undefined;
+  const media = navigator.mediaDevices;
+  if (!media?.getUserMedia) return undefined;
+  return media.getUserMedia.bind(media);
+}
+
+function firstConstraints(device: MediaDevice, combo?: boolean): MediaStreamConstraints {
+  if (combo) return { audio: true, video: true };
+  return device === "mic" ? { audio: true } : { video: true };
+}
+
+interface SettledProbe {
+  stream: MediaStream | null;
+  error: unknown;
+}
+
+/** Settle immediately so a rejection is never unhandled while the passive
+ * diagnosis is still running. */
+function settleProbe(promise: Promise<MediaStream>): Promise<SettledProbe> {
+  return promise.then(
+    (stream) => ({ stream, error: null }),
+    (error) => ({ stream: null, error }),
+  );
+}
+
+function stopTracks(stream: MediaStream | null) {
+  for (const track of stream?.getTracks() ?? []) track.stop();
+}
+
+/** Split a stream into the card's device track and the other one (combo).
+ * One snapshot: track identity must be compared within the same array. */
+function splitTracks(
+  stream: MediaStream | null,
+  device: MediaDevice,
+): { main: MediaStreamTrack | null; extra: MediaStreamTrack | null } {
+  const tracks = stream?.getTracks() ?? [];
+  const kind = device === "mic" ? "audio" : "video";
+  const main = tracks.find((track) => track.kind === kind) ?? tracks[0] ?? null;
+  const extra = tracks.find((track) => track !== main) ?? null;
+  return { main, extra };
 }
 
 function defaultWaitForDevice(timeoutMs: number, signal?: AbortSignal): Promise<boolean> {
@@ -205,31 +264,66 @@ async function defaultMeasureLevel(
 }
 
 /** Run the per-cause repair. Never throws to the UI; every outcome is written
- * to the store except cancellation. */
+ * to the store except cancellation. Interactive mode asks the browser first,
+ * synchronously inside the click task, so the user gesture is preserved. */
 export async function repairMedia(
   device: MediaDevice,
   options: MediaRepairOptions,
   deps: MediaRepairDeps = {},
 ): Promise<MediaRepairOutcome> {
+  const outcome = await runRepair(device, options, deps);
+  if (outcome.kind !== "cancelled") {
+    const diagnosis =
+      outcome.kind === "failed"
+        ? outcome.diagnosis
+        : useCallStore.getState().media.diagnosis[device];
+    if (diagnosis) logDiagnosis(diagnosis, options.mode);
+  }
+  return outcome;
+}
+
+async function runRepair(
+  device: MediaDevice,
+  options: MediaRepairOptions,
+  deps: MediaRepairDeps,
+): Promise<MediaRepairOutcome> {
   const inCall = options.inCall ?? Boolean(useCallStore.getState().room);
   const signal = options.signal;
   const aborted = () => signal?.aborted === true;
   let probeTrack: MediaStreamTrack | null = null;
+  let extraTrack: MediaStreamTrack | null = null;
+
+  // Start getUserMedia BEFORE any await: privacy-sensitive browsers can
+  // suppress the prompt once the original user gesture is lost.
+  const gum = "getUserMedia" in deps ? deps.getUserMedia : defaultGetUserMedia();
+  const firstProbe =
+    options.mode === "interactive" && gum
+      ? settleProbe(gum(firstConstraints(device, options.combo)))
+      : null;
+  const stopFirstProbe = () => {
+    void firstProbe?.then((result) => stopTracks(result.stream));
+  };
+
+  let steps: MediaRepairStep[] = [{ id: "permission", state: "active" }];
+  emit(steps, options.onStep);
+  const advance = (id: MediaRepairStepId, state: MediaRepairStep["state"]) => {
+    steps = withStep(steps, id, state);
+    emit(steps, options.onStep);
+  };
+  const replan = (next: MediaDiagnosis) => {
+    steps = planSteps(next, options, inCall);
+    emit(steps, options.onStep);
+  };
 
   try {
     const passive = await diagnoseMedia(device, deps, { active: false });
-    logDiagnosis(passive);
-    let steps = planSteps(passive, options, inCall);
-    emit(steps, options.onStep);
-    const advance = (id: MediaRepairStepId, state: MediaRepairStep["state"]) => {
-      steps = withStep(steps, id, state);
-      emit(steps, options.onStep);
-    };
-
-    advance("permission", "active");
-    if (aborted()) return { kind: "cancelled" };
+    if (aborted()) {
+      stopFirstProbe();
+      return { kind: "cancelled" };
+    }
 
     if (passive.cause === "insecure" || passive.cause === "unsupported") {
+      stopFirstProbe();
       advance("permission", "failed");
       persistFailure(device, passive);
       return { kind: "failed", diagnosis: passive };
@@ -242,44 +336,118 @@ export async function repairMedia(
       return { kind: "failed", diagnosis: passive };
     }
     if (passive.permission === "denied") {
+      stopFirstProbe();
       advance("permission", "failed");
       persistFailure(device, passive);
       return { kind: "failed", diagnosis: passive };
     }
-    advance("permission", "done");
-    advance("scan", "done");
+    if (passive.cause === "no-device" && options.mode === "background") {
+      advance("permission", "done");
+      advance("scan", "done");
+      advance("activate", "failed");
+      persistFailure(device, passive);
+      return { kind: "failed", diagnosis: passive };
+    }
 
     let diagnosis = passive;
-    if (passive.cause === "no-device") {
-      if (options.mode === "background") {
-        advance("activate", "failed");
-        persistFailure(device, passive);
-        return { kind: "failed", diagnosis: passive };
+    let firstError: unknown = null;
+    let waited = false;
+    if (firstProbe) {
+      const result = await firstProbe;
+      if (aborted()) {
+        stopTracks(result.stream);
+        return { kind: "cancelled" };
       }
-      advance("wait-device", "active");
-      const found = await (deps.waitForDevice ?? defaultWaitForDevice)(WAIT_FOR_DEVICE_MS, signal);
-      if (aborted()) return { kind: "cancelled" };
-      if (!found) {
-        advance("wait-device", "failed");
-        persistFailure(device, passive);
-        return { kind: "failed", diagnosis: passive };
+      if (result.error) {
+        firstError = result.error;
+      } else {
+        const split = splitTracks(result.stream, device);
+        probeTrack = split.main;
+        extraTrack = split.extra;
+        // Predial: release the other device now; the room reopens it on resume.
+        if (!inCall) {
+          extraTrack?.stop();
+          extraTrack = null;
+        }
+        diagnosis = {
+          ...passive,
+          cause: "ok",
+          permission: "granted",
+          permissionUnknown: false,
+          active: true,
+        };
       }
-      advance("wait-device", "done");
-      diagnosis = await diagnoseMedia(device, deps, { active: false });
+    }
+
+    if (firstError) {
+      diagnosis = await diagnoseMedia(device, deps, { active: false, error: firstError });
       if (aborted()) return { kind: "cancelled" };
       if (diagnosis.cause === "no-device") {
+        // The probe proved the browser sees no device; only now wait for one
+        // to appear and ask the browser once more.
+        replan(diagnosis);
+        advance("permission", "done");
+        advance("scan", "done");
+        advance("wait-device", "active");
+        waited = true;
+        const found = await (deps.waitForDevice ?? defaultWaitForDevice)(
+          WAIT_FOR_DEVICE_MS,
+          signal,
+        );
+        if (aborted()) return { kind: "cancelled" };
+        if (found && gum) {
+          const retry = await settleProbe(gum(firstConstraints(device, options.combo)));
+          if (aborted()) {
+            stopTracks(retry.stream);
+            return { kind: "cancelled" };
+          }
+          if (!retry.error) {
+            const split = splitTracks(retry.stream, device);
+            probeTrack = split.main;
+            extraTrack = split.extra;
+            if (!inCall) {
+              extraTrack?.stop();
+              extraTrack = null;
+            }
+            firstError = null;
+            diagnosis = { ...diagnosis, cause: "ok", active: true };
+            advance("wait-device", "done");
+          } else {
+            diagnosis = await diagnoseMedia(device, deps, { active: false, error: retry.error });
+          }
+        }
+        if (firstError) {
+          advance("wait-device", "failed");
+          persistFailure(device, diagnosis);
+          return { kind: "failed", diagnosis };
+        }
+      } else if (diagnosis.cause !== "device-missing") {
+        replan(diagnosis);
+        advance("permission", "done");
+        advance("scan", "done");
         advance("activate", "failed");
         persistFailure(device, diagnosis);
         return { kind: "failed", diagnosis };
       }
     }
 
+    if (!waited) {
+      replan(diagnosis);
+      advance("permission", "done");
+      advance("scan", "done");
+    }
     advance("activate", "active");
-    const candidates = candidatesFor(device, await listDeviceIds(device, deps));
+
     let workingId: string | undefined;
     let lastDiagnosis = diagnosis;
 
     if (inCall) {
+      // Release the probe before LiveKit opens its own capture.
+      probeTrack?.stop();
+      probeTrack = null;
+      extraTrack?.stop();
+      extraTrack = null;
+      const candidates = candidatesFor(device, await listDeviceIds(device, deps));
       for (const candidate of candidates) {
         if (aborted()) return { kind: "cancelled" };
         const result = await publishDevice(device, candidate, deps, signal);
@@ -296,9 +464,46 @@ export async function repairMedia(
         persistFailure(device, lastDiagnosis);
         return { kind: "failed", diagnosis: lastDiagnosis };
       }
+      if (options.combo && !aborted()) {
+        const other: MediaDevice = device === "mic" ? "camera" : "mic";
+        const result = await publishDevice(
+          other,
+          useCallStore.getState().media.preferred[other],
+          deps,
+          signal,
+        );
+        if (aborted()) return { kind: "cancelled" };
+        if (result.status !== "ok" && result.diagnosis) {
+          advance("activate", "failed");
+          persistFailure(other, result.diagnosis);
+          return { kind: "failed", diagnosis: result.diagnosis };
+        }
+      }
       advance("activate", "done");
       advance("publish", "done");
+    } else if (probeTrack) {
+      // The default device already answered the prompt; only a stored
+      // preference needs one more (already-granted, prompt-free) probe.
+      workingId = undefined;
+      lastDiagnosis = { ...diagnosis, cause: "ok", active: true };
+      const preferred = useCallStore.getState().media.preferred[device];
+      if (preferred) {
+        const result = await probeMedia(device, deps, { deviceId: preferred });
+        if (aborted()) return { kind: "cancelled" };
+        if (result.diagnosis.cause === "ok" && result.track) {
+          probeTrack.stop();
+          probeTrack = result.track;
+          workingId = preferred;
+          lastDiagnosis = result.diagnosis;
+        }
+      }
+      advance("activate", "done");
     } else {
+      // No first probe (background) or the default device is missing: try the
+      // remaining candidates. Skip the default only when it just failed.
+      const candidates = candidatesFor(device, await listDeviceIds(device, deps)).filter(
+        (candidate) => candidate !== undefined || !firstError,
+      );
       for (const candidate of candidates) {
         if (aborted()) return { kind: "cancelled" };
         const result = await probeMedia(device, deps, { deviceId: candidate });
@@ -357,9 +562,15 @@ export async function repairMedia(
     setMediaAvailability(device, levelCheck === "silent" ? "silent" : "ok");
     setMediaDiagnosis(device, finalDiagnosis);
     if (workingId) setPreferredDevice(device, workingId);
-    return { kind: "fixed", deviceId: workingId, levelCheck };
+    return {
+      kind: "fixed",
+      deviceId: workingId,
+      levelCheck,
+      ...(options.combo ? { camera: true } : {}),
+    };
   } finally {
     probeTrack?.stop();
+    extraTrack?.stop();
   }
 }
 

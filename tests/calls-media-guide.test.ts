@@ -9,6 +9,7 @@ import {
   guidePrimaryAction,
   mediaCauseSummary,
   mediaCauseTitle,
+  mediaConsentCopy,
   mediaGuideSteps,
   mediaSuccessSummary,
   watcherSuccess,
@@ -179,9 +180,34 @@ test("cause titles are distinct for the new causes", () => {
 
 test("cause summaries explain the layer without jargon", () => {
   assert.ok(mediaCauseSummary("no-device", "mic").includes("permission is fine"));
-  assert.ok(mediaCauseSummary("blocked", "mic", true).includes("system"));
+  assert.ok(mediaCauseSummary("blocked", "mic", "unknown").includes("system"));
   assert.ok(mediaCauseSummary("os-blocked", "camera").includes("system"));
   assert.ok(mediaCauseSummary("insecure", "camera").includes("camera"));
+});
+
+test("no-device summary never claims permission is fine unless granted", () => {
+  const granted = mediaCauseSummary("no-device", "mic", "granted");
+  assert.match(granted, /permission is fine/i);
+  for (const permission of ["prompt", "unknown"] as const) {
+    const summary = mediaCauseSummary("no-device", "mic", permission);
+    assert.doesNotMatch(summary, /permission is fine/i);
+    assert.match(summary, /asked it directly/i);
+  }
+  assert.notEqual(
+    mediaCauseSummary("no-device", "camera", "prompt"),
+    mediaCauseSummary("no-device", "mic", "prompt"),
+  );
+});
+
+test("consent copy is device-specific and offers the combo", () => {
+  const mic = mediaConsentCopy("mic");
+  assert.equal(mic.title, "Do you want people to hear you in the call?");
+  assert.equal(mic.primary, "Use microphone");
+  assert.equal(mic.combo, "Use microphone and camera");
+  const camera = mediaConsentCopy("camera");
+  assert.equal(camera.title, "Do you want people to see you in the call?");
+  assert.equal(camera.primary, "Use camera");
+  assert.notEqual(camera.summary, mic.summary);
 });
 
 test("camera steps never instruct the microphone", () => {

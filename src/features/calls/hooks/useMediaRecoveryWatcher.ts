@@ -2,10 +2,27 @@
 // and publish. Only runs while a definite failure is on screen, so it never
 // starts a permission prompt on its own.
 import { useEffect, useRef } from "react";
-import { isMediaFailure, watchAvailability } from "../lib/mediaAccess";
-import { repairMedia } from "../lib/mediaRepair";
-import { useCallStore } from "../stores/callStore";
-import type { MediaDevice } from "../types";
+import { isMediaFailure, watchAvailability } from "../lib/mediaAccess.ts";
+import { repairMedia } from "../lib/mediaRepair.ts";
+import { useCallStore } from "../stores/callStore.ts";
+import type { CallMediaState, CallPhase, MediaAvailability, MediaDevice } from "../types.ts";
+
+/** Which device the watcher should probe, or null. Consent mode is the user's
+ * turn to act: nothing to repair until they click. */
+export function recoveryWatchDevice(
+  help: CallMediaState["help"],
+  phase: CallPhase,
+  mic: MediaAvailability,
+  camera: MediaAvailability,
+): MediaDevice | null {
+  if (help?.mode === "consent") return null;
+  const micFailing = isMediaFailure(mic) && mic !== "silent";
+  const cameraFailing = isMediaFailure(camera) && camera !== "silent";
+  return (
+    help?.device ??
+    (phase === "answered" ? (micFailing ? "mic" : cameraFailing ? "camera" : null) : null)
+  );
+}
 
 export function useMediaRecoveryWatcher() {
   const help = useCallStore((state) => state.media.help);
@@ -17,11 +34,7 @@ export function useMediaRecoveryWatcher() {
   // Only watch while the failure is actually on screen: an open guide, or the
   // in-call notice. A canceled predial guide must not keep probing in the
   // background on every focus. `silent` has no reliable background analysis.
-  const micFailing = isMediaFailure(mic) && mic !== "silent";
-  const cameraFailing = isMediaFailure(camera) && camera !== "silent";
-  const device: MediaDevice | null =
-    help?.device ??
-    (phase === "answered" ? (micFailing ? "mic" : cameraFailing ? "camera" : null) : null);
+  const device = recoveryWatchDevice(help, phase, mic, camera);
 
   useEffect(() => {
     if (!device) return;

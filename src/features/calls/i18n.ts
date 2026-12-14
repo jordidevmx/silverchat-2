@@ -237,6 +237,30 @@ const es: Record<string, string> = {
     "El permiso del navegador está bien, pero el sistema no le da ningún micrófono al navegador.",
   "The browser permission is fine, but the system is not giving the browser any camera.":
     "El permiso del navegador está bien, pero el sistema no le da ninguna cámara al navegador.",
+  "The browser sees no microphone. We asked it directly and no device answered.":
+    "El navegador no ve ningún micrófono. Se lo pedimos directamente y ningún dispositivo respondió.",
+  "The browser sees no camera. We asked it directly and no device answered.":
+    "El navegador no ve ninguna cámara. Se lo pedimos directamente y ningún dispositivo respondió.",
+  // Consent card (pre-permission) and ask state
+  "Do you want people to hear you in the call?": "¿Quieres que te escuchen en la llamada?",
+  "Do you want people to see you in the call?": "¿Quieres que te vean en la llamada?",
+  "You can turn off your microphone anytime during the call.":
+    "Puedes apagar el micrófono cuando quieras durante la llamada.",
+  "You can turn off your camera anytime during the call.":
+    "Puedes apagar la cámara cuando quieras durante la llamada.",
+  "Use microphone": "Usar micrófono",
+  "Use camera": "Usar cámara",
+  "Use microphone and camera": "Usar micrófono y cámara",
+  "Click Allow in the browser's permission box":
+    "Haz clic en Permitir en el cuadro de permisos del navegador",
+  "The browser is asking for permission. The box appears near the address bar.":
+    "El navegador está pidiendo permiso. El cuadro aparece junto a la barra de direcciones.",
+  "Asking the browser for permission": "Pidiendo permiso al navegador",
+  // Diagnostics details
+  "Error message": "Mensaje de error",
+  "Copy diagnostics": "Copiar diagnóstico",
+  Copied: "Copiado",
+  "Could not copy": "No se pudo copiar",
   "The default device is not available; we will try the others.":
     "El dispositivo predeterminado no está disponible; probaremos los demás.",
   "Another app or driver is holding the device.":

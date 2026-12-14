@@ -76,8 +76,9 @@ export interface CallMediaState {
   diagnosis: { mic?: MediaDiagnosis; camera?: MediaDiagnosis };
   /** Device that actually worked last, so a resume avoids the broken default. */
   preferred: { mic?: string; camera?: string };
-  /** Open step-by-step guide target, if any. */
-  help: { device: MediaDevice } | null;
+  /** Open step-by-step guide target, if any. Consent mode asks for permission
+   * with a friendly card before any getUserMedia call. */
+  help: { device: MediaDevice; mode?: "consent" } | null;
 }
 
 /** A call the user tried to start or join but could not because of media.

@@ -89,3 +89,35 @@ test("detectGuideRecipe delegates to detectPlatform", () => {
     assert.equal(detectGuideRecipe(input), detectPlatform(input).recipe);
   }
 });
+
+test("DevTools Android emulation on Windows shows desktop Windows guidance", () => {
+  const info = detectPlatform({
+    userAgent: ANDROID_CHROME,
+    platform: "Win32",
+    maxTouchPoints: 5,
+  });
+  assert.equal(info.os, "windows");
+  assert.equal(info.recipe, "desktop");
+});
+
+test("real Android keeps android guidance", () => {
+  assert.equal(
+    detectPlatform({ userAgent: ANDROID_CHROME, platform: "Linux armv8l" }).os,
+    "android",
+  );
+  assert.equal(
+    detectPlatform({ userAgent: ANDROID_CHROME, platform: "Linux aarch64" }).recipe,
+    "android-chrome",
+  );
+});
+
+test("iPhone UA emulated on Windows shows desktop", () => {
+  assert.equal(detectPlatform({ userAgent: IPHONE_SAFARI, platform: "Win32" }).os, "windows");
+});
+
+test("iPadOS desktop UA with touch stays iOS", () => {
+  assert.equal(
+    detectPlatform({ userAgent: MAC_CHROME, platform: "MacIntel", maxTouchPoints: 5 }).os,
+    "ios",
+  );
+});

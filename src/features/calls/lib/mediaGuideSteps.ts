@@ -284,7 +284,7 @@ export function mediaGuideSteps(
 export function mediaCauseSummary(
   cause: MediaDiagnosisCause,
   device: MediaDevice,
-  permissionUnknown = false,
+  permission: PermissionState | "unknown" = "granted",
 ): string {
   const mic = device === "mic";
   switch (cause) {
@@ -297,12 +297,19 @@ export function mediaCauseSummary(
         ? "This browser does not let the page use the microphone."
         : "This browser does not let the page use the camera.";
     case "blocked":
-      return permissionUnknown
+      return permission === "unknown"
         ? "The browser or the system is blocking it."
         : "The site permission is set to Block.";
     case "os-blocked":
       return "The browser permission is fine; the system is blocking it.";
     case "no-device":
+      // Only a granted site permission may be called "fine"; with prompt or
+      // unknown the truthful statement is that the browser sees no device.
+      if (permission !== "granted") {
+        return mic
+          ? "The browser sees no microphone. We asked it directly and no device answered."
+          : "The browser sees no camera. We asked it directly and no device answered.";
+      }
       return mic
         ? "The browser permission is fine, but the system is not giving the browser any microphone."
         : "The browser permission is fine, but the system is not giving the browser any camera.";
@@ -319,6 +326,29 @@ export function mediaCauseSummary(
     default:
       return "We have not identified the cause yet.";
   }
+}
+
+/** Friendly pre-permission card copy (Meet-style workflow, SilverChat voice).
+ * Shown before any getUserMedia when the site permission is not granted. */
+export function mediaConsentCopy(device: MediaDevice): {
+  title: string;
+  summary: string;
+  primary: string;
+  combo: string;
+} {
+  return device === "mic"
+    ? {
+        title: "Do you want people to hear you in the call?",
+        summary: "You can turn off your microphone anytime during the call.",
+        primary: "Use microphone",
+        combo: "Use microphone and camera",
+      }
+    : {
+        title: "Do you want people to see you in the call?",
+        summary: "You can turn off your camera anytime during the call.",
+        primary: "Use camera",
+        combo: "Use microphone and camera",
+      };
 }
 
 export function guidePrimaryAction(

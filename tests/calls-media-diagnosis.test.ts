@@ -69,23 +69,48 @@ test("a denied permission is blocked without probing", async () => {
   assert.equal(probed, 0);
 });
 
-test("granted with zero enumerated inputs is no-device without probing", async () => {
-  let probed = 0;
-  const diagnosis = await diagnoseMedia(
+test("granted with zero enumerated inputs still probes; the probe decides", async () => {
+  const ok = await diagnoseMedia(
+    "mic",
+    {
+      ...baseDeps,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [],
+      getUserMedia: async () => stream(),
+    },
+    { active: true },
+  );
+  assert.equal(ok.cause, "ok");
+
+  const missing = await diagnoseMedia(
     "mic",
     {
       ...baseDeps,
       queryPermission: async () => "granted",
       enumerateDevices: async () => [],
       getUserMedia: async () => {
-        probed++;
-        return stream();
+        throw new DOMException("none", "NotFoundError");
       },
     },
     { active: true },
   );
+  assert.equal(missing.cause, "no-device");
+  assert.equal(missing.errorName, "NotFoundError");
+  assert.equal(missing.errorMessage, "none");
+});
+
+test("passive granted with zero inputs hints no-device without probing", async () => {
+  let probed = 0;
+  const diagnosis = await diagnoseMedia("mic", {
+    ...baseDeps,
+    queryPermission: async () => "granted",
+    enumerateDevices: async () => [],
+    getUserMedia: async () => {
+      probed++;
+      return stream();
+    },
+  });
   assert.equal(diagnosis.cause, "no-device");
-  assert.equal(diagnosis.enumerated, true);
   assert.equal(probed, 0);
 });
 

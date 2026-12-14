@@ -7,7 +7,7 @@ import { useVoiceCallStart } from "../hooks/useVoiceCallStart";
 import { useCallText } from "../i18n";
 import { enterJoinedGroupCall, joinActiveGroupCall } from "../lib/activeGroupCall";
 import type { MediaRepairOutcome } from "../lib/mediaRepair";
-import { pendingStartDevice } from "../lib/pendingCall";
+import { pendingStartDevice, pendingStartType } from "../lib/pendingCall";
 import { closeMediaHelp, notifyCall, setPendingCall, useCallStore } from "../stores/callStore";
 import { CallMediaGuide } from "./CallMediaGuide";
 
@@ -33,6 +33,7 @@ export function PendingCallResume() {
       start(pending.chatId, {
         memberIds: pending.memberIds,
         deviceId: pendingStartDevice(pending, outcome),
+        type: pendingStartType(pending, outcome),
       });
       return;
     }
@@ -57,6 +58,7 @@ export function PendingCallResume() {
       <CallMediaGuide
         device={help.device}
         inCall={false}
+        consent={help.mode === "consent"}
         onResolved={resolved}
         onClose={close}
         headingId={headingId}

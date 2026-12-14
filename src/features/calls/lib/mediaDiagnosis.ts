@@ -217,7 +217,9 @@ async function inspect(device: MediaDevice, deps: MediaDiagnosisDeps): Promise<I
   if (permission === "denied")
     return { diagnosis: { ...diagnosis, cause: "blocked" }, canProbe: false, getUserMedia };
   if (permission === "granted" && enumerated && inputs === 0) {
-    return { diagnosis: { ...diagnosis, cause: "no-device" }, canProbe: false, getUserMedia };
+    // Enumeration is only a hint (it can be stale or stubbed by privacy
+    // protections): the active probe still decides whether a device exists.
+    return { diagnosis: { ...diagnosis, cause: "no-device" }, canProbe: true, getUserMedia };
   }
   return { diagnosis, canProbe: true, getUserMedia };
 }

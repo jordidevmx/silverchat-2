@@ -2,6 +2,9 @@
 // so their defaults and reset behavior are part of the contract.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { recoveryWatchDevice } from "../src/features/calls/hooks/useMediaRecoveryWatcher.ts";
+import { CallStartError } from "../src/features/calls/lib/callStartError.ts";
+import { reportStartFailure } from "../src/features/calls/lib/callStartFeedback.ts";
 import {
   closeMediaHelp,
   enterOutgoingCall,
@@ -145,4 +148,39 @@ test("reset clears the diagnosis and the preference but keeps the transient note
     help: null,
   });
   assert.equal(useCallStore.getState().note, "keep me");
+});
+
+test("the guide can open in consent mode and closes the same way", () => {
+  openMediaHelp("mic", "consent");
+  assert.deepEqual(useCallStore.getState().media.help, { device: "mic", mode: "consent" });
+  closeMediaHelp();
+  assert.equal(useCallStore.getState().media.help, null);
+  openMediaHelp("camera");
+  assert.deepEqual(useCallStore.getState().media.help, { device: "camera" });
+});
+
+test("the watcher never targets a device while consent is open", () => {
+  assert.equal(
+    recoveryWatchDevice({ device: "mic", mode: "consent" }, "idle", "unknown", "unknown"),
+    null,
+  );
+  assert.equal(recoveryWatchDevice({ device: "mic" }, "idle", "blocked", "unknown"), "mic");
+  assert.equal(recoveryWatchDevice(null, "answered", "busy", "ok"), "mic");
+  assert.equal(recoveryWatchDevice(null, "answered", "ok", "missing"), "camera");
+  assert.equal(recoveryWatchDevice(null, "answered", "silent", "ok"), null);
+  assert.equal(recoveryWatchDevice(null, "idle", "ok", "ok"), null);
+});
+
+test("a consent start failure opens the guide in consent mode", () => {
+  const say = (text: string) => text;
+  const handled = reportStartFailure(
+    new CallStartError("media-consent", undefined, diagnosis, "mic"),
+    say,
+  );
+  assert.equal(handled, true);
+  assert.deepEqual(useCallStore.getState().media.help, { device: "mic", mode: "consent" });
+  closeMediaHelp();
+  const repair = reportStartFailure(new CallStartError("media", undefined, diagnosis, "mic"), say);
+  assert.equal(repair, true);
+  assert.deepEqual(useCallStore.getState().media.help, { device: "mic" });
 });

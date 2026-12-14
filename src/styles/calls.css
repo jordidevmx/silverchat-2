@@ -1864,6 +1864,127 @@ dialog.call-modal > h2 {
   }
 }
 
+/* Consent card: the one bold element is the neon glow ring around the device
+ * icon; everything else stays quiet on the card surface. */
+.call-media-guide-icon[data-state="consent"] {
+  background: color-mix(in oklab, var(--neon) 16%, var(--card));
+  color: color-mix(in oklab, var(--neon) 75%, var(--foreground));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--neon) 35%, transparent),
+    0 0 24px color-mix(in oklab, var(--neon) 22%, transparent);
+}
+
+/* Address-bar hint shown while the native permission box is open. */
+.call-media-guide-ask-hint {
+  width: min(100%, 240px);
+  height: auto;
+  color: var(--muted-foreground);
+}
+
+.call-media-guide-ask-hint .hint-bar {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0.4;
+}
+
+.call-media-guide-ask-hint .hint-info {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.call-media-guide-ask-hint .hint-info-dot {
+  fill: currentColor;
+}
+
+.call-media-guide-ask-hint .hint-chip {
+  fill: color-mix(in oklab, var(--neon) 14%, transparent);
+  stroke: var(--neon);
+  stroke-width: 1.5;
+}
+
+.call-media-guide-ask-hint .hint-arrow {
+  fill: none;
+  stroke: var(--neon);
+  stroke-width: 1.5;
+}
+
+/* Copy diagnostics: feedback bubble is the live region, hidden with opacity
+ * so it stays in the accessibility tree; the button is never disabled. */
+.call-media-guide-copy-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.call-media-guide-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast, 150ms) var(--ease-out, ease-out),
+    border-color var(--duration-fast, 150ms) var(--ease-out, ease-out);
+}
+
+.call-media-guide-copy:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.call-media-guide-copy[data-state="copied"] {
+  border-color: color-mix(in oklab, var(--neon) 45%, var(--border));
+  color: color-mix(in oklab, var(--neon) 70%, var(--foreground));
+}
+
+.call-media-guide-copy[data-state="failed"] {
+  border-color: color-mix(in oklab, var(--destructive) 45%, var(--border));
+  color: var(--destructive);
+}
+
+.call-media-guide-copy-tip {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  opacity: 0;
+}
+
+.call-media-guide-copy-tip[data-visible="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .call-media-guide-copy-tip {
+    transition: opacity var(--duration-fast, 150ms) var(--ease-out, ease-out);
+  }
+}
+
+.call-media-guide-quiet {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.call-media-guide-quiet:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .call-control-warning {
   position: absolute;
   top: 4px;

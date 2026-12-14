@@ -1,9 +1,11 @@
-// Single entry point for starting a call. Every call starts as voice; the
-// camera can be enabled later from the in-call controls.
+// Single entry point for starting a call. Every call starts as voice unless a
+// combo media repair proved the camera works; the camera can also be enabled
+// later from the in-call controls.
 import { useCallback } from "react";
 import { useCallText } from "../i18n";
 import { reportStartFailure } from "../lib/callStartFeedback";
 import { setPendingCall } from "../stores/callStore";
+import type { CallType } from "../types";
 import { useStartCall } from "./useStartCall";
 
 export function useVoiceCallStart() {
@@ -18,22 +20,24 @@ export function useVoiceCallStart() {
         onDismiss?: () => void;
         memberIds?: string[];
         deviceId?: string;
+        type?: CallType;
       },
     ) => {
       if (startCall.isPending) return;
+      const type = options?.type ?? "voice";
       // Remember the call so a media recovery can continue it without losing
       // the chat or the selected members.
       setPendingCall({
         kind: "start",
         chatId,
-        type: "voice",
+        type,
         memberIds: options?.memberIds,
         deviceId: options?.deviceId,
       });
       startCall.mutate(
         {
           chatId,
-          type: "voice",
+          type,
           memberIds: options?.memberIds,
           deviceId: options?.deviceId,
         },

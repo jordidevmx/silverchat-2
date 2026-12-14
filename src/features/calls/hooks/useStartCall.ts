@@ -85,7 +85,12 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     if (active) {
       const media = await checkStartMedia({ type: "voice", deviceId: input.deviceId });
       if (!media.ok) {
-        throw new CallStartError("media", undefined, media.diagnosis, media.device);
+        throw new CallStartError(
+          media.consent ? "media-consent" : "media",
+          undefined,
+          media.diagnosis,
+          media.device,
+        );
       }
       const joined = await joinActiveGroupCall(active.id);
       if (!joined.ok) throw new CallStartError(joined.full ? "busy" : "error");
@@ -111,7 +116,12 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
 
   const media = await checkStartMedia({ type: input.type, deviceId: input.deviceId });
   if (!media.ok) {
-    throw new CallStartError("media", undefined, media.diagnosis, media.device);
+    throw new CallStartError(
+      media.consent ? "media-consent" : "media",
+      undefined,
+      media.diagnosis,
+      media.device,
+    );
   }
 
   const { data: callId, error } = await invokeStartCall(supabase, {

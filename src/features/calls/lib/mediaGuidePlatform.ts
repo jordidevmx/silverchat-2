@@ -40,7 +40,17 @@ function detectBrowser(ua: string, isBrave: boolean): BrowserFamily {
 function detectOs(ua: string, platform?: string, maxTouchPoints?: number): OsFamily {
   // iPadOS reports a desktop Mac UA; touch points are what expose it.
   const isIPadOS = platform === "MacIntel" && (maxTouchPoints ?? 0) > 1;
-  if (/iPhone|iPad|iPod/.test(ua) || isIPadOS) return "ios";
+  if (isIPadOS) return "ios";
+  // navigator.platform is not spoofed by DevTools UA emulation: an explicit
+  // desktop platform wins over a mobile UA so emulated phones keep desktop
+  // guidance instead of Android/iOS steps.
+  if (platform === "Win32" || platform === "Win64") return "windows";
+  if (platform === "MacIntel") return "macos";
+  if (platform?.startsWith("Linux")) {
+    if (/Android/.test(ua) && /^Linux (arm|aarch64)/.test(platform)) return "android";
+    return "linux";
+  }
+  if (/iPhone|iPad|iPod/.test(ua)) return "ios";
   if (/Android/.test(ua)) return "android";
   if (/Windows/.test(ua)) return "windows";
   if (/Macintosh|Mac OS X/.test(ua)) return "macos";

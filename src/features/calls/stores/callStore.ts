@@ -117,10 +117,13 @@ export function setPreferredDevice(device: MediaDevice, deviceId: string | undef
   useCallStore.setState({ media: { ...media, preferred } });
 }
 
-/** Open the step-by-step guide for one device. */
-export function openMediaHelp(device: MediaDevice) {
+/** Open the step-by-step guide for one device. Consent mode shows the
+ * friendly pre-permission card instead of the error framing. */
+export function openMediaHelp(device: MediaDevice, mode?: "consent") {
   const { media } = useCallStore.getState();
-  useCallStore.setState({ media: { ...media, help: { device } } });
+  useCallStore.setState({
+    media: { ...media, help: mode ? { device, mode } : { device } },
+  });
 }
 
 export function closeMediaHelp() {

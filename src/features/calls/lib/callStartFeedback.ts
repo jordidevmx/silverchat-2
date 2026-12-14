@@ -14,10 +14,10 @@ export type CallTranslator = (text: string, spanish?: string) => string;
 /** Returns true when recovery was opened (the caller keeps the pending call). */
 export function reportStartFailure(error: unknown, say: CallTranslator): boolean {
   if (error instanceof CallStartError) {
-    if (error.kind === "media" && error.diagnosis) {
+    if ((error.kind === "media" || error.kind === "media-consent") && error.diagnosis) {
       setMediaAvailability(error.device, toAvailability(error.diagnosis));
       setMediaDiagnosis(error.device, error.diagnosis);
-      openMediaHelp(error.device);
+      openMediaHelp(error.device, error.kind === "media-consent" ? "consent" : undefined);
       return true;
     }
     if (error.kind === "selection-required") {

@@ -3,7 +3,13 @@
 import type { MediaAvailability, MediaDevice, MediaDiagnosis } from "../types.ts";
 import { toAvailability } from "./mediaDiagnosis.ts";
 
-export type CallStartErrorKind = "media" | "busy" | "error" | "selection-required" | "unavailable";
+export type CallStartErrorKind =
+  | "media"
+  | "media-consent"
+  | "busy"
+  | "error"
+  | "selection-required"
+  | "unavailable";
 
 export class CallStartError extends Error {
   kind: CallStartErrorKind;
