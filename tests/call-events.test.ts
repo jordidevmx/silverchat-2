@@ -13,7 +13,10 @@ import {
   parseCallEvent,
   shouldRenderCallParticipants,
 } from "../src/features/calls/lib/callEvent.ts";
-import { resolveCameraToggle } from "../src/features/calls/lib/cameraPromotion.ts";
+import {
+  cameraControlState,
+  resolveCameraToggle,
+} from "../src/features/calls/lib/cameraPromotion.ts";
 import type { Chat } from "../src/features/chats/types.ts";
 import { applySearch, computeChatDisplay } from "../src/features/chats/utils/computeChatDisplay.ts";
 import { filterSearchableMessages } from "../src/features/messages/lib/messageSearch.ts";
@@ -398,4 +401,16 @@ test("resolveCameraToggle promotes only on a real published track in the active 
     }),
     { stale: true, isCameraEnabled: false, hasTrack: false, shouldPromoteToVideo: false },
   );
+});
+
+test("cameraControlState keeps an untried camera actionable and only pending in flight", () => {
+  // A voice call never publishes the camera: "unknown" means "not attempted",
+  // so the button must stay enabled instead of showing "Connecting camera…".
+  assert.equal(cameraControlState("unknown", false), "ready");
+  assert.equal(cameraControlState("unknown", true), "pending");
+  assert.equal(cameraControlState("ok", true), "pending");
+  assert.equal(cameraControlState("ok", false), "ready");
+  assert.equal(cameraControlState("blocked", false), "blocked");
+  assert.equal(cameraControlState("missing", false), "blocked");
+  assert.equal(cameraControlState("busy", false), "blocked");
 });

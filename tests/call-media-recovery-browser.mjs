@@ -84,6 +84,7 @@ const response = (route, body, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 const startCallBodies = [];
+const pendingTokenRoutes = [];
 
 async function setupContext(context) {
   // Count and record real getUserMedia calls (fake device flag below makes
@@ -126,6 +127,11 @@ async function setupContext(context) {
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
+    if (p.endsWith("/functions/v1/livekit-token")) {
+      // Keep the active call mounted without connecting a real LiveKit room.
+      pendingTokenRoutes.push(route);
+      return;
+    }
     const single = req.headers().accept?.includes("vnd.pgrst.object+json");
     const reply = (rows) =>
       single
@@ -208,6 +214,79 @@ async function openChat(page) {
 
 async function startVoiceCall(page) {
   await page.locator('button[aria-label="Start voice call"]').first().click();
+}
+
+async function seedAnsweredVoiceCall(page, options = {}) {
+  await page.evaluate(
+    async ({ callId, chatId, peer, failCamera }) => {
+      const { useCallStore } = await import("/src/features/calls/stores/callStore.ts");
+      const videoTrack = {
+        kind: "video",
+        attach: async () => {},
+        detach: () => {},
+      };
+      let releaseCamera = () => {};
+      const cameraGate = new Promise((resolve) => {
+        releaseCamera = resolve;
+      });
+      window.__cameraCalls = [];
+      window.__releaseCamera = releaseCamera;
+      const fakeRoom = {
+        remoteParticipants: new Map([["peer", {}]]),
+        on() {
+          return this;
+        },
+        off() {
+          return this;
+        },
+        disconnect: async () => {},
+        localParticipant: {
+          identity: "me",
+          setMicrophoneEnabled: async () => {},
+          setCameraEnabled: async (enabled) => {
+            window.__cameraCalls.push(enabled);
+            if (failCamera) throw new DOMException("blocked", "NotAllowedError");
+            await cameraGate;
+            return { videoTrack };
+          },
+          getTrackPublication: () => undefined,
+        },
+      };
+      const { media } = useCallStore.getState();
+      useCallStore.setState({
+        phase: "answered",
+        call: {
+          id: callId,
+          chatId,
+          type: "voice",
+          scope: "direct",
+          title: peer.display_name,
+          roomName: `call_${callId}`,
+          initiatorId: peer.id,
+        },
+        other: peer,
+        room: fakeRoom,
+        isMicEnabled: true,
+        isCameraEnabled: false,
+        isSpeakerOn: true,
+        isMinimized: false,
+        floatingVideoClosed: false,
+        localVideoTrack: null,
+        localAudioTrack: null,
+        answeredAt: new Date(Date.now() - 5_000).toISOString(),
+        media: {
+          ...media,
+          mic: "ok",
+          camera: "unknown",
+          cameraConnecting: false,
+          diagnosis: {},
+          preferred: {},
+          help: null,
+        },
+      });
+    },
+    { callId, chatId: directChatId, peer: profiles[1], failCamera: options.failCamera ?? false },
+  );
 }
 
 const browser = await launchBrowser({
@@ -339,8 +418,150 @@ try {
   assert.ok(reachable, "Keyboard Tab reaches the guide actions");
   await contextC.close();
 
+  // Scenario E: a voice call never attempted the camera. The button must be
+  // actionable, show pending only while the toggle is in flight, then publish
+  // the video and promote the call.
+  const contextE = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await setupContext(contextE);
+  const pageE = await contextE.newPage();
+  pageE.on("pageerror", (error) => consoleErrors.push(`E: ${error.message}`));
+  await openChat(pageE);
+  await seedAnsweredVoiceCall(pageE);
+  await pageE.waitForSelector("dialog.call-modal[open]", { timeout: 10_000 });
+  const cameraButtonE = pageE.locator('[data-call-media-control="camera"]');
+  assert.equal(await cameraButtonE.getAttribute("aria-label"), "Turn camera on");
+  assert.equal(await cameraButtonE.getAttribute("aria-disabled"), null);
+  await cameraButtonE.click();
+  await pageE.waitForFunction(
+    () =>
+      document.querySelector('[data-call-media-control="camera"]')?.getAttribute("aria-label") ===
+      "Connecting camera…",
+    { timeout: 5_000 },
+  );
+  assert.equal(await cameraButtonE.getAttribute("aria-disabled"), "true");
+  assert.deepEqual(await pageE.evaluate(() => window.__cameraCalls), [true]);
+  await pageE.evaluate(() => window.__releaseCamera());
+  await pageE.waitForFunction(
+    () =>
+      document.querySelector('[data-call-media-control="camera"]')?.getAttribute("aria-label") ===
+      "Turn camera off",
+    { timeout: 5_000 },
+  );
+  const cameraStateE = await pageE.evaluate(async () => {
+    const { useCallStore } = await import("/src/features/calls/stores/callStore.ts");
+    const state = useCallStore.getState();
+    return {
+      isCameraEnabled: state.isCameraEnabled,
+      camera: state.media.camera,
+      cameraConnecting: state.media.cameraConnecting,
+      hasLocalVideo: Boolean(state.localVideoTrack),
+      hasPip: Boolean(document.querySelector(".call-pip video")),
+    };
+  });
+  assert.deepEqual(cameraStateE, {
+    isCameraEnabled: true,
+    camera: "ok",
+    cameraConnecting: false,
+    hasLocalVideo: true,
+    hasPip: true,
+  });
+  for (const width of [375, 768, 1280]) {
+    await pageE.setViewportSize({ width, height: 800 });
+    const metrics = await pageE.evaluate(() => {
+      const button = document.querySelector('[data-call-media-control="camera"]');
+      const rect = button?.getBoundingClientRect();
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        left: rect?.left ?? -1,
+        right: rect?.right ?? -1,
+      };
+    });
+    assert.ok(
+      metrics.scrollWidth <= metrics.innerWidth + 1,
+      `No horizontal overflow at ${width}px (${metrics.scrollWidth} > ${metrics.innerWidth})`,
+    );
+    assert.ok(
+      metrics.left >= 0 && metrics.right <= metrics.innerWidth + 1,
+      `Camera control fits ${width}px (${metrics.left}..${metrics.right})`,
+    );
+  }
+  const themeColors = {};
+  for (const theme of ["dark", "light"]) {
+    await pageE.evaluate((t) => {
+      document.documentElement.dataset.theme = t;
+      document.documentElement.classList.remove("theme-green", "theme-purple", "theme-yellow");
+      document.documentElement.classList.add(t === "dark" ? "theme-purple" : "theme-yellow");
+    }, theme);
+    // The control transitions colors; wait for the theme change to settle.
+    await pageE.waitForTimeout(250);
+    themeColors[theme] = await pageE.evaluate(() => {
+      const button = document.querySelector('[data-call-media-control="camera"]');
+      const style = getComputedStyle(button);
+      return {
+        theme: document.documentElement.dataset.theme,
+        pressed: button?.getAttribute("aria-pressed"),
+        color: style.color,
+        background: style.backgroundColor,
+      };
+    });
+  }
+  assert.notDeepEqual(
+    themeColors.dark,
+    themeColors.light,
+    `Light and dark themes resolve distinct camera control colors: ${JSON.stringify(themeColors)}`,
+  );
+  await pageE.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+    document.documentElement.classList.remove("theme-purple");
+    document.documentElement.classList.add("theme-green");
+  });
+  await contextE.close();
+
+  // Scenario F: a denied camera surfaces an actionable "Camera blocked" state
+  // and opens the guide with the precise cause instead of failing silently.
+  const contextF = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await setupContext(contextF);
+  await contextF.addInitScript(() => {
+    const originalQuery = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = async (descriptor) => {
+      if (descriptor.name === "camera") {
+        return { state: "denied", addEventListener() {}, removeEventListener() {} };
+      }
+      return originalQuery(descriptor);
+    };
+  });
+  const pageF = await contextF.newPage();
+  pageF.on("pageerror", (error) => consoleErrors.push(`F: ${error.message}`));
+  await openChat(pageF);
+  await seedAnsweredVoiceCall(pageF, { failCamera: true });
+  await pageF.waitForSelector("dialog.call-modal[open]", { timeout: 10_000 });
+  const cameraButtonF = pageF.locator('[data-call-media-control="camera"]');
+  assert.equal(await cameraButtonF.getAttribute("aria-label"), "Turn camera on");
+  await cameraButtonF.click();
+  await pageF.waitForFunction(
+    () =>
+      document.querySelector('[data-call-media-control="camera"]')?.getAttribute("aria-label") ===
+      "Camera blocked",
+    { timeout: 5_000 },
+  );
+  assert.equal(await cameraButtonF.getAttribute("aria-disabled"), null);
+  const noticeF = await pageF.locator(".call-media-notice").textContent();
+  assert.ok(
+    noticeF?.includes("They can't see you"),
+    `Notice must explain the camera is down, got: ${noticeF}`,
+  );
+  await cameraButtonF.click();
+  await pageF.waitForSelector('h2:has-text("Your camera is blocked")', { timeout: 10_000 });
+  const focusedTagF = await pageF.evaluate(() => document.activeElement?.tagName);
+  assert.equal(focusedTagF, "H2", "The camera guide heading keeps focus for screen readers");
+  await contextF.close();
+
   assert.deepEqual(consoleErrors, [], `Unexpected page errors: ${consoleErrors.join("; ")}`);
   console.log("ALL CALL MEDIA RECOVERY BROWSER ASSERTIONS PASSED");
 } finally {
+  for (const route of pendingTokenRoutes) {
+    await route.abort().catch(() => {});
+  }
   await browser.close();
 }

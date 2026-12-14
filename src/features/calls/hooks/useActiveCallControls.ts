@@ -37,6 +37,15 @@ export function useActiveCallControls() {
     const next = !isCameraEnabled;
     const expectedRoom = room;
     const activeCallId = call.id;
+    // Track the in-flight publish explicitly: a voice call's camera stays
+    // "unknown" (never attempted), which is actionable, not "connecting".
+    useCallStore.setState((state) => ({
+      media: { ...state.media, cameraConnecting: next },
+    }));
+    const ownsStore = () => {
+      const latest = useCallStore.getState();
+      return latest.room === expectedRoom && latest.call?.id === activeCallId;
+    };
     void expectedRoom.localParticipant
       .setCameraEnabled(next)
       .then((publication) => {
@@ -54,10 +63,11 @@ export function useActiveCallControls() {
         if (resolution.stale) return;
         // Toggling unpublishes/publishes a new track: video surfaces must
         // follow the publication or keep a stopped frozen frame.
-        useCallStore.setState({
+        useCallStore.setState((state) => ({
           isCameraEnabled: resolution.isCameraEnabled,
           localVideoTrack: resolution.hasTrack ? publishedTrack : null,
-        });
+          media: { ...state.media, cameraConnecting: false },
+        }));
         if (next && !resolution.hasTrack) {
           // Enabled but nothing published: the camera is effectively missing.
           setMediaAvailability("camera", "missing");
@@ -75,6 +85,11 @@ export function useActiveCallControls() {
         }
       })
       .catch((error) => {
+        // A stale toggle left the store to a newer room/call: never touch it.
+        if (!ownsStore()) return;
+        useCallStore.setState((state) => ({
+          media: { ...state.media, cameraConnecting: false },
+        }));
         // Same rule as the mic: a failed enable is a real cause the notice
         // explains; a failed disable must not claim the camera is off.
         if (applyToggleFailure("camera", next, error) === null) {

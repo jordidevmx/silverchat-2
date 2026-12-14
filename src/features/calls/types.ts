@@ -72,6 +72,9 @@ export interface MediaDiagnosis {
 export interface CallMediaState {
   mic: MediaAvailability;
   camera: MediaAvailability;
+  /** True only while a camera publish/toggle is in flight. "unknown" alone
+   * means "not attempted yet" (a voice call never publishes the camera). */
+  cameraConnecting: boolean;
   /** Precise diagnosis per device, filled by start/publish/toggle failures. */
   diagnosis: { mic?: MediaDiagnosis; camera?: MediaDiagnosis };
   /** Device that actually worked last, so a resume avoids the broken default. */

@@ -44,6 +44,7 @@ test("media starts unknown, without a diagnosis or preference, and no guide", ()
   assert.deepEqual(state.media, {
     mic: "unknown",
     camera: "unknown",
+    cameraConnecting: false,
     diagnosis: {},
     preferred: {},
     help: null,
@@ -76,10 +77,20 @@ test("updating one device keeps the other, the diagnosis and the guide", () => {
   assert.deepEqual(media, {
     mic: "blocked",
     camera: "busy",
+    cameraConnecting: false,
     diagnosis: { mic: diagnosis },
     preferred: {},
     help: { device: "mic" },
   });
+});
+
+test("camera in-flight state survives unrelated media updates", () => {
+  useCallStore.setState({
+    media: { ...useCallStore.getState().media, cameraConnecting: true },
+  });
+  setMediaAvailability("mic", "ok");
+  openMediaHelp("camera");
+  assert.equal(useCallStore.getState().media.cameraConnecting, true);
 });
 
 test("the guide opens and closes without touching device state", () => {
@@ -143,6 +154,7 @@ test("reset clears the diagnosis and the preference but keeps the transient note
   assert.deepEqual(useCallStore.getState().media, {
     mic: "unknown",
     camera: "unknown",
+    cameraConnecting: false,
     diagnosis: {},
     preferred: {},
     help: null,

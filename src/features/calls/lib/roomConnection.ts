@@ -130,13 +130,14 @@ export function startRoomConnection(
     // The store may already have been reset or claimed by a replacement; only
     // release fields that still belong to this attempt.
     if (useCallStore.getState().room !== (room as Room)) return;
-    useCallStore.setState({
+    useCallStore.setState((state) => ({
       room: null,
       localAudioTrack: null,
       localVideoTrack: null,
       isMicEnabled: false,
       isCameraEnabled: false,
-    });
+      media: { ...state.media, cameraConnecting: false },
+    }));
   };
 
   const connect = async () => {
@@ -275,12 +276,14 @@ export function startRoomConnection(
     // Publish order matters on Safari: mic first, then camera (L-decision).
     // Claim the store before publishing so a failed device can be retried
     // against the live room; teardown releases it if this attempt is disposed.
-    useCallStore.setState({
+    const localIdentity = room.localParticipant.identity;
+    useCallStore.setState((state) => ({
       room: room as Room,
-      selfId: room.localParticipant.identity,
+      selfId: localIdentity,
       isMicEnabled: false,
       isCameraEnabled: false,
-    });
+      media: { ...state.media, cameraConnecting: mode === "video" },
+    }));
 
     const preferred = useCallStore.getState().media.preferred;
     const micResult = await publishTrack(room, "mic", preferred.mic, () => disposed);
@@ -308,6 +311,10 @@ export function startRoomConnection(
       else if (micResult.status === "ok") delete diagnosis.mic;
       if (cameraResult?.diagnosis) diagnosis.camera = cameraResult.diagnosis;
       else if (cameraResult?.status === "ok") delete diagnosis.camera;
+      // A voice call does not publish the camera at connect, but the user can
+      // toggle it on while the mic publish is still settling. Keep that newer
+      // camera truth instead of overwriting it with connect-time defaults.
+      const cameraPublished = cameraResult?.status === "ok";
       return {
         localAudioTrack:
           micResult.status === "ok"
@@ -316,17 +323,20 @@ export function startRoomConnection(
                 | undefined) ?? null)
             : null,
         localVideoTrack:
-          cameraResult?.status === "ok"
-            ? ((room?.localParticipant.getTrackPublication("camera")?.track as
-                | LocalVideoTrack
-                | undefined) ?? null)
-            : null,
+          cameraResult === null
+            ? state.localVideoTrack
+            : cameraPublished
+              ? ((room?.localParticipant.getTrackPublication("camera")?.track as
+                  | LocalVideoTrack
+                  | undefined) ?? null)
+              : null,
         isMicEnabled: micResult.status === "ok",
-        isCameraEnabled: cameraResult?.status === "ok",
+        isCameraEnabled: cameraResult === null ? state.isCameraEnabled : cameraPublished,
         media: {
           ...state.media,
           mic: micResult.status,
-          camera: cameraResult?.status ?? state.media.camera,
+          camera: cameraResult === null ? state.media.camera : cameraResult.status,
+          cameraConnecting: cameraResult === null ? state.media.cameraConnecting : false,
           diagnosis,
         },
       };

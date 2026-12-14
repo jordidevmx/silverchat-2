@@ -54,6 +54,7 @@ const defaults = {
   media: {
     mic: "unknown",
     camera: "unknown",
+    cameraConnecting: false,
     diagnosis: {},
     preferred: {},
     help: null,

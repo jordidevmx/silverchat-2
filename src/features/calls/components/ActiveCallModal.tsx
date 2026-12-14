@@ -181,6 +181,7 @@ export function ActiveCallModal() {
               isSpeakerOn,
               micAvailability: media.mic,
               cameraAvailability: media.camera,
+              cameraConnecting: media.cameraConnecting,
             }}
             onToggleMic={toggleMic}
             onToggleSpeaker={toggleSpeaker}

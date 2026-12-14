@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { cameraControlState } from "../lib/cameraPromotion";
 import { isMediaFailure } from "../lib/mediaAccess";
 import { openMediaHelp } from "../stores/callStore";
 import type { MediaAvailability } from "../types";
@@ -73,6 +74,8 @@ export interface CallControlState {
   /** "unknown" while the room is still publishing; a failure is actionable. */
   micAvailability: MediaAvailability;
   cameraAvailability: MediaAvailability;
+  /** True only while a camera publish/toggle is in flight. */
+  cameraConnecting: boolean;
 }
 
 export function CallControls({
@@ -106,8 +109,9 @@ export function CallControls({
   const micPending = state.micAvailability === "unknown";
   const micSilent = state.micAvailability === "silent";
   const micBlocked = isMediaFailure(state.micAvailability);
-  const cameraPending = state.cameraAvailability === "unknown";
-  const cameraBlocked = isMediaFailure(state.cameraAvailability);
+  const cameraStatus = cameraControlState(state.cameraAvailability, state.cameraConnecting);
+  const cameraPending = cameraStatus === "pending";
+  const cameraBlocked = cameraStatus === "blocked";
 
   return (
     <div className="flex items-center gap-4">

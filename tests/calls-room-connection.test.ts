@@ -131,6 +131,7 @@ test.beforeEach(() => {
       ...useCallStore.getState().media,
       mic: "unknown",
       camera: "unknown",
+      cameraConnecting: false,
       diagnosis: {},
       preferred: {},
       help: null,
@@ -428,6 +429,119 @@ test("a successful publish records the device as available and clears a stale di
   assert.equal(state.media.diagnosis.mic, undefined, "a successful publish clears the old cause");
   assert.equal(state.media.camera, "unknown", "a voice call never touches the camera");
   attempt.dispose();
+});
+
+test("a voice call claims the room without marking the camera as connecting", async () => {
+  const h = makeHarness();
+  const micGate = deferred<void>();
+  const attempt = h.start((room) => {
+    room.micGate = { promise: micGate.promise, resolve: micGate.resolve };
+  }, "voice");
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  const pending = useCallStore.getState();
+  assert.equal(pending.room, attempt.room);
+  assert.equal(pending.media.camera, "unknown");
+  assert.equal(pending.media.cameraConnecting, false);
+
+  micGate.resolve();
+  await flush();
+  assert.equal(useCallStore.getState().media.mic, "ok");
+  attempt.dispose();
+});
+
+test("a late voice-mode publish does not clobber a camera enabled while the mic connected", async () => {
+  const h = makeHarness();
+  const micGate = deferred<void>();
+  const attempt = h.start((room) => {
+    room.micGate = { promise: micGate.promise, resolve: micGate.resolve };
+  });
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+  assert.equal(useCallStore.getState().room, attempt.room);
+
+  const track = { kind: "video", sid: "TR_camera" };
+  useCallStore.setState((state) => ({
+    isCameraEnabled: true,
+    localVideoTrack: track as never,
+    media: { ...state.media, camera: "ok", cameraConnecting: false },
+  }));
+
+  micGate.resolve();
+  await flush();
+
+  const state = useCallStore.getState();
+  assert.equal(state.media.mic, "ok");
+  assert.equal(state.isCameraEnabled, true, "camera stays enabled");
+  assert.equal(state.localVideoTrack, track, "local camera track survives");
+  assert.equal(state.media.camera, "ok", "camera availability survives");
+  assert.equal(state.media.cameraConnecting, false);
+  attempt.dispose();
+});
+
+test("a late voice-mode publish keeps an in-flight camera toggle pending", async () => {
+  const h = makeHarness();
+  const micGate = deferred<void>();
+  const attempt = h.start((room) => {
+    room.micGate = { promise: micGate.promise, resolve: micGate.resolve };
+  });
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+
+  useCallStore.setState((state) => ({
+    media: { ...state.media, cameraConnecting: true },
+  }));
+
+  micGate.resolve();
+  await flush();
+
+  const state = useCallStore.getState();
+  assert.equal(state.media.mic, "ok");
+  assert.equal(state.media.cameraConnecting, true, "pending toggle stays pending");
+  attempt.dispose();
+});
+
+test("a video call marks the camera connecting while publishing and clears it after", async () => {
+  const h = makeHarness();
+  const cameraGate = deferred<void>();
+  const attempt = h.start((room) => {
+    room.cameraGate = { promise: cameraGate.promise, resolve: cameraGate.resolve };
+  }, "video");
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+  assert.equal(useCallStore.getState().media.cameraConnecting, true);
+
+  cameraGate.resolve();
+  await flush();
+  const state = useCallStore.getState();
+  assert.equal(state.media.camera, "ok");
+  assert.equal(state.media.cameraConnecting, false);
+  attempt.dispose();
+});
+
+test("disposing a video attempt while the camera is pending clears the connecting flag", async () => {
+  const h = makeHarness();
+  const cameraGate = deferred<void>();
+  const attempt = h.start((room) => {
+    room.cameraGate = { promise: cameraGate.promise, resolve: cameraGate.resolve };
+  }, "video");
+
+  attempt.gate.resolve(TOKEN);
+  await flush();
+  assert.equal(useCallStore.getState().media.cameraConnecting, true);
+
+  attempt.dispose();
+  await flush();
+  assert.equal(useCallStore.getState().media.cameraConnecting, false);
+
+  cameraGate.resolve();
+  await flush();
+  assert.equal(useCallStore.getState().media.cameraConnecting, false);
 });
 
 test("the preferred microphone is applied before publishing", async () => {
