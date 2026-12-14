@@ -46,8 +46,9 @@ export interface MediaRepairOptions {
   mode: "interactive" | "background";
   /** Omitted → Boolean(useCallStore.getState().room). */
   inCall?: boolean;
-  /** Ask for microphone AND camera in one getUserMedia call; a fixed outcome
-   * reports camera:true so the resumed call can start as video. */
+  /** Ask for microphone AND camera in one getUserMedia call (predial consent
+   * only); a fixed outcome reports camera:true only when the combo probe
+   * itself succeeded, so the resumed call can start as video. */
   combo?: boolean;
   signal?: AbortSignal;
   onStep?: (steps: MediaRepairStep[]) => void;
@@ -292,13 +293,17 @@ async function runRepair(
   const aborted = () => signal?.aborted === true;
   let probeTrack: MediaStreamTrack | null = null;
   let extraTrack: MediaStreamTrack | null = null;
+  // Combo is a predial consent feature; only a successful combo probe proves
+  // the camera works. In-call repairs publish the card's device alone.
+  const combo = options.combo === true && !inCall;
+  let comboProven = false;
 
   // Start getUserMedia BEFORE any await: privacy-sensitive browsers can
   // suppress the prompt once the original user gesture is lost.
   const gum = "getUserMedia" in deps ? deps.getUserMedia : defaultGetUserMedia();
   const firstProbe =
     options.mode === "interactive" && gum
-      ? settleProbe(gum(firstConstraints(device, options.combo)))
+      ? settleProbe(gum(firstConstraints(device, combo)))
       : null;
   const stopFirstProbe = () => {
     void firstProbe?.then((result) => stopTracks(result.stream));
@@ -364,6 +369,7 @@ async function runRepair(
         const split = splitTracks(result.stream, device);
         probeTrack = split.main;
         extraTrack = split.extra;
+        if (combo) comboProven = true;
         // Predial: release the other device now; the room reopens it on resume.
         if (!inCall) {
           extraTrack?.stop();
@@ -396,7 +402,7 @@ async function runRepair(
         );
         if (aborted()) return { kind: "cancelled" };
         if (found && gum) {
-          const retry = await settleProbe(gum(firstConstraints(device, options.combo)));
+          const retry = await settleProbe(gum(firstConstraints(device, combo)));
           if (aborted()) {
             stopTracks(retry.stream);
             return { kind: "cancelled" };
@@ -405,6 +411,7 @@ async function runRepair(
             const split = splitTracks(retry.stream, device);
             probeTrack = split.main;
             extraTrack = split.extra;
+            if (combo) comboProven = true;
             if (!inCall) {
               extraTrack?.stop();
               extraTrack = null;
@@ -414,6 +421,7 @@ async function runRepair(
             advance("wait-device", "done");
           } else {
             diagnosis = await diagnoseMedia(device, deps, { active: false, error: retry.error });
+            if (aborted()) return { kind: "cancelled" };
           }
         }
         if (firstError) {
@@ -421,7 +429,9 @@ async function runRepair(
           persistFailure(device, diagnosis);
           return { kind: "failed", diagnosis };
         }
-      } else if (diagnosis.cause !== "device-missing") {
+      } else if (diagnosis.cause !== "device-missing" || combo) {
+        // A combo failure keeps the raw error instead of silently repairing
+        // only the mic and claiming the camera works.
         replan(diagnosis);
         advance("permission", "done");
         advance("scan", "done");
@@ -464,21 +474,6 @@ async function runRepair(
         persistFailure(device, lastDiagnosis);
         return { kind: "failed", diagnosis: lastDiagnosis };
       }
-      if (options.combo && !aborted()) {
-        const other: MediaDevice = device === "mic" ? "camera" : "mic";
-        const result = await publishDevice(
-          other,
-          useCallStore.getState().media.preferred[other],
-          deps,
-          signal,
-        );
-        if (aborted()) return { kind: "cancelled" };
-        if (result.status !== "ok" && result.diagnosis) {
-          advance("activate", "failed");
-          persistFailure(other, result.diagnosis);
-          return { kind: "failed", diagnosis: result.diagnosis };
-        }
-      }
       advance("activate", "done");
       advance("publish", "done");
     } else if (probeTrack) {
@@ -489,7 +484,10 @@ async function runRepair(
       const preferred = useCallStore.getState().media.preferred[device];
       if (preferred) {
         const result = await probeMedia(device, deps, { deviceId: preferred });
-        if (aborted()) return { kind: "cancelled" };
+        if (aborted()) {
+          result.track?.stop();
+          return { kind: "cancelled" };
+        }
         if (result.diagnosis.cause === "ok" && result.track) {
           probeTrack.stop();
           probeTrack = result.track;
@@ -507,7 +505,10 @@ async function runRepair(
       for (const candidate of candidates) {
         if (aborted()) return { kind: "cancelled" };
         const result = await probeMedia(device, deps, { deviceId: candidate });
-        if (aborted()) return { kind: "cancelled" };
+        if (aborted()) {
+          result.track?.stop();
+          return { kind: "cancelled" };
+        }
         if (result.diagnosis.cause === "ok" && result.track) {
           workingId = candidate;
           probeTrack = result.track;
@@ -566,7 +567,7 @@ async function runRepair(
       kind: "fixed",
       deviceId: workingId,
       levelCheck,
-      ...(options.combo ? { camera: true } : {}),
+      ...(comboProven ? { camera: true } : {}),
     };
   } finally {
     probeTrack?.stop();

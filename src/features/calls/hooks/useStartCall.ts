@@ -37,6 +37,8 @@ interface StartCallInput {
   memberIds?: string[];
   /** Input that worked during recovery; the pre-check probes it first. */
   deviceId?: string;
+  /** A completed consent repair: the resume probes instead of re-consenting. */
+  consented?: boolean;
 }
 
 async function resolveParticipant(chatId: string, userId: string): Promise<CallParticipant> {
@@ -83,7 +85,11 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     // second call instead of letting a member who left come back.
     const active = await fetchActiveCallInChat(input.chatId);
     if (active) {
-      const media = await checkStartMedia({ type: "voice", deviceId: input.deviceId });
+      const media = await checkStartMedia(
+        { type: "voice", deviceId: input.deviceId },
+        {},
+        { consented: input.consented },
+      );
       if (!media.ok) {
         throw new CallStartError(
           media.consent ? "media-consent" : "media",
@@ -114,7 +120,11 @@ async function startCall(input: StartCallInput, userId: string): Promise<void> {
     }
   }
 
-  const media = await checkStartMedia({ type: input.type, deviceId: input.deviceId });
+  const media = await checkStartMedia(
+    { type: input.type, deviceId: input.deviceId },
+    {},
+    { consented: input.consented },
+  );
   if (!media.ok) {
     throw new CallStartError(
       media.consent ? "media-consent" : "media",

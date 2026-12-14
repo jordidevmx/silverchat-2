@@ -34,6 +34,9 @@ export function PendingCallResume() {
         memberIds: pending.memberIds,
         deviceId: pendingStartDevice(pending, outcome),
         type: pendingStartType(pending, outcome),
+        // The repair proved the device works; never re-open the consent card
+        // (browsers without a queryable permission state would loop forever).
+        consented: true,
       });
       return;
     }
@@ -54,7 +57,11 @@ export function PendingCallResume() {
   };
 
   return (
-    <Modal title={say("Microphone access")} labelledBy={headingId} onClose={close}>
+    <Modal
+      title={say(help.device === "mic" ? "Microphone access" : "Camera access")}
+      labelledBy={headingId}
+      onClose={close}
+    >
       <CallMediaGuide
         device={help.device}
         inCall={false}

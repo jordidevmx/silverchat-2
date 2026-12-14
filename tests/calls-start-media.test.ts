@@ -136,6 +136,23 @@ test("granted permission still probes and succeeds", async () => {
   assert.equal(result.ok, true);
 });
 
+test("a proven repair lets the resume skip consent on unknowable permission", async () => {
+  const result = await checkStartMedia(
+    { type: "voice" },
+    {
+      isSecureContext: true,
+      userAgent: WINDOWS_CHROME,
+      queryPermission: async () => {
+        throw new TypeError("unsupported permission name");
+      },
+      enumerateDevices: async () => [input("dev-1")],
+      getUserMedia: async () => stream(),
+    },
+    { consented: true },
+  );
+  assert.equal(result.ok, true);
+});
+
 test("video call with camera prompt routes to camera consent after mic passes", async () => {
   const result = await checkStartMedia(
     { type: "video" },

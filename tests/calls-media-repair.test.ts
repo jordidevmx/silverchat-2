@@ -703,3 +703,76 @@ test("combo failure maps the error and does not claim camera", async () => {
   assert.equal(outcome.kind, "failed");
   if (outcome.kind === "failed") assert.equal(outcome.diagnosis.cause, "blocked");
 });
+
+test("combo with mic present but camera missing fails truthfully, no camera claim", async () => {
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", combo: true },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input("dev-1")],
+      getUserMedia: async (constraints) => {
+        if (constraints.video) throw new DOMException("no camera", "NotFoundError");
+        return stream();
+      },
+      measureLevel: async () => 0.2,
+    },
+  );
+  assert.equal(outcome.kind, "failed");
+  if (outcome.kind === "failed") assert.equal(outcome.diagnosis.errorName, "NotFoundError");
+  assert.equal(useCallStore.getState().media.mic, "missing");
+});
+
+test("abort during the preferred-device probe stops the late track", async () => {
+  const controller = new AbortController();
+  const stopped: string[] = [];
+  useCallStore.setState({
+    media: { ...useCallStore.getState().media, preferred: { mic: "dev-2" } },
+  });
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", signal: controller.signal },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => [input("dev-1"), input("dev-2")],
+      getUserMedia: async (constraints) => {
+        const exact = (constraints.audio as { deviceId?: { exact?: string } } | undefined)?.deviceId
+          ?.exact;
+        if (exact === "dev-2") {
+          controller.abort();
+          return stream(stopped);
+        }
+        return stream();
+      },
+      measureLevel: async () => 0.2,
+    },
+  );
+  assert.equal(outcome.kind, "cancelled");
+  assert.ok(stopped.includes("audio"), "the late preferred track must be stopped");
+});
+
+test("abort during the post-retry re-diagnosis cancels without writing the store", async () => {
+  const controller = new AbortController();
+  let enumerations = 0;
+  const outcome = await repairMedia(
+    "mic",
+    { mode: "interactive", signal: controller.signal },
+    {
+      ...base,
+      queryPermission: async () => "granted",
+      enumerateDevices: async () => {
+        enumerations++;
+        if (enumerations >= 3) controller.abort();
+        return [];
+      },
+      getUserMedia: async () => {
+        throw new DOMException("none", "NotFoundError");
+      },
+      waitForDevice: async () => true,
+    },
+  );
+  assert.equal(outcome.kind, "cancelled");
+  assert.equal(useCallStore.getState().media.mic, "unknown");
+});

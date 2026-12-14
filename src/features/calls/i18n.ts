@@ -107,6 +107,7 @@ const es: Record<string, string> = {
   microphone: "micrófono",
   camera: "cámara",
   "Microphone access": "Acceso al micrófono",
+  "Camera access": "Acceso a la cámara",
   "No one can hear you": "No te escuchan",
   "They can't see you": "No te ven",
   "Fix it": "Arréglalo",

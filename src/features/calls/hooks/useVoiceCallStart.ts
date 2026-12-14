@@ -21,6 +21,8 @@ export function useVoiceCallStart() {
         memberIds?: string[];
         deviceId?: string;
         type?: CallType;
+        /** A completed consent repair: the resume probes instead of re-consenting. */
+        consented?: boolean;
       },
     ) => {
       if (startCall.isPending) return;
@@ -40,6 +42,7 @@ export function useVoiceCallStart() {
           type,
           memberIds: options?.memberIds,
           deviceId: options?.deviceId,
+          consented: options?.consented,
         },
         {
           onSuccess: () => {
