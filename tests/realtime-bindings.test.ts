@@ -63,7 +63,7 @@ test("client realtime bindings match the audited publication list", () => {
   );
 });
 
-test("the live probe only binds audited tables", () => {
+test("the live probe binds exactly the audited tables", () => {
   const audited = auditedTables();
   const probe = boundTables([liveProbe]);
 
@@ -71,5 +71,10 @@ test("the live probe only binds audited tables", () => {
     probe.tables.filter((table) => !audited.includes(table)),
     [],
     `live probe bindings missing from the audited list: ${probe.where.join(", ")}`,
+  );
+  assert.deepEqual(
+    audited.filter((table) => !probe.tables.includes(table)),
+    [],
+    "audited tables the live probe never binds",
   );
 });

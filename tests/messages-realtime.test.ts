@@ -135,7 +135,7 @@ test("the invalidator coalesces bursts for 100 ms", () => {
   assert.equal(invalidated.length, 8);
 });
 
-test("receipt and reaction events refresh only when the message is not loaded", () => {
+test("receipt and reaction events refresh when the message is loaded or has no id", () => {
   const scheduled: Array<() => void> = [];
   const invalidated: unknown[] = [];
   let pages: unknown = { pages: [{ rows: [{ id: "m1" }] }] };
@@ -152,15 +152,44 @@ test("receipt and reaction events refresh only when the message is not loaded", 
   });
 
   invalidator.refreshVisible({ new: { message_id: "m1" } });
-  assert.equal(scheduled.length, 0);
-
-  invalidator.refreshVisible({ new: { message_id: "m2" } });
   assert.equal(scheduled.length, 1);
   scheduled.at(-1)?.();
   assert.equal(invalidated.length, 8);
 
+  invalidator.refreshVisible({ new: { message_id: "m2" } });
+  assert.equal(scheduled.length, 1);
+
   pages = undefined;
+  invalidator.refreshVisible({ new: { message_id: "m1" } });
+  assert.equal(scheduled.length, 1);
+
   invalidator.refreshVisible({ new: {} });
   assert.equal(scheduled.length, 2);
+  invalidator.dispose();
+});
+
+test("an invalidator reactivated after dispose keeps refreshing (StrictMode remount)", () => {
+  const scheduled: Array<() => void> = [];
+  const invalidated: unknown[] = [];
+  let nextId = 1;
+  const invalidator = createChatRealtimeInvalidator({
+    userId,
+    chatId,
+    cache: { getQueryData: () => undefined },
+    invalidate: (queryKey) => invalidated.push(queryKey),
+    schedule: (fn) => {
+      scheduled.push(fn);
+      return nextId++;
+    },
+    cancel: () => undefined,
+  });
+
+  invalidator.activate();
+  invalidator.dispose();
+  invalidator.activate();
+  invalidator.refresh();
+  assert.equal(scheduled.length, 1);
+  scheduled.at(-1)?.();
+  assert.equal(invalidated.length, 8);
   invalidator.dispose();
 });

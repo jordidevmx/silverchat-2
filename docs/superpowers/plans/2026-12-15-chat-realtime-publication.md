@@ -126,8 +126,9 @@ Commit: `feat(realtime): catch up after a background-tab resume`.
      returns the same nine `RealtimeBinding`s in the same order and filters.
    - `messageIdFromRealtimePayload(payload)` and
      `hasLoadedMessage(pages, messageId)` replace the inline `refreshVisible`
-     logic; a receipt/reaction event refreshes only when the message is not
-     already loaded.
+     logic; a receipt/reaction event refreshes when it has no message id or
+     when the message is already loaded in the open timeline (matching the
+     original hook), and is ignored for messages of other chats.
    - `createChatRealtimeInvalidator({ invalidate, cache, schedule, cancel })`
      coalesces bursts for 100 ms and exposes `refresh`, `refreshVisible` and
      `dispose`.
@@ -183,5 +184,5 @@ Commit only if the verification produced a fix; otherwise no commit.
 - Whether `refreshOnResume` can refresh on a hidden tab or double-refresh on the
   reconnect path.
 - Whether the extracted bindings preserved every filter, event and handler
-  behavior, including the receipt/reaction "only if not loaded" rule.
+  behavior, including the receipt/reaction "loaded or no id" refresh rule.
 - Whether publishing the two tables widens what a non-admin can observe.

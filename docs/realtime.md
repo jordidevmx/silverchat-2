@@ -22,7 +22,7 @@ predate the supervisor and are documented under intentional limits).
 
 | Surface | Tables / events | Effect |
 | --- | --- | --- |
-| Chat view (supervised) | `messages` `*` (by `chat_id`), `message_receipts` `*`, `message_reactions` `*`, `chat_members` `*` (by `chat_id`), `chats` UPDATE (by `id`), `chat_requests` `*` (by `chat_id`), `message_deletions` INSERT (own `user_id`), `group_join_requests` `*` (by `chat_id`), `chat_invite_links` `*` (by `chat_id`) | Message timeline, receipts, reactions and membership state refresh live; receipts/reactions only refetch when the message is not already loaded. Uses `useRealtimeChannel` with `refreshOnResume` |
+| Chat view (supervised) | `messages` `*` (by `chat_id`), `message_receipts` `*`, `message_reactions` `*`, `chat_members` `*` (by `chat_id`), `chats` UPDATE (by `id`), `chat_requests` `*` (by `chat_id`), `message_deletions` INSERT (own `user_id`), `group_join_requests` `*` (by `chat_id`), `chat_invite_links` `*` (by `chat_id`) | Message timeline, receipts, reactions and membership state refresh live; receipts/reactions refetch only when the event has no message id or the message is already loaded in the open timeline. Uses `useRealtimeChannel` with `refreshOnResume` |
 | Chat list | `messages` `*`, `message_reactions` `*`, `chats` `*`, `chat_members` `*`, `message_receipts` `*`, `message_deletions` INSERT, `chat_requests` `*` | New chats, joins/leaves, previews and unread badges refresh live |
 | Stories / Novedades | `stories` `*`, `channel_feed_events` INSERT, `channel_events` INSERT | Story and channel-feed caches invalidate |
 | Channels | `channel_events` INSERT | Created/updated/deleted channel, invitation and follower changes refresh channel and invitation caches |
@@ -110,8 +110,9 @@ group-call counts, and cannot deliver revocation/event signals.
   metadata-only channel updates and device-deletion revocation events),
   event-table RLS and write denial, `devices.revoked_at`, block visibility to
   both sides.
-- `tests/realtime-bindings.test.ts`: every table bound in `src/**` or in
-  `tests/realtime-live.mjs` must appear in the audited list, and vice versa.
+- `tests/realtime-bindings.test.ts`: every table bound in `src/**` must match
+  the audited list in both directions, and the live probe must bind exactly
+  that same 19-table set.
 - `supabase/tests/realtime_direct_call.sql`: direct-call terminal transition,
   including the receiver leaving first and a racing second leave.
 - `node tests/realtime-live.mjs`: two disposable Staging users assert live

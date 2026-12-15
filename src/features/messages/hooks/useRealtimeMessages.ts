@@ -22,7 +22,10 @@ export function useRealtimeMessages(chatId: string, enabled = true) {
     [cache, chatId, userId],
   );
 
-  useEffect(() => () => invalidator.dispose(), [invalidator]);
+  useEffect(() => {
+    invalidator.activate();
+    return () => invalidator.dispose();
+  }, [invalidator]);
 
   const bindings = useMemo(
     () =>

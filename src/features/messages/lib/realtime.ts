@@ -137,6 +137,8 @@ export interface ChatRealtimeCache {
 export interface ChatRealtimeInvalidator {
   refresh: () => void;
   refreshVisible: (payload: unknown) => void;
+  /** Re-enables a previously disposed invalidator for a StrictMode remount. */
+  activate: () => void;
   dispose: () => void;
 }
 
@@ -153,14 +155,14 @@ export function createChatRealtimeInvalidator(options: {
   const cancel =
     options.cancel ?? ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
   let timer: unknown = null;
-  let disposed = false;
+  let active = true;
 
   const refresh = () => {
-    if (disposed) return;
+    if (!active) return;
     if (timer !== null) cancel(timer);
     timer = schedule(() => {
       timer = null;
-      if (disposed) return;
+      if (!active) return;
       for (const key of chatRealtimeInvalidationKeys(options.userId, options.chatId)) {
         options.invalidate(key);
       }
@@ -169,23 +171,24 @@ export function createChatRealtimeInvalidator(options: {
 
   const refreshVisible = (payload: unknown) => {
     const messageId = messageIdFromRealtimePayload(payload);
-    if (
-      messageId &&
+    const loaded =
+      messageId !== undefined &&
       hasLoadedMessage(
         options.cache.getQueryData(messageKey(options.userId, options.chatId)),
         messageId,
-      )
-    ) {
-      return;
-    }
+      );
+    if (messageId !== undefined && !loaded) return;
     refresh();
   };
 
   return {
     refresh,
     refreshVisible,
+    activate: () => {
+      active = true;
+    },
     dispose: () => {
-      disposed = true;
+      active = false;
       if (timer !== null) {
         cancel(timer);
         timer = null;
