@@ -45,6 +45,101 @@ function expectEvent(client, { label, bindings, action, predicate = () => true }
   });
 }
 
+// The exact binding set of `useRealtimeMessages`. A single table missing from
+// the `supabase_realtime` publication makes the whole channel join and deliver
+// nothing, so this probe must open all of them at once.
+function chatViewBindings(userId, chatId) {
+  return [
+    {
+      filter: { event: "*", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` },
+    },
+    { filter: { event: "*", schema: "public", table: "message_receipts" } },
+    { filter: { event: "*", schema: "public", table: "message_reactions" } },
+    {
+      filter: {
+        event: "*",
+        schema: "public",
+        table: "chat_members",
+        filter: `chat_id=eq.${chatId}`,
+      },
+    },
+    {
+      filter: { event: "UPDATE", schema: "public", table: "chats", filter: `id=eq.${chatId}` },
+    },
+    {
+      filter: {
+        event: "*",
+        schema: "public",
+        table: "chat_requests",
+        filter: `chat_id=eq.${chatId}`,
+      },
+    },
+    {
+      filter: {
+        event: "INSERT",
+        schema: "public",
+        table: "message_deletions",
+        filter: `user_id=eq.${userId}`,
+      },
+    },
+    {
+      filter: {
+        event: "*",
+        schema: "public",
+        table: "group_join_requests",
+        filter: `chat_id=eq.${chatId}`,
+      },
+    },
+    {
+      filter: {
+        event: "*",
+        schema: "public",
+        table: "chat_invite_links",
+        filter: `chat_id=eq.${chatId}`,
+      },
+    },
+  ];
+}
+
+// Every table any client module binds, opened in one channel: the union the
+// publication has to cover so no channel can go silently dead.
+function allClientBindings(userId, chatId) {
+  return [
+    ...chatViewBindings(userId, chatId),
+    {
+      filter: {
+        event: "*",
+        schema: "public",
+        table: "devices",
+        filter: `user_id=eq.${userId}`,
+      },
+    },
+    {
+      filter: {
+        event: "*",
+        schema: "public",
+        table: "user_events",
+        filter: `user_id=eq.${userId}`,
+      },
+    },
+    { filter: { event: "INSERT", schema: "public", table: "stories" } },
+    { filter: { event: "INSERT", schema: "public", table: "channel_feed_events" } },
+    { filter: { event: "INSERT", schema: "public", table: "channel_events" } },
+    { filter: { event: "INSERT", schema: "public", table: "calls" } },
+    { filter: { event: "*", schema: "public", table: "communities" } },
+    { filter: { event: "*", schema: "public", table: "community_members" } },
+    {
+      filter: {
+        event: "*",
+        schema: "public",
+        table: "user_blocks",
+        filter: `blocked_id=eq.${userId}`,
+      },
+    },
+    { filter: { event: "*", schema: "public", table: "call_participants" } },
+  ];
+}
+
 async function main() {
   const alice = await createStagingTestUser({
     url: config.url,
@@ -360,6 +455,38 @@ async function main() {
       assert.ifError(result.error);
     },
     predicate: (payload) => payload.new?.status === "ended",
+  });
+
+  console.log("probe chat view binding set...");
+  await expectEvent(alice.client, {
+    label: "chat-view-bindings",
+    bindings: chatViewBindings(alice.user.id, chatId),
+    action: async () => {
+      const result = await admin.from("messages").insert({
+        chat_id: chatId,
+        sender_id: bob.user.id,
+        content: "chat view probe",
+        type: "text",
+      });
+      assert.ifError(result.error);
+    },
+    predicate: (payload) => payload.new?.content === "chat view probe",
+  });
+
+  console.log("probe every client binding set...");
+  await expectEvent(alice.client, {
+    label: "all-client-bindings",
+    bindings: allClientBindings(alice.user.id, chatId),
+    action: async () => {
+      const result = await admin.from("messages").insert({
+        chat_id: chatId,
+        sender_id: bob.user.id,
+        content: "all bindings probe",
+        type: "text",
+      });
+      assert.ifError(result.error);
+    },
+    predicate: (payload) => payload.new?.content === "all bindings probe",
   });
 
   console.log("REALTIME LIVE PASSED");
