@@ -37,6 +37,24 @@ export function shouldRecreateRealtimeChannel(
   return visibilityState === "visible" && online && status !== "SUBSCRIBED";
 }
 
+/** A background tab can lose events while its socket still reports SUBSCRIBED. */
+export const MIN_HIDDEN_FOR_RESUME_REFRESH_MS = 2000;
+
+export function shouldRefreshOnResume(
+  status: string,
+  visibilityState: string,
+  online: boolean,
+  hiddenMs: number,
+): boolean {
+  return (
+    status === "SUBSCRIBED" &&
+    visibilityState === "visible" &&
+    online &&
+    Number.isFinite(hiddenMs) &&
+    hiddenMs >= MIN_HIDDEN_FOR_RESUME_REFRESH_MS
+  );
+}
+
 export function nextRealtimeRetryDelay(attempt: number): number {
   const normalized = Math.max(0, Math.floor(attempt));
   return Math.min(30_000, 1_000 * 2 ** normalized);

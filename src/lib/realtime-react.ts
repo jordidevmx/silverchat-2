@@ -5,6 +5,7 @@ import {
   type RealtimeClientLike,
   realtimeEntropy,
   shouldRecreateRealtimeChannel,
+  shouldRefreshOnResume,
 } from "./realtime";
 import { supabase } from "./supabase";
 
@@ -20,7 +21,7 @@ interface RealtimeSocket {
 export function useRealtimeChannel(
   baseTopic: string,
   bindings: RealtimeBinding[],
-  options: { enabled?: boolean; onRefresh?: () => void } = {},
+  options: { enabled?: boolean; onRefresh?: () => void; refreshOnResume?: boolean } = {},
 ) {
   const [status, setStatus] = useState("idle");
   const [generation, setGeneration] = useState(0);
@@ -30,6 +31,11 @@ export function useRealtimeChannel(
   // A resume recreates the controller, whose first SUBSCRIBED is intentionally
   // silent. Remember to refresh once that replacement joins.
   const refreshAfterResume = useRef(false);
+  // A visible tab that lost events while hidden still reports SUBSCRIBED, so
+  // remember how long it was hidden and catch up once on the way back.
+  const refreshOnResume = useRef(options.refreshOnResume === true);
+  refreshOnResume.current = options.refreshOnResume === true;
+  const hiddenSince = useRef<number | null>(null);
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
   const bindingsKey = JSON.stringify(bindings.map((binding) => binding.filter));
@@ -55,22 +61,33 @@ export function useRealtimeChannel(
     });
 
     const resume = () => {
+      const visibility = typeof document === "undefined" ? "visible" : document.visibilityState;
+      if (visibility === "hidden") {
+        if (hiddenSince.current === null) hiddenSince.current = Date.now();
+        return;
+      }
       const online = typeof navigator === "undefined" ? true : navigator.onLine;
-      if (
-        shouldRecreateRealtimeChannel(
-          statusRef.current,
-          typeof document === "undefined" ? "visible" : document.visibilityState,
-          online,
-        )
-      ) {
+      if (shouldRecreateRealtimeChannel(statusRef.current, visibility, online)) {
         refreshAfterResume.current = true;
+        hiddenSince.current = null;
         setGeneration((value) => value + 1);
         return;
       }
       const socket = supabase.realtime as unknown as RealtimeSocket;
       if (socket.isConnected?.() === false) {
         refreshAfterResume.current = true;
+        hiddenSince.current = null;
         socket.connect();
+        return;
+      }
+      const since = hiddenSince.current;
+      hiddenSince.current = null;
+      const hiddenMs = since === null ? Number.POSITIVE_INFINITY : Date.now() - since;
+      if (
+        refreshOnResume.current &&
+        shouldRefreshOnResume(statusRef.current, visibility, online, hiddenMs)
+      ) {
+        refreshRef.current?.();
       }
     };
 
@@ -79,6 +96,7 @@ export function useRealtimeChannel(
     return () => {
       window.removeEventListener("online", resume);
       document.removeEventListener("visibilitychange", resume);
+      hiddenSince.current = null;
       controller.dispose();
       statusRef.current = "idle";
       setStatus("idle");
