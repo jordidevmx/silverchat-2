@@ -73,6 +73,14 @@
       "source": "pproenca/dot-skills",
       "sourceType": "autoskills-registry",
       "computedHash": "2e6455bb2c68a46f88db0fef1151cdb4d0a50b57b6a0cdbe7fa3b68641adf45b"
+    },
+    "stack-diagram": {
+      "source": "caru-ini/stack-diagram",
+      "commit": "7165b892bfabc6541da626d64e2821d6e007f971",
+      "sourceType": "github",
+      "skillPath": "skills/stack-diagram/SKILL.md",
+      "computedHash": "2cdc572f05b6a25e01f2ee0a5ae2f1dea29b97db310f3b6f1dfc5eaba0d25bc8",
+      "installMode": "copy"
     }
   }
 }
