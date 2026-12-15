@@ -17,8 +17,9 @@ const liveProbe = join(repoRoot, "tests", "realtime-live.mjs");
 function auditedTables(): string[] {
   const sql = readFileSync(coverageSql, "utf8");
   const block = sql.match(/tablename IN \(([\s\S]*?)\)/);
-  assert.ok(block, "realtime_coverage.sql must hold the audited table list");
-  return [...block[1].matchAll(/'([a-z0-9_]+)'/g)].map((match) => match[1]).sort();
+  assert.ok(block?.[1], "realtime_coverage.sql must hold the audited table list");
+  const list = block[1];
+  return [...list.matchAll(/'([a-z0-9_]+)'/g)].map((match) => match[1] ?? "").sort();
 }
 
 function sourceFiles(directory: string): string[] {
@@ -37,8 +38,9 @@ function boundTables(files: string[]): { tables: string[]; where: string[] } {
   for (const file of files) {
     const source = readFileSync(file, "utf8");
     for (const match of source.matchAll(/table:\s*["']([a-z0-9_]+)["']/g)) {
-      tables.add(match[1]);
-      where.push(`${relative(repoRoot, file)}: ${match[1]}`);
+      const table = match[1] ?? "";
+      tables.add(table);
+      where.push(`${relative(repoRoot, file)}: ${table}`);
     }
   }
   return { tables: [...tables].sort(), where };
@@ -54,7 +56,11 @@ test("client realtime bindings match the audited publication list", () => {
     "audited tables that no client code binds",
   );
   const unbound = client.tables.filter((table) => !audited.includes(table));
-  assert.deepEqual(unbound, [], `client bindings missing from the audited list: ${unbound.join(", ")}`);
+  assert.deepEqual(
+    unbound,
+    [],
+    `client bindings missing from the audited list: ${unbound.join(", ")}`,
+  );
 });
 
 test("the live probe only binds audited tables", () => {
