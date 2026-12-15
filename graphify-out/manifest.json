@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "skills-lock.json": {
-    "mtime": 1794931236.5991533,
-    "seen": 1796330807.8503435,
-    "ast_hash": "fb709ef906e915ec1659fddaed1b99fd",
+    "mtime": 1797364578.896412,
+    "seen": 1797364597.0194998,
+    "ast_hash": "8fe88c320ac2c40578f9f153a76640a3",
     "semantic_hash": ""
   },
   "src/app/App.tsx": {
@@ -6315,6 +6315,36 @@
     "mtime": 1797268090.445604,
     "seen": 1797268111.9732678,
     "ast_hash": "286a81ca786002dc83b0efeea449d168",
+    "semantic_hash": ""
+  },
+  "docs/stack-diagram.html": {
+    "mtime": 1797364578.8924117,
+    "seen": 1797364597.0202675,
+    "ast_hash": "f3cf68380615e5bd06218318097c3af4",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-15-stack-diagram-skill.md": {
+    "mtime": 1797364578.8954122,
+    "seen": 1797364597.0202997,
+    "ast_hash": "c09fe255be7e2602ecc1f6dacf08d977",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-15-stack-diagram-skill-design.md": {
+    "mtime": 1797364578.8954122,
+    "seen": 1797364597.0203283,
+    "ast_hash": "b5a2500dd36ded9c088be1e654d809f0",
+    "semantic_hash": ""
+  },
+  "docs/stack-diagram-dark.png": {
+    "mtime": 1797364578.8914206,
+    "seen": 1797364597.0203376,
+    "ast_hash": "df2b68962eba509693e93880c177b4e4",
+    "semantic_hash": ""
+  },
+  "docs/stack-diagram.png": {
+    "mtime": 1797364578.8944118,
+    "seen": 1797364597.0203388,
+    "ast_hash": "77a9089b57e66b93e6823810e6b4c7b1",
     "semantic_hash": ""
   }
 }
