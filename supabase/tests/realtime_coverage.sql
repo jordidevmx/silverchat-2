@@ -23,15 +23,20 @@ SELECT pg_temp.assert_true(
   ),
   'devices expose the revocation timestamp'
 );
+-- This list is the client-bound Realtime table set. `tests/realtime-bindings.test.ts`
+-- fails when `src/**` binds a table that is missing here, so keep both in step.
 SELECT pg_temp.assert_true(
-  (SELECT count(*) = 6 FROM pg_publication_tables
+  (SELECT count(*) = 19 FROM pg_publication_tables
    WHERE pubname = 'supabase_realtime'
      AND schemaname = 'public'
      AND tablename IN (
-       'user_blocks', 'user_events', 'channel_events',
-       'communities', 'community_members', 'call_participants'
+       'devices', 'user_events', 'stories', 'channel_feed_events',
+       'channel_events', 'calls', 'communities', 'community_members',
+       'user_blocks', 'call_participants', 'messages', 'message_reactions',
+       'chats', 'chat_members', 'message_receipts', 'message_deletions',
+       'chat_requests', 'group_join_requests', 'chat_invite_links'
      )),
-  'every audited realtime table is published'
+  'every client-bound realtime table is published'
 );
 SELECT pg_temp.assert_true(
   has_column_privilege('authenticated', 'public.user_events', 'read_at', 'UPDATE'),

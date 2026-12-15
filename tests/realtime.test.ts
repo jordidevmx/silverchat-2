@@ -12,6 +12,7 @@ import {
   type RealtimeChannelLike,
   shouldRecreateRealtimeChannel,
   shouldRefreshAfterSubscribe,
+  shouldRefreshOnResume,
   shouldRetryRealtimeStatus,
   startRealtimeChannel,
   uniqueChannelTopic,
@@ -46,6 +47,18 @@ test("resume only recreates a channel that is not subscribed", () => {
   assert.equal(shouldRecreateRealtimeChannel("SUBSCRIBED", "visible", true), false);
   assert.equal(shouldRecreateRealtimeChannel("CLOSED", "hidden", true), false);
   assert.equal(shouldRecreateRealtimeChannel("CLOSED", "visible", false), false);
+});
+
+test("a resume refreshes only a healthy channel that was hidden long enough", () => {
+  assert.equal(shouldRefreshOnResume("SUBSCRIBED", "visible", true, 2000), true);
+  assert.equal(shouldRefreshOnResume("SUBSCRIBED", "visible", true, 60_000), true);
+  assert.equal(shouldRefreshOnResume("SUBSCRIBED", "visible", true, 1999), false);
+  assert.equal(shouldRefreshOnResume("SUBSCRIBED", "hidden", true, 60_000), false);
+  assert.equal(shouldRefreshOnResume("SUBSCRIBED", "visible", false, 60_000), false);
+  assert.equal(shouldRefreshOnResume("CHANNEL_ERROR", "visible", true, 60_000), false);
+  assert.equal(shouldRefreshOnResume("idle", "visible", true, 60_000), false);
+  assert.equal(shouldRefreshOnResume("SUBSCRIBED", "visible", true, Number.NaN), false);
+  assert.equal(shouldRefreshOnResume("SUBSCRIBED", "visible", true, -1), false);
 });
 
 test("retry delays grow exponentially and stop at thirty seconds", () => {
