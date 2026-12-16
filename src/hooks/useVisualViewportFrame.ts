@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 const HEIGHT_PROPERTY = "--app-viewport-height";
 const TOP_PROPERTY = "--app-viewport-top";
@@ -18,12 +18,17 @@ function readVisualViewportFrame() {
  * shrink above the mobile virtual keyboard instead of being panned off-screen.
  */
 export function useVisualViewportFrame() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     let frame: number | undefined;
+    let lastHeight = -1;
+    let lastTop = -1;
     const apply = () => {
       frame = undefined;
       const { height, offsetTop } = readVisualViewportFrame();
+      if (height === lastHeight && offsetTop === lastTop) return;
+      lastHeight = height;
+      lastTop = offsetTop;
       root.style.setProperty(HEIGHT_PROPERTY, `${height}px`);
       root.style.setProperty(TOP_PROPERTY, `${offsetTop}px`);
     };

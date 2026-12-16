@@ -189,16 +189,22 @@ try {
   );
 
   for (const keyboard of [
-    { height: 380, offsetTop: 0 },
-    { height: 380, offsetTop: 320 },
+    { width: 390, height: 844, visualHeight: 380, offsetTop: 0 },
+    { width: 390, height: 844, visualHeight: 380, offsetTop: 320 },
+    { width: 900, height: 700, visualHeight: 380, offsetTop: 0 },
+    { width: 900, height: 700, visualHeight: 380, offsetTop: 320 },
   ]) {
-    await page.evaluate((next) => window.__setVisualViewport(next), keyboard);
+    await page.setViewportSize({ width: keyboard.width, height: keyboard.height });
+    await page.evaluate((next) => window.__setVisualViewport(next), {
+      height: keyboard.visualHeight,
+      offsetTop: keyboard.offsetTop,
+    });
     await page.waitForFunction(
       ([height, offsetTop]) =>
         document.documentElement.style.getPropertyValue("--app-viewport-height") ===
           `${height}px` &&
         document.documentElement.style.getPropertyValue("--app-viewport-top") === `${offsetTop}px`,
-      [keyboard.height, keyboard.offsetTop],
+      [keyboard.visualHeight, keyboard.offsetTop],
     );
     const layout = await page.evaluate(() => {
       const rect = (selector) => {
@@ -216,7 +222,8 @@ try {
     });
     for (const [name, box] of Object.entries(layout)) {
       assert.ok(
-        box.top >= keyboard.offsetTop - 1 && box.bottom <= keyboard.offsetTop + keyboard.height + 1,
+        box.top >= keyboard.offsetTop - 1 &&
+          box.bottom <= keyboard.offsetTop + keyboard.visualHeight + 1,
         `${name} stays inside the visual viewport when the keyboard is open (${JSON.stringify(box)})`,
       );
     }
@@ -226,6 +233,7 @@ try {
   }
 
   for (const size of [
+    { width: 390, height: 844 },
     { width: 375, height: 667 },
     { width: 768, height: 1024 },
     { width: 1280, height: 900 },
@@ -258,6 +266,9 @@ try {
         },
         viewport: { width: window.innerWidth, height: window.innerHeight },
         scrollWidth: document.documentElement.scrollWidth,
+        shellPosition: getComputedStyle(document.querySelector(".app-shell")).position,
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        bodyOverflow: getComputedStyle(document.body).overflow,
       };
     });
     assert.ok(layout.scrollWidth <= layout.viewport.width);
@@ -269,6 +280,11 @@ try {
           box.right <= layout.viewport.width + 1,
         `${name} stays inside the ${size.width}x${size.height} viewport (${JSON.stringify(box)})`,
       );
+    }
+    if (size.width >= 1024) {
+      assert.notEqual(layout.shellPosition, "fixed");
+      assert.notEqual(layout.htmlOverflow, "hidden");
+      assert.notEqual(layout.bodyOverflow, "hidden");
     }
   }
   assert.deepEqual(errors, []);
