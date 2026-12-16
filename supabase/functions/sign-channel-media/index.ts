@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { defaultKey } from "../_shared/keys.ts";
-import { classifySigningFailure } from "./logic.ts";
+import { classifySigningFailure, isValidGroupInviteToken } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -49,12 +49,13 @@ Deno.serve(async (req) => {
       return json({ error: "invalid_payload" }, 400);
     }
 
-    const { kind, channelId, uploadId, messageId, path, download, filename } = payload as {
+    const { kind, channelId, uploadId, messageId, path, token, download, filename } = payload as {
       kind?: unknown;
       channelId?: unknown;
       uploadId?: unknown;
       messageId?: unknown;
       path?: unknown;
+      token?: unknown;
       download?: unknown;
       filename?: unknown;
     };
@@ -63,7 +64,14 @@ Deno.serve(async (req) => {
     let rpcArgs: Record<string, unknown>;
     let ttlSeconds = 3600;
 
-    if (kind === "channel_avatar") {
+    if (kind === "group_invite_avatar") {
+      if (!isValidGroupInviteToken(token)) {
+        return json({ error: "group_invite_avatar requires a valid invite token" }, 400);
+      }
+      rpcName = "authorize_group_invite_avatar_read";
+      rpcArgs = { p_token: token };
+      ttlSeconds = 900;
+    } else if (kind === "channel_avatar") {
       if (
         typeof channelId !== "string" ||
         !UUID_RE.test(channelId) ||
@@ -111,7 +119,7 @@ Deno.serve(async (req) => {
     // Reserve the secret-key client strictly for signing after authorization passes.
     const adminClient = createClient(supabaseUrl, secretKey);
     const downloadOpt =
-      download === true && kind !== "channel_avatar"
+      download === true && kind !== "channel_avatar" && kind !== "group_invite_avatar"
         ? { download: typeof filename === "string" && filename.trim() ? filename.trim() : true }
         : undefined;
 

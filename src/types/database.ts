@@ -1854,6 +1854,13 @@ export type Database = {
           path: string;
         }[];
       };
+      authorize_group_invite_avatar_read: {
+        Args: { p_token: string };
+        Returns: {
+          bucket: string;
+          path: string;
+        }[];
+      };
       can_access_chat_message: {
         Args: { p_include_deleted?: boolean; p_message_id: string };
         Returns: boolean;
@@ -2038,6 +2045,7 @@ export type Database = {
         };
       };
       get_group_invite: { Args: { p_chat_id: string }; Returns: string };
+      get_group_invite_preview: { Args: { p_token: string }; Returns: Json };
       get_my_storage_usage: { Args: Record<PropertyKey, never>; Returns: number };
       get_story_viewers: {
         Args: { p_story_id: string };

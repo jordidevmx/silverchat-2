@@ -78,6 +78,10 @@ export const es: Record<string, string> = {
   "This invite link is invalid or has been revoked.":
     "Este enlace de invitación no es válido o ha sido revocado.",
   "Invite token is missing.": "Falta el token de invitación.",
+  "Loading group invitation…": "Cargando invitación al grupo…",
+  "Could not load the group invitation.": "No se pudo cargar la invitación al grupo.",
+  "Show more": "Ver más",
+  "Show less": "Ver menos",
   "Could not send invitation": "No se pudo enviar la invitación",
   "your#0000 or invite URL": "tu#0000 o URL de invitación",
   "This conversation is no longer available.": "Esta conversación ya no está disponible.",
