@@ -6,6 +6,7 @@ import { ActiveCallBanner } from "@/features/calls/components/ActiveCallBanner";
 import { useMessageText } from "@/features/messages/i18n";
 import { AvatarViewerProvider } from "@/features/settings/components/avatar-viewer";
 import { PendingDeletionBanner } from "@/features/settings/components/PendingDeletionBanner";
+import { useVisualViewportFrame } from "@/hooks/useVisualViewportFrame";
 import { AppNavigation } from "./AppNavigation";
 
 const desktop = matchMedia("(min-width: 1024px)");
@@ -33,6 +34,7 @@ export function ChatLayout({
   details?: ReactNode;
 }>) {
   const size = useSyncExternalStore(subscribeViewport, viewport);
+  useVisualViewportFrame();
   return (
     <AvatarViewerProvider>
       <div className="app-shell">
