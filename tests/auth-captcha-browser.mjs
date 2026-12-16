@@ -129,4 +129,54 @@ assert.ok(
 );
 console.log("PASS Turnstile hides until interaction and follows the rendered height");
 
+// A loaded Turnstile script whose challenge never resolves must not leave the
+// form silently disabled forever: the contained fallback must appear on its own.
+const hangContext = await browser.newContext({
+  locale: "en-US",
+  viewport: { width: 375, height: 812 },
+});
+const hangPage = await hangContext.newPage();
+hangPage.setDefaultTimeout(25000);
+await hangPage.route("https://challenges.cloudflare.com/turnstile/v0/api.js*", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: `
+      window.turnstile = {
+        render(container) {
+          const frame = document.createElement("div");
+          frame.style.width = "300px";
+          frame.style.height = "65px";
+          container.appendChild(frame);
+          return "widget-hanging";
+        },
+        remove() {},
+        reset() {},
+        getResponse() { return ""; },
+      };
+      window.onloadTurnstileCallback?.();
+    `,
+  }),
+);
+await hangPage.route("**/api/auth/**", (route) =>
+  route.fulfill({
+    status: 401,
+    contentType: "application/json",
+    body: JSON.stringify({ error: "no_session" }),
+  }),
+);
+await hangPage.goto(`${origin}/auth/login`);
+await hangPage.locator(".turnstile-fallback").waitFor({ state: "visible", timeout: 22000 });
+assert.equal(await hangPage.getByRole("button", { name: "Send magic link" }).isDisabled(), true);
+const hangLayout = await hangPage.evaluate(() => ({
+  docWidth: document.documentElement.scrollWidth,
+  bodyWidth: document.body.scrollWidth,
+  innerWidth,
+}));
+assert.ok(
+  hangLayout.docWidth <= hangLayout.innerWidth && hangLayout.bodyWidth <= hangLayout.innerWidth,
+  `hanging Turnstile overflows at 375px: ${JSON.stringify(hangLayout)}`,
+);
+console.log("PASS a stalled Turnstile challenge surfaces the contained fallback");
+
 await browser.close();

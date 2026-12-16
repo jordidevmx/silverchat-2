@@ -235,7 +235,7 @@ test("login requires captcha, disables user creation, and reports unknown emails
     assert.equal(body.create_user, false);
     assert.deepEqual(body.gotrue_meta_security, { captcha_token: "verified" });
     return response(
-      { msg: "Signups not allowed", code: "signup_disabled", error_code: "signup_disabled" },
+      { msg: "Signups not allowed for otp", code: "otp_disabled", error_code: "otp_disabled" },
       422,
     );
   };
@@ -254,10 +254,23 @@ test("login requires captcha, disables user creation, and reports unknown emails
     false,
   );
 });
-test("resend reports unknown accounts only without a valid signup grant", async () => {
+test("login still reports missing accounts when GoTrue returns signup_disabled", async () => {
   globalThis.fetch = async () =>
     response(
       { msg: "Signups not allowed", code: "signup_disabled", error_code: "signup_disabled" },
+      422,
+    );
+  const result = await signin(
+    request("signin", { email: "absent@example.test", mode: "login", turnstileToken: "verified" }),
+    context,
+  );
+  assert.equal(result.status, 404);
+  assert.deepEqual(await result.json(), { error: "account_not_found" });
+});
+test("resend reports unknown accounts only without a valid signup grant", async () => {
+  globalThis.fetch = async () =>
+    response(
+      { msg: "Signups not allowed for otp", code: "otp_disabled", error_code: "otp_disabled" },
       422,
     );
   const missing = await signin(

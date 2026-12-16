@@ -1,10 +1,13 @@
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { useAuthText } from "./i18n";
 
 const WIDGET_WIDTH = 300;
+// Cloudflare does not always fire onError/onTimeout when the challenge request
+// never resolves; bound the pending state so the form explains the failure.
+const LOAD_TIMEOUT_MS = 15_000;
 
 type TurnstileFieldProps = {
   action: "login" | "signup" | "resend";
@@ -48,10 +51,23 @@ export function TurnstileField({
     return () => observer.disconnect();
   }, []);
 
-  const markUnavailable = () => {
+  const loadTimeout = useRef<number | null>(null);
+  const clearLoadTimeout = useCallback(() => {
+    if (loadTimeout.current !== null) {
+      window.clearTimeout(loadTimeout.current);
+      loadTimeout.current = null;
+    }
+  }, []);
+  const markUnavailable = useCallback(() => {
+    clearLoadTimeout();
     onToken(null);
     onUnavailable(true);
-  };
+  }, [clearLoadTimeout, onToken, onUnavailable]);
+
+  useEffect(() => {
+    loadTimeout.current = window.setTimeout(markUnavailable, LOAD_TIMEOUT_MS);
+    return clearLoadTimeout;
+  }, [clearLoadTimeout, markUnavailable]);
 
   return (
     <div className="turnstile-field">
@@ -74,6 +90,7 @@ export function TurnstileField({
                 offlabelShowHelp: false,
               }}
               onSuccess={(value) => {
+                clearLoadTimeout();
                 onUnavailable(false);
                 onToken(value);
               }}

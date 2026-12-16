@@ -42,8 +42,9 @@ export default async function handler(req: Request, _context: Context): Promise<
       },
     });
     if (error) {
-      // GoTrue uses signup_disabled when create_user is false and the address has no account.
-      if (!shouldCreateUser && error.code === "signup_disabled")
+      // GoTrue rejects create_user=false for an unknown address with otp_disabled
+      // (older versions used signup_disabled); both mean the account does not exist.
+      if (!shouldCreateUser && (error.code === "otp_disabled" || error.code === "signup_disabled"))
         return json({ error: "account_not_found" }, 404);
       // Status and code only: the address is user data and must never reach logs.
       console.error("[auth-signin] otp_failed", { status: error.status, code: error.code });
