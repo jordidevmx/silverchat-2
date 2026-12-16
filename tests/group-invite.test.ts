@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  classifyJoinGroupInviteError,
   parseGroupInvitePreview,
   parseJoinGroupInviteResult,
 } from "../src/features/group-invite/lib/parsers.ts";
@@ -68,6 +69,41 @@ test("join results map RPC uuid strings, JSON strings, and pending status", () =
   assert.deepEqual(parseJoinGroupInviteResult({ status: "pending_approval" }), {
     type: "pending_approval",
   });
+});
+
+test("join failures map known server errors to stable keys and invalid links to invalid", () => {
+  assert.deepEqual(classifyJoinGroupInviteError(new Error("Invite link is invalid or revoked")), {
+    kind: "invalid",
+  });
+  assert.deepEqual(
+    classifyJoinGroupInviteError(new Error("Group has reached its 256-member limit")),
+    {
+      kind: "error",
+      code: "full",
+    },
+  );
+  assert.deepEqual(
+    classifyJoinGroupInviteError(new Error("Cannot join a group with a blocked user")),
+    {
+      kind: "error",
+      code: "blocked",
+    },
+  );
+  assert.deepEqual(classifyJoinGroupInviteError(new Error("Group unavailable")), {
+    kind: "error",
+    code: "unavailable",
+  });
+  assert.deepEqual(classifyJoinGroupInviteError({ message: "Group unavailable", code: "P0001" }), {
+    kind: "error",
+    code: "unavailable",
+  });
+  assert.deepEqual(classifyJoinGroupInviteError(new Error("Authentication and MFA required")), {
+    kind: "error",
+    code: "mfa",
+  });
+  for (const unknown of [new Error("Failed to fetch"), new Error("unexpected"), null, "oops"]) {
+    assert.deepEqual(classifyJoinGroupInviteError(unknown), { kind: "error", code: "generic" });
+  }
 });
 
 test("unknown or malformed join results become processed without navigating", () => {

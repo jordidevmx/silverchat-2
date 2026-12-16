@@ -14,6 +14,7 @@ import {
   fetchGroupInvitePreview,
   joinGroupViaInvite,
 } from "../lib/groupInvite";
+import { classifyJoinGroupInviteError, type JoinGroupInviteFailure } from "../lib/parsers";
 
 const ACTION_CLASS = "w-full duration-[var(--duration-fast)] sm:w-auto";
 const GROUP_AVATAR_CLASS = "size-24 text-2xl text-neon";
@@ -83,7 +84,7 @@ function GroupInviteDescription({ text }: { text: string }) {
           onClick={() => setExpanded((value) => !value)}
           className="rounded-sm text-sm font-semibold text-neon underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {t(expanded ? "Show less" : "Show more")}
+          {expanded ? t("Show less") : t("Show more")}
         </button>
       )}
     </div>
@@ -170,7 +171,7 @@ export function GroupInvitePage() {
   const cache = useQueryClient();
   const { t } = useI18n();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<JoinGroupInviteFailure | null>(null);
   const hasToken = Boolean(token);
 
   const previewQuery = useQuery({
@@ -191,6 +192,7 @@ export function GroupInvitePage() {
   const joinMutation = useMutation({
     mutationFn: () => joinGroupViaInvite(token ?? ""),
     onSuccess: (outcome) => {
+      setJoinError(null);
       if (user?.id) {
         void cache.invalidateQueries({ queryKey: ["chats", user.id] });
       }
@@ -205,15 +207,24 @@ export function GroupInvitePage() {
       setStatusMessage("Group invite processed.");
     },
     onError: (error) => {
-      setErrorMessage(
-        error instanceof Error && /invalid or revoked/i.test(error.message)
-          ? "This invite link is invalid or has been revoked."
-          : error instanceof Error
-            ? error.message
-            : "This invite link is invalid or has been revoked.",
-      );
+      setJoinError(classifyJoinGroupInviteError(error));
     },
   });
+  let joinErrorText: string | null = null;
+  if (joinError?.kind === "invalid") {
+    joinErrorText = t("This invite link is invalid or has been revoked.");
+  } else if (joinError?.code === "full") {
+    joinErrorText = t("This group is full.");
+  } else if (joinError?.code === "blocked") {
+    joinErrorText = t("You can't join this group because a member has blocked you.");
+  } else if (joinError?.code === "unavailable") {
+    joinErrorText = t("This group is no longer available.");
+  } else if (joinError?.code === "mfa") {
+    joinErrorText = t("Verify two-factor authentication first.");
+  } else if (joinError) {
+    joinErrorText = t("Could not join the group. Try again.");
+  }
+  const joinInvalidated = joinError?.kind === "invalid";
 
   const onBack = () => void router.navigate({ href: "/chats" });
   const loading = hasToken && previewQuery.isPending;
@@ -256,19 +267,19 @@ export function GroupInvitePage() {
                   {t(statusMessage)}
                 </p>
               )}
-              {errorMessage && (
+              {joinErrorText && (
                 <p role="alert" className="break-words text-sm text-destructive">
-                  {t(errorMessage)}
+                  {joinErrorText}
                 </p>
               )}
               <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <BackButton onClick={onBack} />
-                {!statusMessage && (
+                {!statusMessage && !joinInvalidated && (
                   <Button
                     type="button"
                     disabled={joinMutation.isPending}
                     onClick={() => {
-                      setErrorMessage(null);
+                      setJoinError(null);
                       joinMutation.mutate();
                     }}
                     className={ACTION_CLASS}

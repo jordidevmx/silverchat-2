@@ -9,6 +9,10 @@ export type JoinGroupInviteOutcome =
   | { type: "pending_approval" }
   | { type: "processed" };
 
+export type JoinGroupInviteFailure =
+  | { kind: "invalid" }
+  | { kind: "error"; code: "full" | "blocked" | "unavailable" | "mfa" | "generic" };
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -47,6 +51,21 @@ export function parseGroupInvitePreview(value: unknown): GroupInvitePreview | nu
   }
 
   return { name: record.name.trim(), description, hasAvatar: record.has_avatar };
+}
+
+export function classifyJoinGroupInviteError(error: unknown): JoinGroupInviteFailure {
+  const message =
+    error instanceof Error
+      ? error.message
+      : error && typeof error === "object" && "message" in error
+        ? String(error.message)
+        : "";
+  if (/invalid or revoked/i.test(message)) return { kind: "invalid" };
+  if (/256-member limit|group is full/i.test(message)) return { kind: "error", code: "full" };
+  if (/blocked user/i.test(message)) return { kind: "error", code: "blocked" };
+  if (/group unavailable/i.test(message)) return { kind: "error", code: "unavailable" };
+  if (/authentication and mfa required/i.test(message)) return { kind: "error", code: "mfa" };
+  return { kind: "error", code: "generic" };
 }
 
 export function parseJoinGroupInviteResult(result: unknown): JoinGroupInviteOutcome {

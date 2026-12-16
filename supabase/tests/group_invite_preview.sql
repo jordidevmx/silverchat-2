@@ -108,13 +108,17 @@ BEGIN
     'No-avatar group reports has_avatar=false and a null description'
   );
   PERFORM pg_temp.rejects(
-    format('SELECT * FROM public.authorize_group_invite_avatar_read(%L)', v_no_av_tok)
+    format('SELECT * FROM public.authorize_group_invite_avatar_read(%L)', v_no_av_tok),
+    'Group invite avatar unavailable'
   );
 
   -- Invalid tokens return null; they do not reveal whether a token existed.
   PERFORM pg_temp.assert_true(public.get_group_invite_preview('not-a-real-token') IS NULL, 'Invalid token returns null');
   PERFORM pg_temp.assert_true(public.get_group_invite_preview(NULL) IS NULL, 'Null token returns null');
-  PERFORM pg_temp.rejects(format('SELECT * FROM public.authorize_group_invite_avatar_read(%L)', 'not-a-real-token'));
+  PERFORM pg_temp.rejects(
+    format('SELECT * FROM public.authorize_group_invite_avatar_read(%L)', 'not-a-real-token'),
+    'Group invite avatar unavailable'
+  );
 
   -- Revoking deactivates both preview and avatar authorization.
   RESET ROLE;
@@ -126,7 +130,10 @@ BEGIN
   PERFORM pg_temp.act_as(u_outsider, 'aal2');
   SET LOCAL ROLE authenticated;
   PERFORM pg_temp.assert_true(public.get_group_invite_preview(v_tok) IS NULL, 'Revoked token returns null');
-  PERFORM pg_temp.rejects(format('SELECT * FROM public.authorize_group_invite_avatar_read(%L)', v_tok));
+  PERFORM pg_temp.rejects(
+    format('SELECT * FROM public.authorize_group_invite_avatar_read(%L)', v_tok),
+    'Group invite avatar unavailable'
+  );
   RESET ROLE;
 
   -- MFA is required for both reads.
@@ -140,6 +147,7 @@ BEGIN
   -- Anon cannot execute either function.
   SET LOCAL ROLE anon;
   PERFORM pg_temp.rejects(format('SELECT public.get_group_invite_preview(%L)', v_no_av_tok), 'permission denied');
+  PERFORM pg_temp.rejects(format('SELECT * FROM public.authorize_group_invite_avatar_read(%L)', v_no_av_tok), 'permission denied');
   RESET ROLE;
 END $$;
 

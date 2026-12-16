@@ -145,6 +145,50 @@ try {
   });
   assert.ifError(fwdRes.error);
 
+  const groupAvatarPath = `chat-${grpId}/group-live.webp`;
+  const grpAvUp = await admin.storage
+    .from("avatars")
+    .upload(groupAvatarPath, tinyBytes, { contentType: "image/webp", upsert: true });
+  assert.ifError(grpAvUp.error);
+  cleanupObjects.push(["avatars", groupAvatarPath]);
+  const grpInfoRes = await uOwner.client.rpc("update_group_info", {
+    p_chat_id: grpId,
+    p_avatar_url: groupAvatarPath,
+  });
+  assert.ifError(grpInfoRes.error);
+  const inviteRes = await uOwner.client.rpc("get_group_invite", { p_chat_id: grpId });
+  assert.ifError(inviteRes.error);
+  const inviteToken = inviteRes.data;
+  assert.equal(typeof inviteToken, "string", "Group owner can read an invite token");
+  const inviteAvatar = await callSign(uOutsider.token, {
+    kind: "group_invite_avatar",
+    token: inviteToken,
+  });
+  assert.equal(inviteAvatar.status, 200, "Token holder can sign the group avatar before joining");
+  assert.equal(inviteAvatar.data?.expiresIn, 900, "Invite avatar signing keeps the 900 s TTL");
+  assert((await fetch(inviteAvatar.data.signedUrl)).ok, "Signed invite avatar URL must fetch 200");
+  const malformedInviteAvatar = await callSign(uViewer.token, {
+    kind: "group_invite_avatar",
+    token: "short",
+  });
+  assert.equal(malformedInviteAvatar.status, 400, "Malformed invite tokens are rejected as 400");
+  const invalidInviteAvatar = await callSign(uViewer.token, {
+    kind: "group_invite_avatar",
+    token: "0".repeat(64),
+  });
+  assert.equal(invalidInviteAvatar.status, 403, "Unknown invite token must return 403");
+  const revokeRes = await uOwner.client.rpc("revoke_group_invite", { p_chat_id: grpId });
+  assert.ifError(revokeRes.error);
+  const revokedInviteAvatar = await callSign(uOutsider.token, {
+    kind: "group_invite_avatar",
+    token: inviteToken,
+  });
+  assert.equal(
+    revokedInviteAvatar.status,
+    403,
+    "Revoked invite token cannot sign the group avatar",
+  );
+
   const avOk = await callSign(uViewer.token, {
     kind: "channel_avatar",
     channelId: chId,

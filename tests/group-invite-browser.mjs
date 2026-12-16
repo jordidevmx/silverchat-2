@@ -13,6 +13,11 @@ const shortToken = "b".repeat(64);
 const noAvatarToken = "c".repeat(64);
 const invalidToken = "d".repeat(64);
 const retryToken = "e".repeat(64);
+const signFailToken = "f".repeat(64);
+const imageFailToken = "1".repeat(64);
+const revokedJoinToken = "2".repeat(64);
+const genericJoinToken = "3".repeat(64);
+const longNameToken = "4".repeat(64);
 
 const now = () => new Date().toISOString();
 const user = {
@@ -36,11 +41,12 @@ const jwt = `${Buffer.from('{"alg":"HS256"}').toString("base64url")}.${Buffer.fr
   JSON.stringify({ sub: me, aal: "aal2", exp: Math.floor(Date.now() / 1000) + 3600 }),
 ).toString("base64url")}.signature`;
 
-const longDescription =
-  "Grupo para compartir planes, avisos del barrio y quedadas de fin de semana. Si buscas gente para salir a caminar, organizar una merienda o simplemente charlar un rato, este es tu sitio. También resolvemos dudas sobre el portal vecinal en https://silverchat.online/grupos/amigos-del-barrio/invitacion y mantenemos un tono respetuoso.";
+const unbrokenWord = "x".repeat(120);
+const longDescription = `Grupo para compartir planes, avisos del barrio y quedadas de fin de semana. Si buscas gente para salir a caminar, organizar una merienda o simplemente charlar un rato, este es tu sitio. También resolvemos dudas sobre el portal vecinal en https://silverchat.online/grupos/amigos-del-barrio/invitacion y mantenemos un tono respetuoso. ${unbrokenWord}`;
 const helperText = "Únete a este grupo de SilverChat con el enlace de invitación.";
 const invalidText = "Este enlace de invitación no es válido o ha sido revocado.";
 const loadErrorText = "No se pudo cargar la invitación al grupo.";
+const genericJoinErrorText = "No se pudo unir al grupo. Inténtalo de nuevo.";
 
 const previews = {
   [photoToken]: {
@@ -50,6 +56,15 @@ const previews = {
   },
   [shortToken]: { name: "Grupo corto", description: "Solo una línea.", has_avatar: false },
   [noAvatarToken]: { name: "Sin foto ni descripción", description: "   ", has_avatar: false },
+  [signFailToken]: { name: "Foto sin firma", description: null, has_avatar: true },
+  [imageFailToken]: { name: "Foto rota", description: null, has_avatar: true },
+  [revokedJoinToken]: {
+    name: "Invitación revocada al unirse",
+    description: null,
+    has_avatar: false,
+  },
+  [genericJoinToken]: { name: "Error genérico al unirse", description: null, has_avatar: false },
+  [longNameToken]: { name: `Grupo${"y".repeat(96)}`, description: null, has_avatar: false },
 };
 const retryPreview = { name: "Grupo de reintento", description: null, has_avatar: false };
 const groupPhotoSvg = Buffer.from(
@@ -93,6 +108,9 @@ async function mockContext(browserContext) {
     if (path.endsWith("/mock/group-photo.svg")) {
       return route.fulfill({ status: 200, contentType: "image/svg+xml", body: groupPhotoSvg });
     }
+    if (path.endsWith("/mock/missing-avatar.svg")) {
+      return route.fulfill({ status: 404, contentType: "text/plain", body: "not found" });
+    }
     if (path.endsWith("/user")) return fulfill(route, user);
     if (path.endsWith("/profiles")) return fulfill(route, profile);
     if (path.endsWith("/profiles_visible") || path.endsWith("/rpc/read_profiles_visible")) {
@@ -113,6 +131,12 @@ async function mockContext(browserContext) {
       if (body.kind === "group_invite_avatar" && body.token === photoToken) {
         return fulfill(route, {
           signedUrl: "https://supabase.test/mock/group-photo.svg",
+          expiresIn: 900,
+        });
+      }
+      if (body.kind === "group_invite_avatar" && body.token === imageFailToken) {
+        return fulfill(route, {
+          signedUrl: "https://supabase.test/mock/missing-avatar.svg",
           expiresIn: 900,
         });
       }
@@ -138,6 +162,12 @@ async function mockContext(browserContext) {
       }
       if (action === "join_group_via_invite") {
         joinRequests.push(body.p_token);
+        if (body.p_token === revokedJoinToken) {
+          return fulfill(route, { message: "Invite link is invalid or revoked" }, 400);
+        }
+        if (body.p_token === genericJoinToken) {
+          return fulfill(route, { message: "unexpected failure" }, 400);
+        }
         return fulfill(route, chatId);
       }
       return fulfill(route, null);
@@ -200,12 +230,17 @@ const joinButton = () => page.getByRole("button", { name: "Unirse al grupo", exa
 const backButton = () => page.getByRole("button", { name: "Volver a chats", exact: true });
 
 async function gotoInvite(token, expectedHeading) {
-  if (await page.locator("body").count()) {
-    // Reset any previous page state before the next scenario.
-  }
   await page.goto(`${baseUrl}/chats/join/${token}`);
   await card().waitFor();
   if (expectedHeading) await heading().filter({ hasText: expectedHeading }).waitFor();
+}
+
+async function waitForAvatarFallback(label) {
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[data-slot="group-invite-avatar"]');
+    return !!(root && !root.querySelector("img") && root.querySelector("svg"));
+  });
+  assert.ok(await avatar().locator("svg").isVisible(), label);
 }
 
 async function lineCount(locator) {
@@ -308,6 +343,28 @@ try {
   assert.ok(await avatar().locator("svg").isVisible(), "group icon fallback is visible");
   assert.equal(await page.getByText(helperText, { exact: true }).count(), 1);
 
+  // Long unbroken group name must wrap inside the card at phone width.
+  await gotoInvite(longNameToken, "Grupo");
+  await assertNoOverflow("375 px unbroken group name");
+
+  // Signing failure and broken signed image both degrade to the group icon.
+  const signFailResponse = page.waitForResponse(
+    (res) =>
+      res.url().endsWith("/functions/v1/sign-channel-media") &&
+      (res.request().postData() ?? "").includes(signFailToken) &&
+      res.status() === 403,
+  );
+  await gotoInvite(signFailToken, "Foto sin firma");
+  await signFailResponse;
+  await waitForAvatarFallback("signing failure keeps the group icon fallback");
+
+  const brokenImageResponse = page.waitForResponse(
+    (res) => res.url().endsWith("/mock/missing-avatar.svg") && res.status() === 404,
+  );
+  await gotoInvite(imageFailToken, "Foto rota");
+  await brokenImageResponse;
+  await waitForAvatarFallback("broken signed image falls back to the group icon");
+
   // 4. Invalid link hides join and keeps the way back.
   await gotoInvite(invalidToken);
   assert.equal(await heading().textContent(), "Invitación al grupo");
@@ -324,6 +381,20 @@ try {
   await heading().filter({ hasText: "Grupo de reintento" }).waitFor();
   assert.equal(await joinButton().isVisible(), true);
   assert.ok(await avatar().locator("svg").isVisible(), "fallback remains for a no-photo group");
+
+  // Recognized revocation during join stays translated and removes the join action.
+  await gotoInvite(revokedJoinToken, "Invitación revocada");
+  await joinButton().click();
+  await page.getByRole("alert").filter({ hasText: invalidText }).waitFor();
+  assert.equal(await joinButton().count(), 0, "revoked join hides the join action");
+  assert.ok(await backButton().isVisible());
+
+  // Unknown join failures show translated generic copy and keep join retryable.
+  await gotoInvite(genericJoinToken, "Error genérico");
+  await joinButton().click();
+  await page.getByRole("alert").filter({ hasText: genericJoinErrorText }).waitFor();
+  assert.equal(await joinButton().isVisible(), true, "generic join failure stays retryable");
+  assert.equal(await page.getByText("unexpected failure", { exact: true }).count(), 0);
 
   // 6. Join navigates with the token-scoped chat id.
   await gotoInvite(photoToken, "Amigos del Barrio");
