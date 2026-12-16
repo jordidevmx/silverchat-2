@@ -2,6 +2,13 @@ export type SigningFailure =
   | { status: 404; error: "not_found" }
   | { status: 500; error: "signing_failed" };
 
+const GROUP_INVITE_TOKEN_RE = /^[a-f0-9]{16,256}$/i;
+
+/** Group invite tokens are generated as long hexadecimal capability strings. */
+export function isValidGroupInviteToken(value: unknown): value is string {
+  return typeof value === "string" && GROUP_INVITE_TOKEN_RE.test(value);
+}
+
 const NOT_FOUND: SigningFailure = { status: 404, error: "not_found" };
 const SIGNING_FAILED: SigningFailure = { status: 500, error: "signing_failed" };
 

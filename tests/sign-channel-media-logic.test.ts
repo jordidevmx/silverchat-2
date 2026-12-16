@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifySigningFailure } from "../supabase/functions/sign-channel-media/logic.ts";
+import {
+  classifySigningFailure,
+  isValidGroupInviteToken,
+} from "../supabase/functions/sign-channel-media/logic.ts";
 
 test("classifySigningFailure maps missing objects to 404 not_found", () => {
   const missing = [
@@ -13,6 +16,23 @@ test("classifySigningFailure maps missing objects to 404 not_found", () => {
   ];
   for (const error of missing) {
     assert.deepEqual(classifySigningFailure(error), { status: 404, error: "not_found" });
+  }
+});
+
+test("group invite avatar tokens must be bounded hexadecimal invite tokens", () => {
+  assert.equal(isValidGroupInviteToken("a".repeat(64)), true);
+  assert.equal(isValidGroupInviteToken("ABCDEF0123456789"), true);
+  for (const invalid of [
+    null,
+    123,
+    "",
+    "short",
+    "a".repeat(15),
+    "g".repeat(64),
+    `${"a".repeat(64)} `,
+    "a".repeat(257),
+  ]) {
+    assert.equal(isValidGroupInviteToken(invalid), false);
   }
 });
 

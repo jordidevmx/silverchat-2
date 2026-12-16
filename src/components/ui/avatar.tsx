@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const sizes = {
@@ -17,12 +17,14 @@ export function Avatar({
   size = "md",
   className,
   style,
+  fallback,
   ...props
 }: ComponentProps<"span"> & {
   src?: string;
   initials: string;
   gradient?: string;
   size?: keyof typeof sizes;
+  fallback?: ReactNode;
 }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const showImage = !!src && src !== failedUrl;
@@ -48,7 +50,7 @@ export function Avatar({
           onError={() => setFailedUrl(src)}
         />
       ) : (
-        <span aria-hidden="true">{initials}</span>
+        (fallback ?? <span aria-hidden="true">{initials}</span>)
       )}
     </span>
   );
