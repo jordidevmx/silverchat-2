@@ -179,4 +179,48 @@ assert.ok(
 );
 console.log("PASS a stalled Turnstile challenge surfaces the contained fallback");
 
+// Once Cloudflare hands control to the user (interaction-only shows a
+// checkbox), waiting for them is not a load failure.
+const slowContext = await browser.newContext({
+  locale: "en-US",
+  viewport: { width: 375, height: 812 },
+});
+const slowPage = await slowContext.newPage();
+slowPage.setDefaultTimeout(25000);
+await slowPage.route("https://challenges.cloudflare.com/turnstile/v0/api.js*", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: `
+      window.turnstile = {
+        render(container, params) {
+          window.__turnstileParams = params;
+          return "widget-interactive";
+        },
+        remove() {},
+        reset() {},
+        getResponse() { return ""; },
+      };
+      window.onloadTurnstileCallback?.();
+    `,
+  }),
+);
+await slowPage.route("**/api/auth/**", (route) =>
+  route.fulfill({
+    status: 401,
+    contentType: "application/json",
+    body: JSON.stringify({ error: "no_session" }),
+  }),
+);
+await slowPage.goto(`${origin}/auth/login`);
+await slowPage.waitForFunction(() => Boolean(window.__turnstileParams));
+await slowPage.evaluate(() => window.__turnstileParams["before-interactive-callback"]?.());
+await slowPage.waitForTimeout(16000);
+assert.equal(
+  await slowPage.locator(".turnstile-fallback").isVisible(),
+  false,
+  "an interactive challenge waiting for the user must not show the load-failure fallback",
+);
+console.log("PASS an interactive challenge waiting for the user is not timed out");
+
 await browser.close();

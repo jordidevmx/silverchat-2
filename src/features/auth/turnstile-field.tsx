@@ -94,6 +94,8 @@ export function TurnstileField({
                 onUnavailable(false);
                 onToken(value);
               }}
+              onBeforeInteractive={clearLoadTimeout}
+              onAfterInteractive={clearLoadTimeout}
               onError={markUnavailable}
               onTimeout={markUnavailable}
               onUnsupported={markUnavailable}
