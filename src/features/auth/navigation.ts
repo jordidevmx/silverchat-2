@@ -19,6 +19,13 @@ export function safeRedirect(value: unknown): string {
 export function searchParams() {
   return new URLSearchParams(window.location.search);
 }
+export function missingAccountSignupHref(email: string, redirect: string): string {
+  return `/auth/signup?${new URLSearchParams({
+    email,
+    redirect: safeRedirect(redirect),
+    notice: "account_not_found",
+  })}`;
+}
 export function nextDestination(username: string | undefined, redirect: string): string {
   return !username || /^user_[a-f0-9]{8}$/.test(username)
     ? `/onboarding/pick-username?${new URLSearchParams({ redirect: safeRedirect(redirect) })}`

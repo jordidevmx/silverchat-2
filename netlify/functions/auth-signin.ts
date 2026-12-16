@@ -29,31 +29,37 @@ export default async function handler(req: Request, _context: Context): Promise<
     const isResend =
       mode === "resend" &&
       validResend(parseCookies(req.headers.get("cookie"))[RESEND_COOKIE], email);
-    headers.append("Set-Cookie", buildSetCookie(REDIRECT_COOKIE, safeRedirect(redirect), 600));
+    const shouldCreateUser = mode === "signup" || isResend;
     // Keep emailRedirectTo query-free so it matches the exact callback allowlist entry.
     const callback = new URL("/api/auth/callback", required("SITE_URL"));
     const { error } = await pkceClient(req, headers).auth.signInWithOtp({
       email,
       options: {
-        shouldCreateUser: mode === "signup" || isResend,
+        shouldCreateUser,
         emailRedirectTo: callback.href,
         ...(turnstileToken ? { captchaToken: turnstileToken } : {}),
         ...(language ? { data: { language } } : {}),
       },
     });
     if (error) {
+      // GoTrue rejects create_user=false for an unknown address with otp_disabled
+      // (older versions used signup_disabled); both mean the account does not exist.
+      if (!shouldCreateUser && (error.code === "otp_disabled" || error.code === "signup_disabled"))
+        return json({ error: "account_not_found" }, 404);
       // Status and code only: the address is user data and must never reach logs.
       console.error("[auth-signin] otp_failed", { status: error.status, code: error.code });
       // Project-wide throttle: surfacing it reveals nothing about the account.
-      if (error.status === 429) return json({ error: "rate_limited" }, 429, headers);
+      if (error.status === 429) return json({ error: "rate_limited" }, 429);
       // A CAPTCHA rejection is actionable (refresh the widget), not an enumeration signal.
-      if (error.code === "captcha_failed") return json({ error: "captcha_failed" }, 400, headers);
+      if (error.code === "captcha_failed") return json({ error: "captcha_failed" }, 400);
+      // Never claim an email was sent when GoTrue rejected the request.
+      return json({ error: "signin_unavailable" }, 503);
     }
+    headers.append("Set-Cookie", buildSetCookie(REDIRECT_COOKIE, safeRedirect(redirect), 600));
     // Grant a resend only after Supabase accepted the signup request.
-    if (!error && mode === "signup") {
+    if (mode === "signup") {
       headers.append("Set-Cookie", buildSetCookie(RESEND_COOKIE, resendGrant(email), 600));
     }
-    // Every other outcome stays uniform so this endpoint cannot enumerate accounts.
     return json({ ok: true }, 200, headers);
   } catch {
     return json({ error: "signin_unavailable" }, 503);

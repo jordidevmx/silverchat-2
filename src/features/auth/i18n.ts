@@ -26,6 +26,7 @@ const es: Record<string, string> = {
     "El inicio de sesión no está disponible por ahora. Inténtalo de nuevo más tarde.",
   "We couldn’t verify your browser. Reload the page and try again.":
     "No pudimos verificar tu navegador. Recarga la página e inténtalo de nuevo.",
+  "Reload page": "Recargar página",
   "Verification expired. Please try again.": "La verificación ha expirado. Inténtalo de nuevo.",
   "Sending your link…": "Enviando tu enlace…",
   "Create account": "Crear cuenta",
@@ -37,6 +38,8 @@ const es: Record<string, string> = {
     "Sin contraseñas que recordar. Solo tú y tu bandeja de entrada.",
   "We couldn’t send a link. Please try again in a moment.":
     "No pudimos enviar el enlace. Inténtalo de nuevo en un momento.",
+  "No account found for that email. Create one below.":
+    "No encontramos una cuenta con ese correo. Crea una cuenta abajo.",
   "Enter a valid email address": "Introduce un correo electrónico válido",
   // Check email
   "Check your email": "Revisa tu correo",

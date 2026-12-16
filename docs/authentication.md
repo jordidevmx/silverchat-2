@@ -26,7 +26,7 @@ again through the Management API if desired using the temporary-file pattern.
 
 | Endpoint | Behavior |
 | --- | --- |
-| POST `/api/auth/signin` | `{email, mode: 'login'|'signup'|'resend', redirect?, turnstileToken?}`. The client sends Turnstile for all three modes; the BFF forwards the token as `captchaToken` when present and Supabase Auth validates it. Login sets `shouldCreateUser: false`. Email-provider outcomes remain `{ok:true}` to avoid enumeration; when CAPTCHA is enabled, a missing or rejected token returns `400 {error:'captcha_failed'}`. A tokenless request still reaches GoTrue while CAPTCHA is disabled, which keeps the client-first rollout and local development working. |
+| POST `/api/auth/signin` | `{email, mode: 'login'|'signup'|'resend', redirect?, turnstileToken?}`. The client sends Turnstile for all three modes; the BFF forwards the token as `captchaToken` when present and Supabase Auth validates it. Login sets `shouldCreateUser: false`. When GoTrue rejects a login (or unverified resend) because `create_user` is false and the address has no account (`otp_disabled` on current GoTrue, or legacy `signup_disabled`), the endpoint returns `404 {error:'account_not_found'}` and sets no redirect/resend cookies; the UI redirects to signup with the email, redirect and notice preserved. This deliberately allows account enumeration on login, mitigated by Turnstile and GoTrue throttling. Unexpected GoTrue failures return `503 {error:'signin_unavailable'}` instead of claiming an email was sent. When CAPTCHA is enabled, a missing or rejected token returns `400 {error:'captcha_failed'}`; a missing CAPTCHA token still reaches GoTrue while CAPTCHA is disabled, which keeps the client-first rollout and local development working. |
 | GET `/api/auth/callback` | Exchanges default-template PKCE `code`, or validates `token_hash` with an allowed email OTP type. Writes the refresh cookie and redirects to post-login with an access token. |
 | POST `/api/auth/refresh` | Normal cookie refresh, or `{totp_code, factor_id}` to upgrade the existing cookie session to AAL2. Returns `{accessToken, expiresAt, user, aal, mfaRequired, mfaChallengeId, factorId}`. |
 | POST `/api/auth/logout` | Revokes the current session using its access JWT and `local` scope; clears the cookie. `/api/auth/logout-all` maps to the same function and uses `{scope:'global'}`. |
@@ -138,7 +138,10 @@ In Supabase Auth settings:
 5. Enable **CAPTCHA protection** with the Turnstile secret. It applies to login,
    signup and resend; the magic-link callback, PKCE exchange and refresh are
    exempt. The browser sends the widget token through `/api/auth/signin`, and
-   direct GoTrue calls without a token are rejected.
+   direct GoTrue calls without a token are rejected. The shared Turnstile
+   component scales the 300px widget to narrow cards, disables Cloudflare's
+   feedback overlay, and shows a translated reload action when the widget or
+   script fails to load.
 6. Review actual Auth rate limits and email delivery quotas. The prompt's
    “30/hour per email” is not a guaranteed default; limits vary by project and
    mail provider.
@@ -230,8 +233,9 @@ not present in this task's process; the browser tests use explicit mock values.
 - [ ] POST signin with a bad Origin → 403. Verify arbitrary external redirect
       values never become callback/navigation targets.
 - [ ] Verify configured email throttling using provider logs and delivery results.
-      A public 31st-request failure is deliberately not asserted: uniform signin
-      responses hide provider/account-specific outcomes, including throttling.
+      A public 31st-request failure is deliberately not asserted: only the
+      project-wide `429 rate_limited` is surfaced, while other deliverability
+      details stay hidden; unknown accounts return `404 account_not_found`.
 - [ ] Expire/remove the refresh cookie during an established session and let an
       access-token refresh occur (or expire the access JWT). Verify the session-
       expired modal and Log in return URL. Removing the cookie alone does not
@@ -251,10 +255,10 @@ the verifier cookie from accompanying that initial cross-site navigation.
 Origin verification complements SameSite for mutation endpoints; legitimate
 email callback GETs are the deliberate exception to requiring an Origin header.
 
-Turnstile applies to signup, while login uses Supabase throttling. The in-memory
-backup limiter is five attempts per fifteen minutes per IP **per warm function
-instance**; cold starts and multiple instances do not share it. A distributed
-limiter remains a later-phase improvement, not an implemented global guarantee.
+Turnstile applies to login, signup and resend. The in-memory backup limiter is
+five attempts per fifteen minutes per IP **per warm function instance**; cold
+starts and multiple instances do not share it. A distributed limiter remains a
+later-phase improvement, not an implemented global guarantee.
 
 Backup codes use cryptographic randomness, are SHA-256 hashed before insertion,
 and are compared server-side in constant time before atomic consumption. The

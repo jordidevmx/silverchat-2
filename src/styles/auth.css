@@ -97,6 +97,41 @@
 .auth-card-v2 .feature-icon {
   color: var(--neon);
 }
+.auth-card-v2 .turnstile-field {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.auth-card-v2 .turnstile-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+.auth-card-v2 .turnstile-scaler {
+  width: 300px;
+  max-width: 300px;
+  margin-inline: auto;
+  transform-origin: top left;
+}
+.auth-card-v2 .turnstile-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.auth-card-v2 .auth-notice {
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--neon) 35%, var(--border));
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--neon) 10%, var(--card));
+  color: var(--foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
 .auth-card-v2 .accent-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

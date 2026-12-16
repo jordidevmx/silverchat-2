@@ -229,19 +229,76 @@ test("token-hash callback sets cookie, no-store, and preserves safe destination"
   assert.equal(result.headers.get("referrer-policy"), "no-referrer");
   assert.equal(result.headers.get("cache-control"), "no-store");
 });
-test("login requires captcha, disables user creation, and stays uniform for unknown emails", async () => {
+test("login requires captcha, disables user creation, and reports unknown emails", async () => {
   globalThis.fetch = async (_input, init) => {
     const body = JSON.parse(String(init?.body));
     assert.equal(body.create_user, false);
     assert.deepEqual(body.gotrue_meta_security, { captcha_token: "verified" });
-    return response({ msg: "Signups not allowed", code: "signup_disabled" }, 422);
+    return response(
+      { msg: "Signups not allowed for otp", code: "otp_disabled", error_code: "otp_disabled" },
+      422,
+    );
   };
   const result = await signin(
     request("signin", { email: "absent@example.test", mode: "login", turnstileToken: "verified" }),
     context,
   );
-  assert.equal(result.status, 200);
-  assert.deepEqual(await result.json(), { ok: true });
+  assert.equal(result.status, 404);
+  assert.deepEqual(await result.json(), { error: "account_not_found" });
+  assert.equal(
+    result.headers.getSetCookie().some((value) => value.startsWith(`${REDIRECT_COOKIE}=`)),
+    false,
+  );
+  assert.equal(
+    result.headers.getSetCookie().some((value) => value.startsWith("sb-resend=")),
+    false,
+  );
+});
+test("login still reports missing accounts when GoTrue returns signup_disabled", async () => {
+  globalThis.fetch = async () =>
+    response(
+      { msg: "Signups not allowed", code: "signup_disabled", error_code: "signup_disabled" },
+      422,
+    );
+  const result = await signin(
+    request("signin", { email: "absent@example.test", mode: "login", turnstileToken: "verified" }),
+    context,
+  );
+  assert.equal(result.status, 404);
+  assert.deepEqual(await result.json(), { error: "account_not_found" });
+});
+test("resend reports unknown accounts only without a valid signup grant", async () => {
+  globalThis.fetch = async () =>
+    response(
+      { msg: "Signups not allowed for otp", code: "otp_disabled", error_code: "otp_disabled" },
+      422,
+    );
+  const missing = await signin(
+    request("signin", { email: "absent@example.test", mode: "resend", turnstileToken: "verified" }),
+    context,
+  );
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: "account_not_found" });
+  const granted = request("signin", {
+    email: "new@example.test",
+    mode: "resend",
+    turnstileToken: "verified",
+  });
+  granted.headers.set("Cookie", `sb-resend=${encodeURIComponent(resendGrant("new@example.test"))}`);
+  const disabled = await signin(granted, context);
+  assert.equal(disabled.status, 503);
+  assert.deepEqual(await disabled.json(), { error: "signin_unavailable" });
+});
+test("unexpected GoTrue sign-in failures surface instead of claiming success", async () => {
+  globalThis.fetch = async () =>
+    response({ code: "unexpected_failure", msg: "Error sending magic link" }, 500);
+  const result = await signin(
+    request("signin", { email: "person@example.test", mode: "login", turnstileToken: "verified" }),
+    context,
+  );
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { error: "signin_unavailable" });
+  assert.equal(result.headers.getSetCookie().length, 0);
 });
 test("signin surfaces the project email throttle and never logs the address", async () => {
   const logged: unknown[][] = [];
