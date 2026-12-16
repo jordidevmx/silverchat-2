@@ -42,15 +42,15 @@ export default async function handler(req: Request, _context: Context): Promise<
       },
     });
     if (error) {
+      // GoTrue uses signup_disabled when create_user is false and the address has no account.
+      if (!shouldCreateUser && error.code === "signup_disabled")
+        return json({ error: "account_not_found" }, 404);
       // Status and code only: the address is user data and must never reach logs.
       console.error("[auth-signin] otp_failed", { status: error.status, code: error.code });
       // Project-wide throttle: surfacing it reveals nothing about the account.
       if (error.status === 429) return json({ error: "rate_limited" }, 429);
       // A CAPTCHA rejection is actionable (refresh the widget), not an enumeration signal.
       if (error.code === "captcha_failed") return json({ error: "captcha_failed" }, 400);
-      // GoTrue uses signup_disabled when create_user is false and the address has no account.
-      if (!shouldCreateUser && error.code === "signup_disabled")
-        return json({ error: "account_not_found" }, 404);
       // Never claim an email was sent when GoTrue rejected the request.
       return json({ error: "signin_unavailable" }, 503);
     }

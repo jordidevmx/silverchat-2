@@ -5,7 +5,6 @@ import { InlineError } from "@/components/ui/inline-error";
 import { useAuthText } from "./i18n";
 
 const WIDGET_WIDTH = 300;
-const WIDGET_HEIGHT = 65;
 
 type TurnstileFieldProps = {
   action: "login" | "signup" | "resend";
@@ -25,14 +24,18 @@ export function TurnstileField({
 }: TurnstileFieldProps) {
   const t = useAuthText();
   const viewport = useRef<HTMLDivElement>(null);
+  const widgetHost = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const [widgetHeight, setWidgetHeight] = useState(0);
 
   useLayoutEffect(() => {
     const element = viewport.current;
+    const host = widgetHost.current;
     if (!element) return;
     const update = () => {
       const width = element.clientWidth;
       if (width > 0) setScale(Math.min(1, width / WIDGET_WIDTH));
+      if (host) setWidgetHeight(host.offsetHeight);
     };
     update();
     if (typeof ResizeObserver === "undefined") {
@@ -41,6 +44,7 @@ export function TurnstileField({
     }
     const observer = new ResizeObserver(update);
     observer.observe(element);
+    if (host) observer.observe(host);
     return () => observer.disconnect();
   }, []);
 
@@ -54,30 +58,32 @@ export function TurnstileField({
       <div
         ref={viewport}
         className="turnstile-viewport"
-        style={{ height: `${WIDGET_HEIGHT * scale}px` }}
+        style={{ height: `${widgetHeight * scale}px` }}
       >
         <div className="turnstile-scaler" style={{ transform: `scale(${scale})` }}>
-          <Turnstile
-            ref={widgetRef}
-            siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
-            options={{
-              theme: "auto",
-              size: "flexible",
-              appearance: "always",
-              action,
-              feedbackEnabled: false,
-              offlabelShowHelp: false,
-            }}
-            onSuccess={(value) => {
-              onUnavailable(false);
-              onToken(value);
-            }}
-            onError={markUnavailable}
-            onTimeout={markUnavailable}
-            onUnsupported={markUnavailable}
-            onExpire={() => onToken(null)}
-            scriptOptions={{ onError: markUnavailable }}
-          />
+          <div ref={widgetHost}>
+            <Turnstile
+              ref={widgetRef}
+              siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
+              options={{
+                theme: "auto",
+                size: "flexible",
+                appearance: "interaction-only",
+                action,
+                feedbackEnabled: false,
+                offlabelShowHelp: false,
+              }}
+              onSuccess={(value) => {
+                onUnavailable(false);
+                onToken(value);
+              }}
+              onError={markUnavailable}
+              onTimeout={markUnavailable}
+              onUnsupported={markUnavailable}
+              onExpire={() => onToken(null)}
+              scriptOptions={{ onError: markUnavailable }}
+            />
+          </div>
         </div>
       </div>
       {unavailable ? (

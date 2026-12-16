@@ -254,6 +254,28 @@ test("login requires captcha, disables user creation, and reports unknown emails
     false,
   );
 });
+test("resend reports unknown accounts only without a valid signup grant", async () => {
+  globalThis.fetch = async () =>
+    response(
+      { msg: "Signups not allowed", code: "signup_disabled", error_code: "signup_disabled" },
+      422,
+    );
+  const missing = await signin(
+    request("signin", { email: "absent@example.test", mode: "resend", turnstileToken: "verified" }),
+    context,
+  );
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: "account_not_found" });
+  const granted = request("signin", {
+    email: "new@example.test",
+    mode: "resend",
+    turnstileToken: "verified",
+  });
+  granted.headers.set("Cookie", `sb-resend=${encodeURIComponent(resendGrant("new@example.test"))}`);
+  const disabled = await signin(granted, context);
+  assert.equal(disabled.status, 503);
+  assert.deepEqual(await disabled.json(), { error: "signin_unavailable" });
+});
 test("unexpected GoTrue sign-in failures surface instead of claiming success", async () => {
   globalThis.fetch = async () =>
     response({ code: "unexpected_failure", msg: "Error sending magic link" }, 500);

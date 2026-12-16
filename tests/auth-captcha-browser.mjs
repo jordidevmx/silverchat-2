@@ -64,4 +64,69 @@ await Promise.all([
 await page.getByText(errorCopy).waitFor();
 console.log("PASS login, signup and check-email show a contained Turnstile recovery at 320-1280px");
 
+const widgetContext = await browser.newContext({
+  locale: "en-US",
+  viewport: { width: 320, height: 812 },
+});
+const widgetPage = await widgetContext.newPage();
+widgetPage.setDefaultTimeout(15000);
+await widgetPage.route("https://challenges.cloudflare.com/turnstile/v0/api.js*", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: `
+      window.turnstile = {
+        render(container, params) {
+          window.__turnstileParams = params;
+          const frame = document.createElement("div");
+          frame.style.width = "300px";
+          frame.style.height = "0px";
+          container.appendChild(frame);
+          window.__setTurnstileHeight = (height) => { frame.style.height = height + "px"; };
+          return "widget-1";
+        },
+        remove() {},
+        reset() {},
+        getResponse() { return ""; },
+      };
+      window.onloadTurnstileCallback?.();
+    `,
+  }),
+);
+await widgetPage.route("**/api/auth/**", (route) =>
+  route.fulfill({
+    status: 401,
+    contentType: "application/json",
+    body: JSON.stringify({ error: "no_session" }),
+  }),
+);
+await widgetPage.goto(`${origin}/auth/login`);
+await widgetPage.waitForFunction(() => Boolean(window.__turnstileParams));
+const params = await widgetPage.evaluate(() => window.__turnstileParams);
+assert.equal(params.appearance, "interaction-only");
+assert.equal(params["feedback-enabled"], false);
+const heightFor = (widgetHeight) =>
+  widgetPage.evaluate((h) => {
+    window.__setTurnstileHeight(h);
+    return new Promise((resolve) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          resolve(
+            document.querySelector(".turnstile-viewport")?.getBoundingClientRect().height ?? -1,
+          ),
+        ),
+      ),
+    );
+  }, widgetHeight);
+assert.ok((await heightFor(0)) <= 1, "hidden interaction-only widget takes no space");
+const expanded = await heightFor(65);
+const fieldWidth = await widgetPage
+  .locator(".turnstile-field")
+  .evaluate((element) => element.clientWidth);
+assert.ok(
+  Math.abs(expanded - 65 * Math.min(1, fieldWidth / 300)) < 1,
+  `measured widget height should scale: ${expanded} vs ${fieldWidth}`,
+);
+console.log("PASS Turnstile hides until interaction and follows the rendered height");
+
 await browser.close();

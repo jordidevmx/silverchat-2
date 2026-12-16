@@ -233,8 +233,9 @@ not present in this task's process; the browser tests use explicit mock values.
 - [ ] POST signin with a bad Origin → 403. Verify arbitrary external redirect
       values never become callback/navigation targets.
 - [ ] Verify configured email throttling using provider logs and delivery results.
-      A public 31st-request failure is deliberately not asserted: uniform signin
-      responses hide provider/account-specific outcomes, including throttling.
+      A public 31st-request failure is deliberately not asserted: only the
+      project-wide `429 rate_limited` is surfaced, while other deliverability
+      details stay hidden; unknown accounts return `404 account_not_found`.
 - [ ] Expire/remove the refresh cookie during an established session and let an
       access-token refresh occur (or expire the access JWT). Verify the session-
       expired modal and Log in return URL. Removing the cookie alone does not
@@ -254,10 +255,10 @@ the verifier cookie from accompanying that initial cross-site navigation.
 Origin verification complements SameSite for mutation endpoints; legitimate
 email callback GETs are the deliberate exception to requiring an Origin header.
 
-Turnstile applies to signup, while login uses Supabase throttling. The in-memory
-backup limiter is five attempts per fifteen minutes per IP **per warm function
-instance**; cold starts and multiple instances do not share it. A distributed
-limiter remains a later-phase improvement, not an implemented global guarantee.
+Turnstile applies to login, signup and resend. The in-memory backup limiter is
+five attempts per fifteen minutes per IP **per warm function instance**; cold
+starts and multiple instances do not share it. A distributed limiter remains a
+later-phase improvement, not an implemented global guarantee.
 
 Backup codes use cryptographic randomness, are SHA-256 hashed before insertion,
 and are compared server-side in constant time before atomic consumption. The
