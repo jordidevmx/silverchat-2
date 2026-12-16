@@ -3319,4 +3319,37 @@
     padding: 14px;
     gap: 10px;
   }
+
+  /* Mobile conversations live inside the visual viewport so the virtual keyboard
+     shrinks the frame instead of panning the header and timeline off-screen. */
+  @media (width < 1024px) {
+    html:has(.conversation-page),
+    body:has(.conversation-page) {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    #root:has(.conversation-page) {
+      height: 100%;
+    }
+    .app-shell:has(.conversation-page) {
+      position: fixed;
+      top: var(--app-viewport-top, 0px);
+      right: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      height: var(--app-viewport-height, 100dvh);
+      min-height: 0;
+      overflow: hidden;
+    }
+    .app-shell:has(.conversation-page) > .authenticated-content {
+      flex: none;
+      height: calc(100% - var(--shell-tab-height));
+      min-height: 0;
+    }
+    .app-shell:has(.conversation-page) > .app-navigation {
+      position: absolute;
+    }
+  }
 }
