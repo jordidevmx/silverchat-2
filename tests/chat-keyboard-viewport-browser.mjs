@@ -217,10 +217,14 @@ try {
         header: rect('[data-slot="conversation-shell-header"]'),
         message: rect(".message-row"),
         composer: rect(".conversation-composer"),
-        nav: rect(".app-navigation"),
+        navDisplay: getComputedStyle(document.querySelector(".app-navigation")).display,
+        keyboardState: document.documentElement.getAttribute("data-virtual-keyboard"),
       };
     });
-    for (const [name, box] of Object.entries(layout)) {
+    assert.equal(layout.keyboardState, "open");
+    assert.equal(layout.navDisplay, "none");
+    for (const name of ["header", "message", "composer"]) {
+      const box = layout[name];
       assert.ok(
         box.top >= keyboard.offsetTop - 1 &&
           box.bottom <= keyboard.offsetTop + keyboard.visualHeight + 1,
@@ -229,7 +233,10 @@ try {
     }
     assert.ok(layout.message.top >= layout.header.bottom - 1);
     assert.ok(layout.composer.top >= layout.message.bottom - 1);
-    assert.ok(layout.nav.top >= layout.composer.bottom - 1);
+    assert.ok(
+      Math.abs(layout.composer.bottom - (keyboard.offsetTop + keyboard.visualHeight)) <= 2,
+      `composer reaches the bottom of the visual viewport when the navigation is hidden (${layout.composer.bottom})`,
+    );
   }
 
   for (const size of [
@@ -269,8 +276,12 @@ try {
         shellPosition: getComputedStyle(document.querySelector(".app-shell")).position,
         htmlOverflow: getComputedStyle(document.documentElement).overflow,
         bodyOverflow: getComputedStyle(document.body).overflow,
+        navDisplay: getComputedStyle(document.querySelector(".app-navigation")).display,
+        keyboardState: document.documentElement.getAttribute("data-virtual-keyboard"),
       };
     });
+    assert.equal(layout.keyboardState, null);
+    assert.notEqual(layout.navDisplay, "none");
     assert.ok(layout.scrollWidth <= layout.viewport.width);
     for (const [name, box] of Object.entries(layout.boxes)) {
       assert.ok(

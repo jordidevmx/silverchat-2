@@ -1267,6 +1267,16 @@
     .app-shell:has(.conversation-page) > .app-navigation {
       position: absolute;
     }
+    html[data-virtual-keyboard="open"]
+      .app-shell:has(.conversation-page)
+      > .authenticated-content:has(> :is(.conversation-page, .chat-workspace)) {
+      height: 100%;
+    }
+    html[data-virtual-keyboard="open"]
+      .app-shell:has(.conversation-page)
+      > .app-navigation {
+      display: none;
+    }
   }
 
   .emoji-row {

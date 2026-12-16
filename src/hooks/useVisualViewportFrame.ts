@@ -2,6 +2,7 @@ import { useLayoutEffect } from "react";
 
 const HEIGHT_PROPERTY = "--app-viewport-height";
 const TOP_PROPERTY = "--app-viewport-top";
+const KEYBOARD_OPEN_THRESHOLD = 120;
 
 function readVisualViewportFrame() {
   const viewport = window.visualViewport;
@@ -23,9 +24,16 @@ export function useVisualViewportFrame() {
     let frame: number | undefined;
     let lastHeight = -1;
     let lastTop = -1;
+    let lastKeyboardOpen: boolean | null = null;
     const apply = () => {
       frame = undefined;
       const { height, offsetTop } = readVisualViewportFrame();
+      const keyboardOpen = window.innerHeight - height > KEYBOARD_OPEN_THRESHOLD;
+      if (keyboardOpen !== lastKeyboardOpen) {
+        lastKeyboardOpen = keyboardOpen;
+        if (keyboardOpen) root.setAttribute("data-virtual-keyboard", "open");
+        else root.removeAttribute("data-virtual-keyboard");
+      }
       if (height === lastHeight && offsetTop === lastTop) return;
       lastHeight = height;
       lastTop = offsetTop;
@@ -52,6 +60,7 @@ export function useVisualViewportFrame() {
       window.removeEventListener("orientationchange", schedule);
       root.style.removeProperty(HEIGHT_PROPERTY);
       root.style.removeProperty(TOP_PROPERTY);
+      root.removeAttribute("data-virtual-keyboard");
     };
   }, []);
 }
