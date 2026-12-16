@@ -1,10 +1,10 @@
-import { Turnstile } from "@marsidev/react-turnstile";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthFrame, InlineError } from "@/features/auth/components";
 import { useCheckEmail } from "@/features/auth/hooks/useCheckEmail";
 import { useAuthText } from "@/features/auth/i18n";
 import { safeRedirect } from "@/features/auth/navigation";
+import { TurnstileField } from "@/features/auth/turnstile-field";
 export function CheckEmailPage() {
   const {
     params,
@@ -23,10 +23,6 @@ export function CheckEmailPage() {
   } = useCheckEmail();
   const t = useAuthText();
   const needsToken = captcha !== "disabled";
-  const markCaptchaUnavailable = () => {
-    setToken(null);
-    setCaptchaUnavailable(true);
-  };
   return (
     <AuthFrame title={t("Check your email")}>
       <Mail className="feature-icon" size={40} strokeWidth={1.75} aria-hidden="true" />
@@ -40,33 +36,16 @@ export function CheckEmailPage() {
         )}
       </p>
       {captcha === "required" ? (
-        <Turnstile
-          ref={widget}
-          siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
-          options={{
-            theme: "auto",
-            size: "flexible",
-            appearance: "interaction-only",
-            action: "resend",
-          }}
-          onSuccess={(value) => {
-            setCaptchaUnavailable(false);
-            setToken(value);
-          }}
-          onError={markCaptchaUnavailable}
-          onTimeout={markCaptchaUnavailable}
-          onUnsupported={markCaptchaUnavailable}
-          onExpire={() => setToken(null)}
-          scriptOptions={{ onError: markCaptchaUnavailable }}
+        <TurnstileField
+          action="resend"
+          widgetRef={widget}
+          unavailable={captchaUnavailable}
+          onToken={setToken}
+          onUnavailable={setCaptchaUnavailable}
         />
       ) : captcha === "unavailable" ? (
         <InlineError>
           {t("Sign-in is temporarily unavailable. Please try again later.")}
-        </InlineError>
-      ) : null}
-      {captcha === "required" && captchaUnavailable ? (
-        <InlineError>
-          {t("We couldn’t verify your browser. Reload the page and try again.")}
         </InlineError>
       ) : null}
       <Button

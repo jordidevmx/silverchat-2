@@ -1,10 +1,10 @@
-import { Turnstile } from "@marsidev/react-turnstile";
 import { ArrowRight, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEmailForm } from "@/features/auth/hooks/useEmailForm";
 import { AuthFrame, InlineError } from "./components";
 import { useAuthText } from "./i18n";
+import { TurnstileField } from "./turnstile-field";
 export function EmailForm({ signup = false }: { signup?: boolean }) {
   const {
     widget,
@@ -17,14 +17,11 @@ export function EmailForm({ signup = false }: { signup?: boolean }) {
     errors,
     isSubmitting,
     redirect,
+    notice,
     submit,
   } = useEmailForm({ signup });
   const t = useAuthText();
   const needsToken = captcha !== "disabled";
-  const markCaptchaUnavailable = () => {
-    setToken(null);
-    setCaptchaUnavailable(true);
-  };
   return (
     <AuthFrame
       title={signup ? t("Create your account") : t("Welcome back")}
@@ -34,6 +31,11 @@ export function EmailForm({ signup = false }: { signup?: boolean }) {
           : t("Your next conversation starts here. Sign in with your email.")
       }
     >
+      {notice === "account_not_found" && (
+        <p role="status" className="auth-notice">
+          {t("No account found for that email. Create one below.")}
+        </p>
+      )}
       <form onSubmit={submit} noValidate>
         <label htmlFor="email">{t("Email address")}</label>
         <div className="input-with-icon">
@@ -52,35 +54,18 @@ export function EmailForm({ signup = false }: { signup?: boolean }) {
           <InlineError>{t(errors.email?.message)}</InlineError>
         </div>
         {captcha === "required" ? (
-          <Turnstile
-            ref={widget}
-            siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
-            options={{
-              theme: "auto",
-              size: "flexible",
-              appearance: "interaction-only",
-              action: signup ? "signup" : "login",
-            }}
-            onSuccess={(value) => {
-              setCaptchaUnavailable(false);
-              setToken(value);
-            }}
-            onError={markCaptchaUnavailable}
-            onTimeout={markCaptchaUnavailable}
-            onUnsupported={markCaptchaUnavailable}
-            onExpire={() => setToken(null)}
-            scriptOptions={{ onError: markCaptchaUnavailable }}
+          <TurnstileField
+            action={signup ? "signup" : "login"}
+            widgetRef={widget}
+            unavailable={captchaUnavailable}
+            onToken={setToken}
+            onUnavailable={setCaptchaUnavailable}
           />
         ) : captcha === "unavailable" ? (
           <InlineError>
             {signup
               ? t("Account creation is temporarily unavailable. Please try again later.")
               : t("Sign-in is temporarily unavailable. Please try again later.")}
-          </InlineError>
-        ) : null}
-        {captcha === "required" && captchaUnavailable ? (
-          <InlineError>
-            {t("We couldn’t verify your browser. Reload the page and try again.")}
           </InlineError>
         ) : null}
         <InlineError>{t(errors.root?.message)}</InlineError>

@@ -94,6 +94,8 @@ await page.route("**/api/auth/**", async (route) => {
   }
   if (path.endsWith("/signin")) {
     signinCalls++;
+    if (body.email === "prospect@example.test")
+      return fulfill(route, { error: "account_not_found" }, 404);
     return fulfill(route, { ok: true });
   }
   if (path.endsWith("/logout")) {
@@ -182,6 +184,17 @@ try {
   console.log(
     "PASS signup CAPTCHA requirement, validation, unsafe redirect, resend and error/not-found recovery",
   );
+  await page.goto(`${origin}/auth/login?redirect=%2Fsettings%2Fsecurity`);
+  await page.getByLabel("Email address").fill("prospect@example.test");
+  await page.getByRole("button", { name: "Send magic link" }).click();
+  await page.waitForURL(/\/auth\/signup\?/);
+  const signupUrl = new URL(page.url());
+  assert.equal(signupUrl.searchParams.get("email"), "prospect@example.test");
+  assert.equal(signupUrl.searchParams.get("redirect"), "/settings/security");
+  assert.equal(signupUrl.searchParams.get("notice"), "account_not_found");
+  assert.equal(await page.getByLabel("Email address").inputValue(), "prospect@example.test");
+  await page.getByText("No account found for that email. Create one below.").waitFor();
+  console.log("PASS missing account login redirects to prefilled signup");
   await page.goto(`${origin}/chats?tab=media#last`);
   await page.getByRole("heading", { name: "Welcome back" }).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("redirect"), "/chats?tab=media#last");

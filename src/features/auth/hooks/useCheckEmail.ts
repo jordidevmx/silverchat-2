@@ -1,12 +1,14 @@
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { captchaMode } from "@/features/auth/captcha";
 import { useRedirectWhenAuthenticated } from "@/features/auth/hooks/useRedirectWhenAuthenticated";
-import { safeRedirect, searchParams } from "@/features/auth/navigation";
+import { missingAccountSignupHref, safeRedirect, searchParams } from "@/features/auth/navigation";
 import { AuthError } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
 export function useCheckEmail() {
   const auth = useAuth();
+  const router = useRouter();
   const params = searchParams();
   const email = params.get("email") ?? "";
   const redirect = safeRedirect(params.get("redirect"));
@@ -35,6 +37,10 @@ export function useCheckEmail() {
       setRemaining(60);
       setMessage("Email sent again. Check your inbox.");
     } catch (error) {
+      if (error instanceof AuthError && error.code === "account_not_found") {
+        await router.navigate({ href: missingAccountSignupHref(email, redirect) });
+        return;
+      }
       setError(
         error instanceof AuthError && error.code === "captcha_failed"
           ? "Verification expired. Please try again."

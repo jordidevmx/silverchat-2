@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { captchaMode } from "@/features/auth/captcha";
 import { useRedirectWhenAuthenticated } from "@/features/auth/hooks/useRedirectWhenAuthenticated";
-import { safeRedirect, searchParams } from "@/features/auth/navigation";
+import { missingAccountSignupHref, safeRedirect, searchParams } from "@/features/auth/navigation";
 import { emailSchema } from "@/features/auth/schemas";
 import { AuthError } from "@/lib/auth";
 import { useAuth } from "@/lib/auth-provider";
@@ -20,13 +20,18 @@ export function useEmailForm({ signup = false }: { signup?: boolean }) {
     siteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
     isProd: import.meta.env.PROD,
   });
+  const params = searchParams();
+  const emailParam = signup ? params.get("email") : null;
+  const initialEmail = emailParam && emailParam.length <= 254 ? emailParam : "";
+  const notice =
+    signup && params.get("notice") === "account_not_found" ? "account_not_found" : null;
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(emailSchema), defaultValues: { email: "" } });
-  const redirect = safeRedirect(searchParams().get("redirect"));
+  } = useForm({ resolver: zodResolver(emailSchema), defaultValues: { email: initialEmail } });
+  const redirect = safeRedirect(params.get("redirect"));
   useRedirectWhenAuthenticated(redirect);
   const submit = handleSubmit(async ({ email }) => {
     try {
@@ -35,6 +40,10 @@ export function useEmailForm({ signup = false }: { signup?: boolean }) {
         href: `/auth/check-email?${new URLSearchParams({ email, redirect, mode: signup ? "signup" : "login" })}`,
       });
     } catch (error) {
+      if (!signup && error instanceof AuthError && error.code === "account_not_found") {
+        await router.navigate({ href: missingAccountSignupHref(email, redirect) });
+        return;
+      }
       setError("root", {
         message:
           error instanceof AuthError && error.code === "captcha_failed"
@@ -60,6 +69,7 @@ export function useEmailForm({ signup = false }: { signup?: boolean }) {
     errors,
     isSubmitting,
     redirect,
+    notice,
     submit,
   };
 }
