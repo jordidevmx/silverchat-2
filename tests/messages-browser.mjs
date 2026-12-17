@@ -796,8 +796,49 @@ try {
   rows.push(...extra);
   emit("messages", extra.at(-1));
   await page.getByText("Sofia joined the conversation").waitFor();
-  await page.locator(".voice-player").waitFor();
-  await page.locator(`[data-message-id="${uid(1802)}"] .message-file`).waitFor();
+  const audioRow = page.locator(`[data-message-id="${uid(1801)}"]`);
+  await audioRow.locator(".voice-player").waitFor();
+  assert.equal(
+    await audioRow.getByRole("button", { name: "Download attachment", exact: true }).count(),
+    0,
+    "Audio messages must not offer a download action",
+  );
+  const fileRow = page.locator(`[data-message-id="${uid(1802)}"]`);
+  await fileRow.locator(".message-file").waitFor();
+  assert.equal(
+    await fileRow.getByRole("button", { name: "Download attachment", exact: true }).count(),
+    1,
+    "File messages keep their download action",
+  );
+  for (const width of [1280, 768, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await audioRow.scrollIntoViewIfNeeded();
+    const layout = await audioRow.evaluate((row) => {
+      const player = row.querySelector(".voice-player");
+      if (!player) return null;
+      const audioRoot = player.parentElement;
+      const controls = audioRoot
+        ? [...audioRoot.querySelectorAll("button, a, [role=button], svg")].filter(
+            (el) => !player.contains(el) && el !== player,
+          ).length
+        : -1;
+      return {
+        // Anything interactive outside the player would be the old download row.
+        controls,
+        playerHasControls: player.querySelectorAll("button, input").length > 0,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    assert.ok(layout, "Audio message renders its player");
+    assert.equal(
+      layout.controls,
+      0,
+      `Audio content has no controls beyond the player at ${width}px`,
+    );
+    assert.equal(layout.playerHasControls, true, `Audio player stays usable at ${width}px`);
+    assert.equal(layout.overflow, false, `No horizontal overflow at ${width}px`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator(".message-sticker").waitFor();
   assert.match(
     await page.locator(".message-location").getAttribute("href"),
