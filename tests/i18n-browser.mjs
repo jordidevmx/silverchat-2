@@ -92,8 +92,15 @@ assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
 assert.match(await page.locator("html").getAttribute("class"), /theme-purple/);
 assert.equal(
   await page.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute("href")),
-  "/manifest.es.json",
-  "the FOUC script must create the localized manifest before hydration",
+  "/manifest-dark.es.json",
+  "the FOUC script must create the localized, theme-matched manifest before hydration",
+);
+assert.equal(
+  await page.evaluate(() =>
+    document.querySelector('meta[name="color-scheme"]')?.getAttribute("content"),
+  ),
+  "dark",
+  "the FOUC script must declare the resolved color scheme before hydration",
 );
 await expectThemeColorToMatchAccent();
 console.log("PASS the FOUC script applies dark theme and accent before hydration");
@@ -107,6 +114,17 @@ await page.evaluate(() => {
 await page.goto(`${origin}/auth/login`, { waitUntil: "domcontentloaded" });
 assert.equal(await page.locator("html").getAttribute("data-theme"), null);
 assert.match(await page.locator("html").getAttribute("class"), /theme-blue/);
+assert.equal(
+  await page.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute("href")),
+  "/manifest.es.json",
+  "an explicit light choice must use the light manifest even when the OS is dark",
+);
+assert.equal(
+  await page.evaluate(() =>
+    document.querySelector('meta[name="color-scheme"]')?.getAttribute("content"),
+  ),
+  "light",
+);
 assert.equal(
   await page
     .locator("html")

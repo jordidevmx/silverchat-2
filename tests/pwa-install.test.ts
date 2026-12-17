@@ -8,6 +8,11 @@ test("each supported language resolves to a localized manifest", () => {
   assert.equal(manifestHref("es"), "/manifest.es.json");
 });
 
+test("the dark theme resolves to a theme-matched manifest", () => {
+  assert.equal(manifestHref("en", true), "/manifest-dark.json");
+  assert.equal(manifestHref("es", true), "/manifest-dark.es.json");
+});
+
 test("detectIOSPlatform classifies iOS Safari, iPadOS, non-Safari iOS browsers, standalone, and desktop", () => {
   const iphoneSafari17 = detectIOSPlatform(
     {

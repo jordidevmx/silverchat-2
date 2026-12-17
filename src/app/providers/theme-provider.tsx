@@ -1,5 +1,7 @@
 import { createContext, type PropsWithChildren, useContext, useEffect, useState } from "react";
 
+import { syncColorScheme } from "@/lib/color-scheme";
+import { syncManifest } from "@/lib/manifest";
 import { readPreference, writePreference } from "@/lib/preferences";
 import { syncThemeColor } from "@/lib/theme-color";
 
@@ -27,7 +29,9 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       const dark = theme === "dark" || (theme === "system" && media.matches);
       if (dark) root.setAttribute("data-theme", "dark");
       else root.removeAttribute("data-theme");
+      syncColorScheme();
       syncThemeColor();
+      syncManifest();
     };
     apply();
     // An explicit Light/Dark choice must never follow the OS.

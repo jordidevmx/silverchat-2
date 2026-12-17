@@ -123,7 +123,7 @@ await context.route("https://supabase.test/**", async (route) => {
   if (p.endsWith("/user_settings"))
     return respond(route, {
       user_id: me,
-      theme: "light",
+      theme: "dark",
       accent: "blue",
       language: "en",
       read_receipts_enabled: true,
@@ -182,11 +182,98 @@ try {
   await page.locator(".message-row").waitFor();
   await page.locator(".conversation-composer").waitFor();
   await page.locator(".app-navigation").waitFor();
+  // The account preference arrives after hydration; the theme-aware manifest,
+  // color-scheme meta and canvas must follow it without exposing a light surface.
+  await page.waitForFunction(() => document.documentElement.getAttribute("data-theme") === "dark");
+  await page.waitForFunction(
+    () =>
+      document.querySelector('link[rel="manifest"]')?.getAttribute("href") ===
+      "/manifest-dark.json",
+  );
+  const themedCanvas = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--background)";
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return {
+      expected,
+      html: getComputedStyle(document.documentElement).backgroundColor,
+      body: getComputedStyle(document.body).backgroundColor,
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+      metaColorScheme: document.querySelector('meta[name="color-scheme"]')?.getAttribute("content"),
+      manifest: document.querySelector('link[rel="manifest"]')?.getAttribute("href"),
+    };
+  });
+  assert.equal(
+    themedCanvas.html,
+    themedCanvas.expected,
+    "the root canvas paints the dark background token",
+  );
+  assert.equal(themedCanvas.body, themedCanvas.expected);
+  assert.equal(themedCanvas.colorScheme, "dark");
+  assert.equal(themedCanvas.metaColorScheme, "dark");
+  assert.equal(themedCanvas.manifest, "/manifest-dark.json");
+  assert.notEqual(
+    themedCanvas.expected,
+    "rgb(239, 242, 246)",
+    "the dark canvas must not expose the light launch surface",
+  );
   await page.locator(".composer-input textarea").click();
   assert.equal(
     await page.evaluate(() => document.activeElement?.matches(".composer-input textarea")),
     true,
   );
+
+  // The keyboard animates through intermediate visualViewport heights; the frame
+  // must follow each step while the exposed canvas stays on the dark surface.
+  for (const step of [
+    { visualHeight: 800, offsetTop: 0, keyboardOpen: false },
+    { visualHeight: 700, offsetTop: 0, keyboardOpen: true },
+    { visualHeight: 600, offsetTop: 0, keyboardOpen: true },
+    { visualHeight: 500, offsetTop: 0, keyboardOpen: true },
+    { visualHeight: 380, offsetTop: 0, keyboardOpen: true },
+  ]) {
+    await page.evaluate((next) => window.__setVisualViewport(next), {
+      height: step.visualHeight,
+      offsetTop: step.offsetTop,
+    });
+    await page.waitForFunction(
+      ([height, offsetTop]) =>
+        document.documentElement.style.getPropertyValue("--app-viewport-height") ===
+          `${height}px` &&
+        document.documentElement.style.getPropertyValue("--app-viewport-top") === `${offsetTop}px`,
+      [step.visualHeight, step.offsetTop],
+    );
+    const frame = await page.evaluate(() => {
+      const shell = document.querySelector(".app-shell").getBoundingClientRect();
+      const composer = document.querySelector(".conversation-composer").getBoundingClientRect();
+      return {
+        shellHeight: shell.height,
+        composerBottom: composer.bottom,
+        navDisplay: getComputedStyle(document.querySelector(".app-navigation")).display,
+        keyboardState: document.documentElement.getAttribute("data-virtual-keyboard"),
+        htmlBackground: getComputedStyle(document.documentElement).backgroundColor,
+        bodyBackground: getComputedStyle(document.body).backgroundColor,
+      };
+    });
+    assert.ok(
+      Math.abs(frame.shellHeight - step.visualHeight) <= 1,
+      `the frame tracks the intermediate visual viewport height (${step.visualHeight}px, got ${frame.shellHeight})`,
+    );
+    assert.equal(frame.htmlBackground, themedCanvas.expected);
+    assert.equal(frame.bodyBackground, themedCanvas.expected);
+    assert.equal(frame.keyboardState, step.keyboardOpen ? "open" : null);
+    if (step.keyboardOpen) {
+      assert.equal(frame.navDisplay, "none");
+      assert.ok(
+        Math.abs(frame.composerBottom - step.visualHeight) <= 2,
+        `the composer reaches the intermediate keyboard edge (${frame.composerBottom})`,
+      );
+    } else {
+      assert.notEqual(frame.navDisplay, "none");
+    }
+  }
 
   for (const keyboard of [
     { width: 390, height: 844, visualHeight: 380, offsetTop: 0 },

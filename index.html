@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
     <!-- Inline theme bootstrap runs before paint to avoid a flash. The CSP in
          netlify.toml pins this script by sha256; update that hash whenever the
          script below changes. -->
@@ -31,6 +32,8 @@
             (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) root.setAttribute("data-theme", "dark");
           else root.removeAttribute("data-theme");
+          var scheme = document.querySelector('meta[name="color-scheme"]');
+          if (scheme) scheme.setAttribute("content", dark ? "dark" : "light");
           for (var i = 0; i < accents.length; i++) root.classList.remove("theme-" + accents[i]);
           root.classList.add("theme-" + accent);
           var language = read("language");
@@ -49,7 +52,13 @@
             }
           }
           root.lang = language;
-          manifest.href = language === "es" ? "/manifest.es.json" : "/manifest.json";
+          manifest.href = dark
+            ? language === "es"
+              ? "/manifest-dark.es.json"
+              : "/manifest-dark.json"
+            : language === "es"
+              ? "/manifest.es.json"
+              : "/manifest.json";
         } catch (error) {
           // Storage can be unavailable (Safari private mode); runtime providers still apply preferences.
         }
