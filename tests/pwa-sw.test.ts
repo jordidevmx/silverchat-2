@@ -401,22 +401,43 @@ const MANIFESTS = [
     lang: "en",
     name: "SilverChat — Privacy-first messaging",
     description: "Privacy-first messaging for the conversations that matter.",
+    themeColor: "#0082ff",
+    backgroundColor: "#eff2f6",
   },
   {
     file: "public/manifest.es.json",
     lang: "es",
     name: "SilverChat — Mensajería privada",
     description: "Mensajería privada para las conversaciones que importan.",
+    themeColor: "#0082ff",
+    backgroundColor: "#eff2f6",
+  },
+  {
+    file: "public/manifest-dark.json",
+    lang: "en",
+    name: "SilverChat — Privacy-first messaging",
+    description: "Privacy-first messaging for the conversations that matter.",
+    themeColor: "#00a0ff",
+    backgroundColor: "#090e13",
+  },
+  {
+    file: "public/manifest-dark.es.json",
+    lang: "es",
+    name: "SilverChat — Mensajería privada",
+    description: "Mensajería privada para las conversaciones que importan.",
+    themeColor: "#00a0ff",
+    backgroundColor: "#090e13",
   },
 ] as const;
 
 for (const expected of MANIFESTS) {
-  test(`${expected.file} is localized, keeps brand #0082ff, and references valid assets`, () => {
+  test(`${expected.file} is localized, declares its theme colors, and references valid assets`, () => {
     const manifest = JSON.parse(readFileSync(resolve(root, expected.file), "utf8")) as {
       name: string;
       lang: string;
       description: string;
       theme_color: string;
+      background_color: string;
       display: string;
       scope?: string;
       icons: Array<{ src: string }>;
@@ -427,7 +448,8 @@ for (const expected of MANIFESTS) {
     assert.equal(manifest.name, expected.name);
     assert.equal(manifest.description, expected.description);
     assert.equal(manifest.lang, expected.lang);
-    assert.equal(manifest.theme_color, "#0082ff");
+    assert.equal(manifest.theme_color, expected.themeColor);
+    assert.equal(manifest.background_color, expected.backgroundColor);
     assert.equal(manifest.display, "standalone");
     assert.equal(manifest.scope, "/");
     assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 2);

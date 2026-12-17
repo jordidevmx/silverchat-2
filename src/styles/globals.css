@@ -420,6 +420,11 @@
   #root {
     min-height: 100%;
   }
+  /* Paint the root canvas with the themed surface so a resizing mobile viewport
+     never exposes the browser's default light canvas below the app frame. */
+  html {
+    background-color: var(--background);
+  }
   body {
     margin: 0;
     background: var(--background);
