@@ -128,3 +128,7 @@ Use BubbleSurface with own for message-owned styling; feature code determines ow
 BrandLockup composes a white S on the active accent tile with the ilver/Chat wordmark. BrandMark is shared by the rail. SearchField is a borderless metallic surface with a focus indicator; debounce and URL ownership remain in ChatSearchBar. FloatingActionButton takes an explicit tab kind and native button props; it supplies icons and presentation, never navigation or creation workflows. Its keyboard indicator changes brightness/stroke without a surrounding ring. RequestDisclosure starts closed and mounts request contents only after opening.
 
 CON-006/007/008 in the root AGENTS.md govern future units and commits.
+
+## Timeline spacing
+
+Every in-chat timeline entry shares one vertical gap: `--timeline-gap: 12px` in `src/styles/globals.css`. `.message-list` is a flex column whose `gap` consumes the token, and every direct child (message rows, grouped messages, date separators, unread markers, system pills, call-event rows, loading and error states) is a single timeline entry with no ad-hoc block margins or padding. Add new timeline elements as direct children instead of reintroducing per-element vertical spacing.

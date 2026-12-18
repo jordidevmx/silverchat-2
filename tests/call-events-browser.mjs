@@ -312,6 +312,30 @@ const messagesByChat = {
       media_thumbnail_upload_id: null,
       mentions: null,
     },
+    {
+      id: uid(905),
+      chat_id: directChatId,
+      sender_id: sofia,
+      type: "text",
+      content: "First normal message",
+      created_at: nowIso(0.6),
+      deleted_for_everyone: false,
+      file_upload_id: null,
+      media_thumbnail_upload_id: null,
+      mentions: null,
+    },
+    {
+      id: uid(906),
+      chat_id: directChatId,
+      sender_id: sofia,
+      type: "text",
+      content: "Second normal message",
+      created_at: nowIso(0.4),
+      deleted_for_everyone: false,
+      file_upload_id: null,
+      media_thumbnail_upload_id: null,
+      mentions: null,
+    },
   ],
   [blockedChatId]: [
     {
@@ -685,6 +709,37 @@ try {
     3,
     "Eligible direct chat timeline cards offer a callback button",
   );
+
+  // Every direct child of the timeline uses the same vertical gap.
+  const assertUniformTimelineGap = async (widthLabel) => {
+    const gaps = await page.locator(".message-list").evaluate((list) => {
+      const children = [...list.children].filter(
+        (child) => child.getBoundingClientRect().height > 0,
+      );
+      return children.slice(1).map((child, index) => {
+        const previous = children[index].getBoundingClientRect();
+        const current = child.getBoundingClientRect();
+        return Math.round((current.top - previous.bottom) * 100) / 100;
+      });
+    });
+    assert.ok(gaps.length >= 3, `${widthLabel}: timeline should have consecutive entries`);
+    for (const gap of gaps) {
+      assert.ok(
+        Math.abs(gap - 12) <= 0.5,
+        `${widthLabel}: timeline entries should share a 12px gap (got ${gap}px)`,
+      );
+    }
+  };
+  await assertUniformTimelineGap("1280");
+  for (const [width, height] of [
+    [768, 900],
+    [375, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(100);
+    await assertUniformTimelineGap(String(width));
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   // Header icon parity in LIGHT and DARK themes + keyboard :focus-visible
   const inspectHeaderIcons = async (theme) => {

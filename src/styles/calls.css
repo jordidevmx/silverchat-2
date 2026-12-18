@@ -635,7 +635,6 @@ dialog.call-modal > h2 {
 .call-event-row {
   display: flex;
   justify-content: center;
-  padding-block: 2px;
 }
 
 .call-log-row {

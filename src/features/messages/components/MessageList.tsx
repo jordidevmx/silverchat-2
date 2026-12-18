@@ -1,5 +1,5 @@
 import { LoaderCircle, Lock } from "lucide-react";
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { SystemPill } from "@/components/ui/conversation-surface";
 import { Modal } from "@/features/auth/components";
@@ -299,13 +299,13 @@ export function MessageList({
           </p>
         )}
         {groupMessages(messages).map(({ message, groupedBefore, newDay }, index) => (
-          <div key={message.clientId ?? message.id}>
+          <Fragment key={message.clientId ?? message.id}>
             {shouldShowDateSeparator({
               newDay,
               isFirstMessage: index === 0,
               atConversationStart,
               createdAt: message.created_at,
-            }) && <DateSeparator date={message.created_at} />}{" "}
+            }) && <DateSeparator date={message.created_at} />}
             {!markerHidden && message.id === initialMarker && <UnreadMarker />}
             <SearchHighlight active={highlightedId === message.id}>
               <MessageBubble
@@ -331,7 +331,7 @@ export function MessageList({
                 }}
               />
             </SearchHighlight>
-          </div>
+          </Fragment>
         ))}
         {readError && (
           <p role="status" className="conversation-start">
