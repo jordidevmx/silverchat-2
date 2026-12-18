@@ -24,10 +24,7 @@ export function useCallEventParticipants(
   callIds: string[],
   enabled: boolean,
 ): Map<string, CallParticipant[]> {
-  const key = useMemo(
-    () => [...new Set(callIds.filter(Boolean))].sort().join(","),
-    [callIds],
-  );
+  const key = useMemo(() => [...new Set(callIds.filter(Boolean))].sort().join(","), [callIds]);
 
   const query = useQuery({
     queryKey: ["call-event-participants", key],

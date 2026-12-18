@@ -13,6 +13,7 @@ import { CallEventCard } from "@/features/calls/components/CallEventCard";
 import { useVoiceCallStart } from "@/features/calls/hooks/useVoiceCallStart";
 import { getCallEligibility } from "@/features/calls/lib/callEligibility";
 import { parseCallEvent } from "@/features/calls/lib/callEvent";
+import type { CallParticipant } from "@/features/calls/types";
 import { Avatar } from "@/features/settings/components/shared";
 import { useAuth } from "@/lib/auth-provider";
 import { useSwipeToReply } from "../hooks/useSwipeToReply";
@@ -33,6 +34,7 @@ export function MessageBubble({
   grouped,
   showAvatar,
   senderBlocked = false,
+  callParticipants,
   onMedia,
   onRetry,
 }: {
@@ -42,6 +44,7 @@ export function MessageBubble({
   grouped: boolean;
   showAvatar: boolean;
   senderBlocked?: boolean;
+  callParticipants?: CallParticipant[];
   onMedia: (message: Message) => void;
   onRetry: (message: Message) => void;
 }) {
@@ -91,16 +94,7 @@ export function MessageBubble({
             presentation="full"
             chatContext={chat.type}
             locale={language}
-            participants={
-              chat.type === "group" || chat.type === "community_chat"
-                ? chat.members.map((member) => ({
-                    id: member.user_id,
-                    display_name: member.profile?.display_name,
-                    username: member.profile?.username,
-                    avatar_url: member.profile?.avatar_url,
-                  }))
-                : undefined
-            }
+            participants={callParticipants}
             onCallBack={callEligibility.eligible ? () => startVoiceCall(chat.id) : undefined}
             callBackDisabled={callPending}
           />

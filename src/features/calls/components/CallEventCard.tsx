@@ -12,6 +12,7 @@ import {
   type CallOutcome,
   formatCallEventDuration,
   getCallEventOutcomeLabel,
+  selectCallEventParticipants,
   shouldRenderCallParticipants,
 } from "../lib/callEvent";
 import { formatCallTimestamp } from "../lib/callFormatter";
@@ -145,13 +146,17 @@ export function CallEventCard({
     );
   }
 
-  const visibleParticipants = isGroup
-    ? participants.filter((p) => p.id !== event.initiatorId).slice(0, 2)
-    : [];
+  const orderedParticipants =
+    isGroup && event.initiatorId
+      ? [
+          ...participants.filter((participant) => participant.id === event.initiatorId),
+          ...participants.filter((participant) => participant.id !== event.initiatorId),
+        ]
+      : participants;
+  const { visible: visibleParticipants, extra } = isGroup
+    ? selectCallEventParticipants(orderedParticipants)
+    : { visible: [], extra: 0 };
   const showParticipants = shouldRenderCallParticipants(chatContext, visibleParticipants.length);
-  const extra = showParticipants
-    ? Math.max(0, participants.length - 1 - visibleParticipants.length)
-    : 0;
 
   return (
     <div className={cn("call-event-row", className)} data-call-outcome={event.outcome}>

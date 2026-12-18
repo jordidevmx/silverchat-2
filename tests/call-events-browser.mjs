@@ -103,6 +103,38 @@ const videoEventContent = encodeEvent({
   initiatorName: "Sofia Reyes",
 });
 
+const groupCallId = uid(504);
+const groupCallEventContent = encodeEvent({
+  callId: groupCallId,
+  type: "voice",
+  status: "ended",
+  declineReason: null,
+  endedReason: "hangup",
+  startedAt: nowIso(10),
+  endedAt: nowIso(5),
+  durationSeconds: 300,
+  initiatorId: me,
+  initiatorName: "Alice Rivera",
+  chatType: "group",
+  joinedCount: 2,
+});
+
+// Only two of the four group members ever joined this call.
+const callParticipants = [
+  {
+    call_id: groupCallId,
+    user_id: me,
+    state: "joined",
+    joined_at: nowIso(10),
+  },
+  {
+    call_id: groupCallId,
+    user_id: sofia,
+    state: "joined",
+    joined_at: nowIso(9),
+  },
+];
+
 const chatsById = {
   [directChatId]: {
     id: directChatId,
@@ -214,6 +246,20 @@ const membersByChat = {
     {
       chat_id: groupChatId,
       user_id: sofia,
+      role: "member",
+      joined_at: "2020-01-01T00:00:00Z",
+      manually_unread: false,
+    },
+    {
+      chat_id: groupChatId,
+      user_id: blockedUser,
+      role: "member",
+      joined_at: "2020-01-01T00:00:00Z",
+      manually_unread: false,
+    },
+    {
+      chat_id: groupChatId,
+      user_id: pendingUser,
       role: "member",
       joined_at: "2020-01-01T00:00:00Z",
       manually_unread: false,
@@ -351,7 +397,20 @@ const messagesByChat = {
       mentions: null,
     },
   ],
-  [groupChatId]: [],
+  [groupChatId]: [
+    {
+      id: uid(920),
+      chat_id: groupChatId,
+      sender_id: null,
+      type: "system",
+      content: groupCallEventContent,
+      created_at: nowIso(5),
+      deleted_for_everyone: false,
+      file_upload_id: null,
+      media_thumbnail_upload_id: null,
+      mentions: null,
+    },
+  ],
   [pendingChatId]: [],
   [selfChatId]: [],
 };
@@ -478,6 +537,14 @@ const response = (route, body, status = 200) =>
 async function setupContext(context) {
   await context.addInitScript(() => {
     const fakeStream = { getTracks: () => [{ stop() {} }] };
+    const permissions = navigator.permissions;
+    if (permissions?.query) {
+      const query = permissions.query.bind(permissions);
+      permissions.query = (descriptor) =>
+        descriptor?.name === "microphone" || descriptor?.name === "camera"
+          ? Promise.resolve({ state: "granted" })
+          : query(descriptor);
+    }
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: {
@@ -564,6 +631,13 @@ async function setupContext(context) {
     }
     if (p.endsWith("/profiles")) return response(route, profiles[0]);
     if (p.endsWith("/profiles_visible") || p.endsWith("/rpc/read_profiles_visible")) {
+      if (req.postData()) {
+        const ids = req.postDataJSON()?.p_ids;
+        if (Array.isArray(ids)) {
+          const set = new Set(ids);
+          return reply(profiles.filter((pr) => set.has(pr.id)));
+        }
+      }
       const idParam = url.searchParams.get("id");
       if (idParam?.startsWith("eq.")) {
         const target = idParam.slice(3);
@@ -656,6 +730,14 @@ async function setupContext(context) {
         return reply(row ? [row] : []);
       }
       return reply(callsLog);
+    }
+    if (p.endsWith("/call_participants")) {
+      const callParam = url.searchParams.get("call_id");
+      if (callParam?.startsWith("in.(")) {
+        const ids = new Set(callParam.slice(4, -1).split(","));
+        return reply(callParticipants.filter((row) => ids.has(row.call_id)));
+      }
+      return reply(callParticipants);
     }
     if (
       p.endsWith("/message_reactions") ||
@@ -850,13 +932,21 @@ try {
   await page.locator('button:has-text("Close")').waitFor({ state: "visible" });
   await page.locator('button:has-text("Close")').click();
   assert.equal(startCallInvocations.length, 1);
-  assert.deepEqual(startCallInvocations[0], { p_chat_id: directChatId, p_type: "voice" });
+  assert.deepEqual(startCallInvocations[0], {
+    p_chat_id: directChatId,
+    p_type: "voice",
+    p_user_ids: null,
+  });
 
   await page.locator(".call-event-callback").first().click();
   await page.locator('button:has-text("Close")').waitFor({ state: "visible" });
   await page.locator('button:has-text("Close")').click();
   assert.equal(startCallInvocations.length, 2);
-  assert.deepEqual(startCallInvocations[1], { p_chat_id: directChatId, p_type: "voice" });
+  assert.deepEqual(startCallInvocations[1], {
+    p_chat_id: directChatId,
+    p_type: "voice",
+    p_user_ids: null,
+  });
 
   // In-chat search matches readable label ("Busy") and ignores internal JSON ("callId")
   await page.locator(".conversation-search-trigger").click();
@@ -868,13 +958,34 @@ try {
   await page.waitForTimeout(250);
   assert.equal(await page.locator(".in-chat-search-status").textContent(), "No results");
 
-  // 2. Group chat and self chat omit call button
+  // 2. Group chats keep the start-group-call trigger, self chats omit it, and
+  // the group call card shows only real attendees
   await page.goto(`${baseUrl}/chats/${groupChatId}`, { waitUntil: "networkidle" });
   await page.locator(".conversation-header").waitFor({ state: "visible" });
   assert.equal(
     await page.locator(".conversation-call-trigger").count(),
+    1,
+    "Group chat renders a start group call trigger",
+  );
+  const groupCard = page.locator(".call-event-card").first();
+  await groupCard.waitFor({ state: "visible" });
+  const groupAvatars = groupCard.locator(".call-event-avatars [data-slot='avatar']");
+  await groupAvatars.first().waitFor({ state: "visible" });
+  assert.equal(await groupAvatars.count(), 2, "Group call card shows only the two real attendees");
+  assert.deepEqual(
+    await groupAvatars.allTextContents(),
+    ["AR", "SR"],
+    "Group call avatars show the initiator and the real attendee initials",
+  );
+  assert.equal(
+    await groupCard.locator(".call-event-extra").count(),
     0,
-    "Group chat omits call button",
+    "Group call card shows no +N when every real attendee is visible",
+  );
+  assert.equal(
+    (await groupCard.locator(".call-event-count").textContent())?.trim(),
+    "2 participants",
+    "Group call card keeps the real participant count",
   );
 
   await page.goto(`${baseUrl}/chats/${selfChatId}`, { waitUntil: "networkidle" });
@@ -935,15 +1046,21 @@ try {
     "Chat list search does not match internal callId JSON key",
   );
 
-  // 6. NewCallModal lists only active unblocked direct chats (excludes group, self, blocked)
+  // 6. NewCallModal lists active unblocked callable chats (direct + group;
+  // excludes self and blocked chats)
   await page.goto(`${baseUrl}/calls`, { waitUntil: "networkidle" });
   await page.locator('button[aria-label="New call"]').click();
   await page.locator('input[aria-label="Search chats…"]').waitFor({ state: "visible" });
   const modalButtons = page.locator('button[aria-label^="Start voice call"]');
-  assert.equal(await modalButtons.count(), 1, "NewCallModal lists only the eligible direct chat");
+  assert.equal(
+    await modalButtons.count(),
+    3,
+    "NewCallModal lists the eligible direct and group chats",
+  );
   const modalText = await page.locator("dialog, [role='dialog']").last().textContent();
   assert.match(modalText, /Sofia Reyes/);
-  assert.doesNotMatch(modalText, /Weekend people|Carlos Vega/);
+  assert.match(modalText, /Weekend people/);
+  assert.doesNotMatch(modalText, /Carlos Vega/);
 
   // 7. Calls history fills its parent container and adapts to the parent's real
   // inline size, including resizes that do not change the viewport.
