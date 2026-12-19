@@ -168,7 +168,7 @@ export function Composer({
                     ? say("Add a caption…", "Añadir descripción…")
                     : say("Message…", "Mensaje…")
                 }
-                enterKeyHint="send"
+                enterKeyHint="enter"
                 rows={1}
                 maxLength={MAX_TEXT_LENGTH}
                 value={text}
@@ -188,7 +188,7 @@ export function Composer({
                   setCaret(el.selectionStart);
                 }}
                 onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing) return;
+                  if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                   if (mentions.options.length) {
                     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                       e.preventDefault();
@@ -207,6 +207,8 @@ export function Composer({
                     }
                   }
                   if (e.key === "Enter" && !e.shiftKey) {
+                    if (document.documentElement.getAttribute("data-virtual-keyboard") === "open")
+                      return;
                     e.preventDefault();
                     void send();
                   }

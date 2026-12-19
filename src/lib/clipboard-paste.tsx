@@ -22,6 +22,7 @@ import {
   extractDataTransferMedia,
   formatClipboardFeedback,
   formatTextOnlyPasteNotice,
+  getDataTransferFiles,
   isEditableInputDisabled,
   isTextInputElement,
   MAX_CLIPBOARD_IMAGE_BYTES,
@@ -57,7 +58,14 @@ interface ClipboardPasteContextValue {
 }
 
 const ClipboardPasteContext = createContext<ClipboardPasteContextValue | null>(null);
-const claimedPasteEvents = new WeakSet<ClipboardEvent>();
+const claimedPasteEvents = new WeakSet<Event>();
+const claimedClipboardFiles = new WeakSet<File>();
+const claimedClipboardTransfers = new WeakSet<DataTransfer>();
+const PASTE_LIKE_INPUT_TYPES = new Set([
+  "insertFromPaste",
+  "insertFromPasteAsQuotation",
+  "insertFromYank",
+]);
 
 const REASON_HINTS = new Set<string>([
   "text-only",
@@ -161,12 +169,28 @@ export function ClipboardPasteProvider({ children }: PropsWithChildren) {
   }, [notice, scheduleDismiss]);
 
   useEffect(() => {
-    const onPaste = (event: ClipboardEvent) => {
-      // Claim ownership synchronously before any target dispatch or DOM work.
-      if (claimedPasteEvents.has(event)) return;
-      claimedPasteEvents.add(event);
+    const handlePastePayload = (
+      targetNode: EventTarget | null,
+      dataTransfer: DataTransfer | null,
+      preventDefault: () => void,
+    ) => {
+      if (!dataTransfer) return;
 
-      const targetNode = event.target;
+      const rawFiles = getDataTransferFiles(dataTransfer);
+      const alreadyClaimed =
+        rawFiles.length > 0
+          ? rawFiles.every((file) => claimedClipboardFiles.has(file))
+          : claimedClipboardTransfers.has(dataTransfer);
+      if (alreadyClaimed) return;
+
+      const claimPayload = () => {
+        if (rawFiles.length > 0) {
+          for (const file of rawFiles) claimedClipboardFiles.add(file);
+        } else {
+          claimedClipboardTransfers.add(dataTransfer);
+        }
+      };
+
       const textInput = isTextInputElement(targetNode);
       const matched = findMatchingTarget(targetNode, targetsRef.current);
 
@@ -190,7 +214,7 @@ export function ClipboardPasteProvider({ children }: PropsWithChildren) {
           activeTarget.kind === "single-image" ? 0 : (activeTarget.existingCount ?? 0);
         const maxFileBytes = activeTarget.maxFileBytes ?? MAX_CLIPBOARD_IMAGE_BYTES;
 
-        const extraction = extractDataTransferMedia(event.clipboardData, {
+        const extraction = extractDataTransferMedia(dataTransfer, {
           maxCount,
           existingCount,
           maxFileBytes,
@@ -200,15 +224,16 @@ export function ClipboardPasteProvider({ children }: PropsWithChildren) {
         if (!extraction.hadMediaPayload) return;
 
         if (activeTarget.disabled || (textInput && isEditableInputDisabled(textInput))) {
-          if (!extraction.plainText) event.preventDefault();
+          if (!extraction.plainText) preventDefault();
           return;
         }
 
         if (!extraction.plainText) {
-          event.preventDefault();
+          preventDefault();
         }
 
         if (extraction.images.length > 0) {
+          claimPayload();
           activeTarget.onImages(extraction.images, extraction);
         }
 
@@ -231,7 +256,7 @@ export function ClipboardPasteProvider({ children }: PropsWithChildren) {
 
       if (!textInput) return;
 
-      const extraction = extractDataTransferMedia(event.clipboardData, {
+      const extraction = extractDataTransferMedia(dataTransfer, {
         maxCount: 1,
         existingCount: 0,
         strictImagesOnly: false,
@@ -250,7 +275,7 @@ export function ClipboardPasteProvider({ children }: PropsWithChildren) {
       if (!hasAnyImagePayload) return;
 
       if (!extraction.plainText) {
-        event.preventDefault();
+        preventDefault();
       }
 
       const reason = resolveReasonHint(textInput);
@@ -262,8 +287,29 @@ export function ClipboardPasteProvider({ children }: PropsWithChildren) {
       showNotice(noticeText, "info", textInput);
     };
 
+    const onPaste = (event: ClipboardEvent) => {
+      // Claim ownership synchronously before any target dispatch or DOM work.
+      if (claimedPasteEvents.has(event)) return;
+      claimedPasteEvents.add(event);
+      handlePastePayload(event.target, event.clipboardData, () => event.preventDefault());
+    };
+
+    const onBeforeInput = (event: Event) => {
+      const inputEvent = event as InputEvent;
+      if (!PASTE_LIKE_INPUT_TYPES.has(inputEvent.inputType)) return;
+      const dataTransfer = inputEvent.dataTransfer;
+      if (!dataTransfer) return;
+      if (claimedPasteEvents.has(event)) return;
+      claimedPasteEvents.add(event);
+      handlePastePayload(inputEvent.target, dataTransfer, () => inputEvent.preventDefault());
+    };
+
     document.addEventListener("paste", onPaste);
-    return () => document.removeEventListener("paste", onPaste);
+    document.addEventListener("beforeinput", onBeforeInput);
+    return () => {
+      document.removeEventListener("paste", onPaste);
+      document.removeEventListener("beforeinput", onBeforeInput);
+    };
   }, [language, showNotice]);
 
   const registerTarget = useCallback((id: string, config: ClipboardImageTargetConfig) => {

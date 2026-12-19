@@ -306,6 +306,7 @@ async function dispatchPaste(page, selector, { files = [], text = "" }) {
       const event = new ClipboardEvent("paste", {
         bubbles: true,
         cancelable: true,
+        composed: true,
         clipboardData: dt,
       });
       const notPrevented = target.dispatchEvent(event);
@@ -332,6 +333,74 @@ async function dispatchPaste(page, selector, { files = [], text = "" }) {
       return { notPrevented };
     },
     { sel: selector, pasteFiles: files, pasteText: text },
+  );
+}
+
+async function dispatchBeforeInputPaste(page, selector, { files = [] } = {}) {
+  return page.evaluate(
+    ({ sel, pasteFiles }) => {
+      const target = document.querySelector(sel);
+      if (!target) throw new Error(`Target not found: ${sel}`);
+      if (target instanceof HTMLElement) target.focus();
+      const dt = new DataTransfer();
+      for (const spec of pasteFiles) {
+        const raw = atob(spec.base64);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+        dt.items.add(new File([bytes], spec.name, { type: spec.type }));
+      }
+      const event = new InputEvent("beforeinput", {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        inputType: "insertFromPaste",
+        dataTransfer: dt,
+      });
+      const notPrevented = target.dispatchEvent(event);
+      return {
+        defaultPrevented: !notPrevented,
+        dataTransferPresent: event.dataTransfer === dt,
+      };
+    },
+    { sel: selector, pasteFiles: files },
+  );
+}
+
+async function dispatchPasteThenBeforeInput(page, selector, { files = [] } = {}) {
+  return page.evaluate(
+    ({ sel, pasteFiles }) => {
+      const target = document.querySelector(sel);
+      if (!target) throw new Error(`Target not found: ${sel}`);
+      if (target instanceof HTMLElement) target.focus();
+      const dt = new DataTransfer();
+      for (const spec of pasteFiles) {
+        const raw = atob(spec.base64);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+        dt.items.add(new File([bytes], spec.name, { type: spec.type }));
+      }
+      const pasteEvent = new ClipboardEvent("paste", {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        clipboardData: dt,
+      });
+      const pasteNotPrevented = target.dispatchEvent(pasteEvent);
+      const beforeInputEvent = new InputEvent("beforeinput", {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        inputType: "insertFromPaste",
+        dataTransfer: dt,
+      });
+      const beforeInputNotPrevented = target.dispatchEvent(beforeInputEvent);
+      return {
+        pasteDefaultPrevented: !pasteNotPrevented,
+        beforeInputDefaultPrevented: !beforeInputNotPrevented,
+        beforeInputDataTransferPresent: beforeInputEvent.dataTransfer === dt,
+      };
+    },
+    { sel: selector, pasteFiles: files },
   );
 }
 
@@ -738,6 +807,40 @@ try {
     composerBox.y + composerBox.height <= 844 - 68 + 1,
     "Composer with attachment tray stays above mobile navigation",
   );
+
+  // 13a. Mobile IME image paste (Chromium WebFrameWidgetImpl::PasteFromImageBytes):
+  // a bubbling, cancelable, composed ClipboardEvent whose clipboardData holds an
+  // empty-name image/png file. No app-provided paste UI is involved.
+  await mp.getByRole("button", { name: "Clear all", exact: true }).click();
+  assert.equal(await mp.locator('[data-slot="composer-attachment-tray"]').count(), 0);
+  await dispatchPaste(mp, ".composer-input textarea", {
+    files: [{ name: "", type: "image/png", base64: pngBlue }],
+  });
+  await mp.locator('[data-slot="composer-attachment-tray"]').waitFor();
+  assert.equal(await mp.locator('[data-slot="composer-attachment-item"]').count(), 1);
+
+  // 13b. Fallback beforeinput carrying the image file when a browser does not expose
+  // the image on the paste ClipboardEvent.
+  await mp.locator(".composer-attachment-remove").first().click();
+  assert.equal(await mp.locator('[data-slot="composer-attachment-tray"]').count(), 0);
+  const beforeInputResult = await dispatchBeforeInputPaste(mp, ".composer-input textarea", {
+    files: [{ name: "", type: "image/png", base64: pngBlue }],
+  });
+  assert.equal(beforeInputResult.dataTransferPresent, true);
+  assert.equal(beforeInputResult.defaultPrevented, true);
+  await mp.locator('[data-slot="composer-attachment-tray"]').waitFor();
+  assert.equal(await mp.locator('[data-slot="composer-attachment-item"]').count(), 1);
+
+  // 13c. If both paste and beforeinput expose the same clipboard payload, attach once.
+  await mp.locator(".composer-attachment-remove").first().click();
+  assert.equal(await mp.locator('[data-slot="composer-attachment-tray"]').count(), 0);
+  const sequenceResult = await dispatchPasteThenBeforeInput(mp, ".composer-input textarea", {
+    files: [{ name: "", type: "image/png", base64: pngGreen }],
+  });
+  assert.equal(sequenceResult.beforeInputDataTransferPresent, true);
+  assert.equal(sequenceResult.pasteDefaultPrevented, true);
+  await mp.locator('[data-slot="composer-attachment-tray"]').waitFor();
+  assert.equal(await mp.locator('[data-slot="composer-attachment-item"]').count(), 1);
   await mobile.close();
   await context.close();
 

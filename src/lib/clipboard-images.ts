@@ -228,6 +228,43 @@ function decodeHtmlDataUrlImage(
   }
 }
 
+function collectDataTransferFiles(dataTransfer: DataTransferLike | null | undefined): {
+  files: File[];
+  clipboardBlocked: boolean;
+} {
+  const files: File[] = [];
+  let clipboardBlocked = false;
+  if (!dataTransfer) return { files, clipboardBlocked };
+
+  // Prefer DataTransferItemList when available; DataTransfer.files exposes the same
+  // underlying files with independent File timestamps in Chromium when constructed lazily.
+  if (dataTransfer.items) {
+    for (let i = 0; i < dataTransfer.items.length; i += 1) {
+      const item = dataTransfer.items[i];
+      if (item?.kind !== "file") continue;
+      const file = item.getAsFile();
+      if (file) {
+        files.push(file);
+      } else if (item.type.toLowerCase().startsWith("image/")) {
+        clipboardBlocked = true;
+      }
+    }
+  }
+
+  if (files.length === 0 && dataTransfer.files) {
+    for (let i = 0; i < dataTransfer.files.length; i += 1) {
+      const file = dataTransfer.files[i];
+      if (file) files.push(file);
+    }
+  }
+
+  return { files, clipboardBlocked };
+}
+
+export function getDataTransferFiles(dataTransfer: DataTransferLike | null | undefined): File[] {
+  return collectDataTransferFiles(dataTransfer).files;
+}
+
 export function extractDataTransferMedia(
   dataTransfer: DataTransferLike | null | undefined,
   options: ExtractMediaOptions = {},
@@ -263,30 +300,7 @@ export function extractDataTransferMedia(
     html = "";
   }
 
-  const rawFiles: File[] = [];
-  let clipboardBlocked = false;
-
-  // Prefer DataTransferItemList when available; DataTransfer.files exposes the same
-  // underlying files with independent File timestamps in Chromium when constructed lazily.
-  if (dataTransfer.items) {
-    for (let i = 0; i < dataTransfer.items.length; i += 1) {
-      const item = dataTransfer.items[i];
-      if (item?.kind !== "file") continue;
-      const file = item.getAsFile();
-      if (file) {
-        rawFiles.push(file);
-      } else if (item.type.toLowerCase().startsWith("image/")) {
-        clipboardBlocked = true;
-      }
-    }
-  }
-
-  if (rawFiles.length === 0 && dataTransfer.files) {
-    for (let i = 0; i < dataTransfer.files.length; i += 1) {
-      const file = dataTransfer.files[i];
-      if (file) rawFiles.push(file);
-    }
-  }
+  const { files: rawFiles, clipboardBlocked } = collectDataTransferFiles(dataTransfer);
 
   const candidateImages: File[] = [];
   const rejected: RejectedClipboardItem[] = [];

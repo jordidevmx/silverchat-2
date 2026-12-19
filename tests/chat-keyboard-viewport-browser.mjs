@@ -42,9 +42,9 @@ const profiles = [
 ];
 const chat = {
   id: chatId,
-  type: "direct",
-  name: null,
-  direct_pair_key: `${me}::${other}`,
+  type: "group",
+  name: "Design squad",
+  direct_pair_key: null,
   status: "active",
   avatar_url: null,
   community_id: null,
@@ -137,7 +137,14 @@ await context.route("https://supabase.test/**", async (route) => {
   if (p.endsWith("/chat_requests")) return result([]);
   if (p.endsWith("/message_receipts") || p.endsWith("/message_reactions"))
     return result(filter([]));
-  if (p.endsWith("/messages")) return result(filter([]));
+  if (p.endsWith("/messages")) {
+    if (req.method() === "POST") {
+      const body = req.postDataJSON();
+      sentMessages.push(body);
+      return result([{ ...message, ...body, id: body.id ?? uid(9001), created_at: nowIso() }]);
+    }
+    return result(filter([]));
+  }
   if (p.includes("/rpc/")) {
     const fn = p.split("/").at(-1);
     if (fn === "get_chat_messages") return respond(route, [message]);
@@ -148,6 +155,7 @@ await context.route("https://supabase.test/**", async (route) => {
 
 const page = await context.newPage();
 const errors = [];
+const sentMessages = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.addInitScript(() => {
   const viewport = new EventTarget();
@@ -385,6 +393,121 @@ try {
       assert.notEqual(layout.bodyOverflow, "hidden");
     }
   }
+
+  // 14. Keyboard behavior: with the virtual keyboard open, Enter inserts a newline
+  // and mention suggestions still choose on Enter; the circular send button still
+  // sends. Hardware-keyboard Enter (virtual keyboard closed) keeps sending.
+  const settle = () =>
+    page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.__setVisualViewport({ height: 380, offsetTop: 0 }));
+  await page.waitForFunction(
+    () => document.documentElement.getAttribute("data-virtual-keyboard") === "open",
+  );
+  const composer = page.getByRole("textbox", { name: "Message", exact: true });
+  assert.equal(await composer.getAttribute("enterKeyHint"), "enter");
+  await composer.fill("@sof");
+  await page.getByRole("option").waitFor();
+  await composer.press("Enter");
+  assert.equal(
+    await composer.inputValue(),
+    "@sofia ",
+    "Enter chooses an open mention suggestion before inserting a newline",
+  );
+  assert.equal(sentMessages.length, 0);
+  // Let position()'s requestAnimationFrame apply the mention caret before replacing the text,
+  // otherwise a stale caret can land inside the next value.
+  await settle();
+
+  await composer.fill("Line one");
+  await settle();
+  await composer.press("Enter");
+  await page.waitForFunction(
+    () => document.querySelector(".composer-input textarea")?.value === "Line one\n",
+  );
+  await settle();
+  await composer.press("End");
+  await page.waitForFunction(() => {
+    const el = document.querySelector(".composer-input textarea");
+    return el && el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
+  });
+  await composer.type("Line two");
+  await page.waitForFunction(
+    () => document.querySelector(".composer-input textarea")?.value === "Line one\nLine two",
+  );
+  await settle();
+  assert.equal(await composer.inputValue(), "Line one\nLine two");
+  assert.equal(sentMessages.length, 0, "Enter with the virtual keyboard open must not send");
+  await composer.press("Shift+Enter");
+  await page.waitForFunction(
+    () => document.querySelector(".composer-input textarea")?.value === "Line one\nLine two\n",
+  );
+  await settle();
+  await composer.press("End");
+  await page.waitForFunction(() => {
+    const el = document.querySelector(".composer-input textarea");
+    return el && el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
+  });
+  await composer.type("Line three");
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".composer-input textarea")?.value ===
+      "Line one\nLine two\nLine three",
+  );
+  await settle();
+  assert.equal(await composer.inputValue(), "Line one\nLine two\nLine three");
+
+  const buttonSend = page.waitForResponse(
+    (res) => res.url().includes("/rest/v1/messages") && res.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
+  await buttonSend;
+  await page.waitForFunction(
+    () => document.querySelector(".composer-input textarea")?.value === "",
+  );
+  assert.equal(sentMessages.length, 1);
+  assert.equal(sentMessages[0]?.content, "Line one\nLine two\nLine three");
+
+  await page.evaluate(() =>
+    window.__setVisualViewport({ height: window.innerHeight, offsetTop: 0 }),
+  );
+  await page.waitForFunction(
+    () => document.documentElement.getAttribute("data-virtual-keyboard") === null,
+  );
+  await composer.fill("Desktop Enter");
+  const enterSend = page.waitForResponse(
+    (res) => res.url().includes("/rest/v1/messages") && res.request().method() === "POST",
+  );
+  await composer.press("Enter");
+  await enterSend;
+  await page.waitForFunction(
+    () => document.querySelector(".composer-input textarea")?.value === "",
+  );
+  assert.equal(sentMessages.length, 2);
+  assert.equal(sentMessages[1]?.content, "Desktop Enter");
+
+  // IME composition key events must not trigger a send.
+  await composer.fill("Composing");
+  await composer.evaluate((element) => {
+    for (const init of [
+      { key: "Enter", code: "Enter", isComposing: true },
+      { key: "Enter", code: "Enter", keyCode: 229, which: 229 },
+    ]) {
+      element.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          ...init,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }
+  });
+  await page.waitForTimeout(100);
+  assert.equal(await composer.inputValue(), "Composing");
+  assert.equal(sentMessages.length, 2);
+
   assert.deepEqual(errors, []);
   console.log("PASS: mobile chat frame tracks the visual viewport with the keyboard open.");
 } finally {

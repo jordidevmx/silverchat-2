@@ -4,6 +4,7 @@ import {
   extractDataTransferMedia,
   formatClipboardFeedback,
   formatTextOnlyPasteNotice,
+  getDataTransferFiles,
   MAX_CLIPBOARD_IMAGE_BYTES,
 } from "../src/lib/clipboard-images.ts";
 
@@ -144,6 +145,40 @@ test("does not duplicate a single clipboard image when items.getAsFile() and fil
   });
   assert.equal(result.images.length, 1);
   assert.equal(result.overflowCount, 0);
+});
+
+test("accepts Chromium IME paste files with an empty name and derives the extension from MIME", () => {
+  const png = new File([new Uint8Array(8)], "", { type: "image/png" });
+  const itemPaste = extractDataTransferMedia({
+    items: [{ kind: "file", type: "image/png", getAsFile: () => png }],
+    getData: () => "",
+  });
+  assert.equal(itemPaste.images.length, 1);
+  assert.equal(itemPaste.images[0]?.name, "pasted-image-1.png");
+  assert.equal(itemPaste.images[0]?.type, "image/png");
+  assert.equal(itemPaste.hadMediaPayload, true);
+  assert.deepEqual(itemPaste.rejected, []);
+
+  const filesPaste = extractDataTransferMedia({ files: [png], getData: () => "" });
+  assert.equal(filesPaste.images.length, 1);
+  assert.equal(filesPaste.images[0]?.name, "pasted-image-1.png");
+});
+
+test("lists raw DataTransfer files for deduplication with items preferred over files", () => {
+  const itemFile = makeFile("item.png", "image/png");
+  const fallbackFile = makeFile("fallback.png", "image/png");
+  assert.deepEqual(
+    getDataTransferFiles({
+      items: [
+        { kind: "string", type: "text/plain", getAsFile: () => null },
+        { kind: "file", type: "image/png", getAsFile: () => itemFile },
+      ],
+      files: [fallbackFile],
+    }),
+    [itemFile],
+  );
+  assert.deepEqual(getDataTransferFiles({ files: [fallbackFile] }), [fallbackFile]);
+  assert.deepEqual(getDataTransferFiles(null), []);
 });
 
 test("formats clear localized notices for every text-only input category", () => {
