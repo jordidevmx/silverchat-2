@@ -32,6 +32,8 @@ interface AttachmentDraftState {
   items: ComposerAttachmentItem[];
 }
 
+type PendingUploadAction = { kind: "ids"; ids: string[] } | { kind: "send" };
+
 export function useComposerController({
   chat,
   onSend,
@@ -93,6 +95,7 @@ export function useComposerController({
   attachmentsRef.current = attachmentState.items;
   const controllersRef = useRef(new Map<string, AbortController>());
   const uploadingAttachmentsRef = useRef(false);
+  const pendingUploadActionsRef = useRef<PendingUploadAction[]>([]);
   const latestReply = useRef(replyToId);
   latestReply.current = replyToId;
   const latest = useRef(text);
@@ -312,9 +315,9 @@ export function useComposerController({
     position(next.text, next.caret);
   };
 
-  const uploadAndSendIds = useCallback(
+  const runUploadBatch = useCallback(
     async (targetIds: string[]) => {
-      if (uploadingAttachmentsRef.current || targetIds.length === 0) return;
+      if (targetIds.length === 0) return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         const offlineMsg = say(
           "You’re offline. Your images are kept — retry when connected.",
@@ -378,8 +381,6 @@ export function useComposerController({
         return;
       }
 
-      uploadingAttachmentsRef.current = true;
-      setSendingAttachments(true);
       setError("");
 
       const captionSourceText = latest.current;
@@ -500,8 +501,17 @@ export function useComposerController({
           }
         }
       } finally {
-        uploadingAttachmentsRef.current = false;
-        setSendingAttachments(false);
+        const batchIds = new Set(batch.map((item) => item.id));
+        for (const item of [...attachmentsRef.current]) {
+          if (batchIds.has(item.id) && item.status === "uploading") {
+            updateAttachment(item.id, {
+              status: "queued",
+              progress: 0,
+              stage: undefined,
+              error: undefined,
+            });
+          }
+        }
       }
     },
     [
@@ -520,6 +530,43 @@ export function useComposerController({
     ],
   );
 
+  const uploadAndSendIds = useCallback(
+    async (targetIds: string[]) => {
+      if (targetIds.length === 0) return;
+      if (uploadingAttachmentsRef.current) {
+        const pending = pendingUploadActionsRef.current;
+        const queuedIds = new Set(
+          pending.flatMap((action) => (action.kind === "ids" ? action.ids : [])),
+        );
+        const ids = [...new Set(targetIds)].filter((id) => !queuedIds.has(id));
+        if (ids.length > 0) pending.push({ kind: "ids", ids });
+        return;
+      }
+
+      uploadingAttachmentsRef.current = true;
+      setSendingAttachments(true);
+      try {
+        let nextIds: string[] | null = [...new Set(targetIds)];
+        while (nextIds) {
+          if (nextIds.length > 0) await runUploadBatch(nextIds);
+          const next = pendingUploadActionsRef.current.shift();
+          if (!next) break;
+          if (next.kind === "ids") {
+            nextIds = next.ids;
+          } else {
+            nextIds = attachmentsRef.current
+              .filter((item) => item.status !== "uploading")
+              .map((item) => item.id);
+          }
+        }
+      } finally {
+        uploadingAttachmentsRef.current = false;
+        setSendingAttachments(false);
+      }
+    },
+    [runUploadBatch],
+  );
+
   const retryAttachment = useCallback(
     (id: string) => {
       void uploadAndSendIds([id]);
@@ -529,6 +576,13 @@ export function useComposerController({
 
   const send = async () => {
     if (attachmentsRef.current.length > 0) {
+      if (uploadingAttachmentsRef.current) {
+        const pending = pendingUploadActionsRef.current;
+        if (!pending.some((action) => action.kind === "send")) {
+          pending.push({ kind: "send" });
+        }
+        return;
+      }
       const targetIds = attachmentsRef.current
         .filter((item) => item.status !== "uploading")
         .map((item) => item.id);

@@ -534,13 +534,34 @@ try {
   await page.getByRole("button", { name: "Send message", exact: true }).click();
   await page.locator('[data-slot="composer-attachment-item"][data-status="failed"]').waitFor();
   assert.equal(await composerInput.inputValue(), "Batch caption");
+  assert.equal(
+    await page.locator('[data-slot="composer-attachment-item"][data-status="uploading"]').count(),
+    0,
+  );
+  assert.equal(
+    await page.locator('[data-slot="composer-attachment-item"][data-status="queued"]').count(),
+    1,
+  );
 
-  // Retry the failed image; then send remaining queued item.
+  // Retry the failed image; queue Send while that retry upload is still in flight.
+  const rowCountBeforeRetry = rows.length;
+  const uploadCountBeforeRetry = uploadBytes.length;
+  storageUploadDelayMs = 300;
   await page.getByRole("button", { name: /Retry multi-1\.png/ }).click();
-  await page.waitForTimeout(300);
+  await page.locator('[data-slot="composer-attachment-item"][data-status="uploading"]').waitFor();
   await page.getByRole("button", { name: "Send message", exact: true }).click();
   await page.locator('[data-slot="composer-attachment-tray"]').waitFor({ state: "hidden" });
+  storageUploadDelayMs = 0;
   assert.equal(await composerInput.inputValue(), "");
+  const retriedRows = rows.slice(rowCountBeforeRetry);
+  assert.deepEqual(
+    retriedRows.map((row) => ({ type: row.type, content: row.content })),
+    [
+      { type: "image", content: "Batch caption" },
+      { type: "image", content: null },
+    ],
+  );
+  assert.equal(uploadBytes.length - uploadCountBeforeRetry, 2);
 
   // 6. Pasting mid-upload queues the new image without corrupting or aborting active upload.
   await dispatchPaste(page, ".composer-input textarea", {
