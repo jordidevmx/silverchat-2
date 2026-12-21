@@ -31,14 +31,14 @@ const profiles = [
     id: me,
     username: "alice",
     display_name: "Alice Rivera",
-    avatar_url: null,
+    avatar_url: `${me}/alice.svg`,
     scheduled_deletion_at: null,
   },
   {
     id: sofia,
     username: "sofia",
     display_name: "Sofia Reyes",
-    avatar_url: null,
+    avatar_url: `${sofia}/sofia.svg`,
     last_seen_at: new Date().toISOString(),
   },
   {
@@ -568,6 +568,7 @@ async function setupContext(context) {
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
+    const method = req.method();
     const single = req.headers().accept?.includes("vnd.pgrst.object+json");
     const reply = (rows) =>
       single
@@ -575,6 +576,16 @@ async function setupContext(context) {
         : response(route, rows);
 
     if (p.endsWith("/user")) return response(route, user);
+    if (p.includes("/storage/v1/object/sign/")) {
+      const key = decodeURIComponent(p.split("/object/sign/")[1]);
+      if (method === "POST")
+        return response(route, { signedURL: `/object/sign/${key}?token=fake` });
+      return route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#0ea5e9"/></svg>',
+      });
+    }
     if (p.endsWith("/rpc/start_call")) {
       const body = req.postDataJSON();
       startCallInvocations.push(body);
@@ -972,10 +983,17 @@ try {
   const groupAvatars = groupCard.locator(".call-event-avatars [data-slot='avatar']");
   await groupAvatars.first().waitFor({ state: "visible" });
   assert.equal(await groupAvatars.count(), 2, "Group call card shows only the two real attendees");
+  const groupAvatarImages = groupAvatars.locator("img");
+  await groupAvatarImages.first().waitFor({ state: "visible" });
   assert.deepEqual(
-    await groupAvatars.allTextContents(),
-    ["AR", "SR"],
-    "Group call avatars show the initiator and the real attendee initials",
+    await groupAvatarImages.evaluateAll((images) =>
+      images.map((image) => image.getAttribute("src") ?? ""),
+    ),
+    [
+      `https://supabase.test/storage/v1/object/sign/avatars/${me}/alice.svg?token=fake`,
+      `https://supabase.test/storage/v1/object/sign/avatars/${sofia}/sofia.svg?token=fake`,
+    ],
+    "Group call avatars resolve signed URLs for the real profile photos",
   );
   assert.equal(
     await groupCard.locator(".call-event-extra").count(),

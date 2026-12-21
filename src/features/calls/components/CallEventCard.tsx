@@ -3,8 +3,7 @@
 // cannot drift between surfaces.
 import { ArrowDownLeft, ArrowUpRight, Phone, Video } from "lucide-react";
 import { useI18n } from "@/app/providers/i18n-provider";
-import { Avatar } from "@/components/ui/avatar";
-import { getInitials } from "@/lib/avatar";
+import { Avatar } from "@/features/settings/components/shared";
 import { cn } from "@/lib/utils";
 import { useCallText } from "../i18n";
 import {
@@ -188,15 +187,7 @@ export function CallEventCard({
               {showParticipants && (
                 <span className="call-event-avatars" role="img" aria-label={say("Participants")}>
                   {visibleParticipants.map((participant) => (
-                    <Avatar
-                      key={participant.id}
-                      src={participant.avatar_url ?? undefined}
-                      initials={getInitials({
-                        display_name: participant.display_name ?? "",
-                        username: participant.username ?? "",
-                      })}
-                      size="sm"
-                    />
+                    <Avatar key={participant.id} profile={participant} size="small" />
                   ))}
                   {extra > 0 && <span className="call-event-extra">+{extra}</span>}
                 </span>
