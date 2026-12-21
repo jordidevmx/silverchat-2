@@ -11,6 +11,7 @@ import {
   formatCallEventPreviewText,
   getCallEventSearchText,
   parseCallEvent,
+  selectCallEventParticipants,
   shouldRenderCallParticipants,
 } from "../src/features/calls/lib/callEvent.ts";
 import {
@@ -328,6 +329,33 @@ test("shouldRenderCallParticipants suppresses group avatar row in direct chats",
   assert.equal(shouldRenderCallParticipants("group", 2), true);
   assert.equal(shouldRenderCallParticipants("community_chat", 2), true);
   assert.equal(shouldRenderCallParticipants("group", 0), false);
+});
+
+test("selectCallEventParticipants keeps the initiator and only real attendees", () => {
+  const initiator = { id: INITIATOR, display_name: "Alice" };
+  const sofia = { id: "44444444-4444-4444-8444-444444444444", display_name: "Sofia" };
+
+  const two = selectCallEventParticipants([initiator, sofia]);
+  assert.deepEqual(two.visible, [initiator, sofia]);
+  assert.equal(two.extra, 0);
+
+  const five = selectCallEventParticipants([
+    initiator,
+    sofia,
+    { id: "55555555-5555-4555-8555-555555555555", display_name: "Bob" },
+    { id: "66666666-6666-4666-8666-666666666666", display_name: "Cara" },
+    { id: "77777777-7777-4777-8777-777777777777", display_name: "Dan" },
+  ]);
+  assert.deepEqual(five.visible, [initiator, sofia]);
+  assert.equal(five.extra, 3);
+
+  const onlyInitiator = selectCallEventParticipants([initiator]);
+  assert.deepEqual(onlyInitiator.visible, [initiator]);
+  assert.equal(onlyInitiator.extra, 0);
+
+  const empty = selectCallEventParticipants([]);
+  assert.deepEqual(empty.visible, []);
+  assert.equal(empty.extra, 0);
 });
 
 test("resolveCameraToggle promotes only on a real published track in the active room and call", () => {

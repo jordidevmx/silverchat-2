@@ -3,8 +3,7 @@
 // cannot drift between surfaces.
 import { ArrowDownLeft, ArrowUpRight, Phone, Video } from "lucide-react";
 import { useI18n } from "@/app/providers/i18n-provider";
-import { Avatar } from "@/components/ui/avatar";
-import { getInitials } from "@/lib/avatar";
+import { Avatar } from "@/features/settings/components/shared";
 import { cn } from "@/lib/utils";
 import { useCallText } from "../i18n";
 import {
@@ -12,6 +11,7 @@ import {
   type CallOutcome,
   formatCallEventDuration,
   getCallEventOutcomeLabel,
+  selectCallEventParticipants,
   shouldRenderCallParticipants,
 } from "../lib/callEvent";
 import { formatCallTimestamp } from "../lib/callFormatter";
@@ -145,13 +145,17 @@ export function CallEventCard({
     );
   }
 
-  const visibleParticipants = isGroup
-    ? participants.filter((p) => p.id !== event.initiatorId).slice(0, 2)
-    : [];
+  const orderedParticipants =
+    isGroup && event.initiatorId
+      ? [
+          ...participants.filter((participant) => participant.id === event.initiatorId),
+          ...participants.filter((participant) => participant.id !== event.initiatorId),
+        ]
+      : participants;
+  const { visible: visibleParticipants, extra } = isGroup
+    ? selectCallEventParticipants(orderedParticipants)
+    : { visible: [], extra: 0 };
   const showParticipants = shouldRenderCallParticipants(chatContext, visibleParticipants.length);
-  const extra = showParticipants
-    ? Math.max(0, participants.length - 1 - visibleParticipants.length)
-    : 0;
 
   return (
     <div className={cn("call-event-row", className)} data-call-outcome={event.outcome}>
@@ -183,15 +187,7 @@ export function CallEventCard({
               {showParticipants && (
                 <span className="call-event-avatars" role="img" aria-label={say("Participants")}>
                   {visibleParticipants.map((participant) => (
-                    <Avatar
-                      key={participant.id}
-                      src={participant.avatar_url ?? undefined}
-                      initials={getInitials({
-                        display_name: participant.display_name ?? "",
-                        username: participant.username ?? "",
-                      })}
-                      size="sm"
-                    />
+                    <Avatar key={participant.id} profile={participant} size="small" />
                   ))}
                   {extra > 0 && <span className="call-event-extra">+{extra}</span>}
                 </span>

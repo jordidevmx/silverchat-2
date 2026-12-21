@@ -3,7 +3,7 @@
 // timeline, chat-list preview and call history cannot drift apart.
 
 import type { Language } from "../../../lib/language.ts";
-import type { CallStatus, CallType } from "../types.ts";
+import type { CallParticipant, CallStatus, CallType } from "../types.ts";
 import { formatDuration } from "./callFormatter.ts";
 import type { CallLogEntry } from "./callState.ts";
 import { formatParticipantCount } from "./participantCount.ts";
@@ -23,6 +23,21 @@ export function shouldRenderCallParticipants(
   return (
     (chatContext === "group" || chatContext === "community_chat") && visibleParticipantCount > 0
   );
+}
+
+export interface CallEventParticipantSelection {
+  visible: CallParticipant[];
+  extra: number;
+}
+
+/** Real attendees to show on a group call card. The caller orders the list
+ * (initiator first) and this selector never drops anyone by role. */
+export function selectCallEventParticipants(
+  participants: CallParticipant[],
+  limit = 2,
+): CallEventParticipantSelection {
+  const visible = participants.slice(0, Math.max(0, limit));
+  return { visible, extra: Math.max(0, participants.length - visible.length) };
 }
 
 /** Shape serialized into messages.content by the call-end trigger. */

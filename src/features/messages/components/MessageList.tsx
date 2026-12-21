@@ -1,8 +1,18 @@
 import { LoaderCircle, Lock } from "lucide-react";
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useStore } from "zustand";
 import { SystemPill } from "@/components/ui/conversation-surface";
 import { Modal } from "@/features/auth/components";
+import { useCallEventParticipants } from "@/features/calls/hooks/useCallEventParticipants";
+import { parseCallEvent } from "@/features/calls/lib/callEvent";
 import {
   isReactionUnread,
   reactionNotificationStore,
@@ -77,6 +87,22 @@ export function MessageList({
   const { highlightedId, highlight, clear } = useSearchHighlight();
   const navigated = useRef<number | null>(null);
   const { messages } = query;
+  const callEventIds = useMemo(() => {
+    if (!isGroupOrCommunity) return [];
+    const ids: string[] = [];
+    for (const message of messages) {
+      if (message.type !== "system" || message.deleted_for_everyone) continue;
+      const event = parseCallEvent(message.content, user?.id ?? "");
+      if (event) ids.push(event.callId);
+    }
+    return ids;
+  }, [isGroupOrCommunity, messages, user?.id]);
+  const callParticipantsByCall = useCallEventParticipants(callEventIds, isGroupOrCommunity);
+  const callParticipantsFor = (message: Message) => {
+    if (!isGroupOrCommunity || message.type !== "system") return undefined;
+    const event = parseCallEvent(message.content, user?.id ?? "");
+    return event ? callParticipantsByCall.get(event.callId) : undefined;
+  };
   const box = useRef<HTMLElement>(null);
   const initialized = useRef(false);
   const [initialMarker, setInitialMarker] = useState<string | undefined>(undefined);
@@ -299,13 +325,13 @@ export function MessageList({
           </p>
         )}
         {groupMessages(messages).map(({ message, groupedBefore, newDay }, index) => (
-          <div key={message.clientId ?? message.id}>
+          <Fragment key={message.clientId ?? message.id}>
             {shouldShowDateSeparator({
               newDay,
               isFirstMessage: index === 0,
               atConversationStart,
               createdAt: message.created_at,
-            }) && <DateSeparator date={message.created_at} />}{" "}
+            }) && <DateSeparator date={message.created_at} />}
             {!markerHidden && message.id === initialMarker && <UnreadMarker />}
             <SearchHighlight active={highlightedId === message.id}>
               <MessageBubble
@@ -324,6 +350,7 @@ export function MessageList({
                   message.sender_id !== (user?.id ?? "") &&
                   blockedSenderIds.has(message.sender_id ?? "")
                 }
+                callParticipants={callParticipantsFor(message)}
                 onMedia={setMedia}
                 onRetry={(m) => {
                   setRetry(m);
@@ -331,7 +358,7 @@ export function MessageList({
                 }}
               />
             </SearchHighlight>
-          </div>
+          </Fragment>
         ))}
         {readError && (
           <p role="status" className="conversation-start">
