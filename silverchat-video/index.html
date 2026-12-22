@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>SilverChat — 90 s</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #0a0e14;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #0a0e14;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="90"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+    >
+      <div
+        id="e1"
+        class="clip"
+        data-composition-id="e1"
+        data-composition-src="compositions/v/e1.html"
+        data-start="0"
+        data-duration="6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e2"
+        class="clip"
+        data-composition-id="e2"
+        data-composition-src="compositions/v/e2.html"
+        data-start="6"
+        data-duration="7"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e3"
+        class="clip"
+        data-composition-id="e3"
+        data-composition-src="compositions/v/e3.html"
+        data-start="13"
+        data-duration="8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e4"
+        class="clip"
+        data-composition-id="e4"
+        data-composition-src="compositions/v/e4.html"
+        data-start="21"
+        data-duration="6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e5"
+        class="clip"
+        data-composition-id="e5"
+        data-composition-src="compositions/v/e5.html"
+        data-start="27"
+        data-duration="12"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e6a"
+        class="clip"
+        data-composition-id="e6a"
+        data-composition-src="compositions/v/e6a.html"
+        data-start="39"
+        data-duration="3"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e6b"
+        class="clip"
+        data-composition-id="e6b"
+        data-composition-src="compositions/v/e6b.html"
+        data-start="42"
+        data-duration="3"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e6c"
+        class="clip"
+        data-composition-id="e6c"
+        data-composition-src="compositions/v/e6c.html"
+        data-start="45"
+        data-duration="3"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e6d"
+        class="clip"
+        data-composition-id="e6d"
+        data-composition-src="compositions/v/e6d.html"
+        data-start="48"
+        data-duration="3"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e7"
+        class="clip"
+        data-composition-id="e7"
+        data-composition-src="compositions/v/e7.html"
+        data-start="51"
+        data-duration="10"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e8"
+        class="clip"
+        data-composition-id="e8"
+        data-composition-src="compositions/v/e8.html"
+        data-start="61"
+        data-duration="10"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e9"
+        class="clip"
+        data-composition-id="e9"
+        data-composition-src="compositions/v/e9.html"
+        data-start="71"
+        data-duration="9"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="e10"
+        class="clip"
+        data-composition-id="e10"
+        data-composition-src="compositions/v/e10.html"
+        data-start="80"
+        data-duration="10"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <audio
+        id="bgm"
+        class="clip"
+        src="assets/music/silverchat-theme.mp3"
+        data-start="0"
+        data-duration="90"
+        data-volume="1"
+        data-track-index="0"
+        data-timeline-role="music"
+      ></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.to({}, { duration: 90 }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

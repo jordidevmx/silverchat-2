@@ -1,0 +1,153 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Sora";
+      src: url("assets/fonts/sora-latin.woff2") format("woff2");
+      font-weight: 600 800;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: block;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0a0e14;
+    }
+    #root .ground {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 52% 62% at 50% 46%, rgba(30, 144, 255, 0.16), rgba(10, 14, 20, 0) 70%),
+        #0a0e14;
+    }
+    #root .particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #root .pt {
+      position: absolute;
+      display: block;
+      border-radius: 50%;
+      background: #38bdf8;
+    }
+    #root .copy {
+      position: absolute;
+      left: 260px;
+      top: 0;
+      width: 1400px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    #root .title {
+      font-family: "Sora", sans-serif;
+      font-weight: 700;
+      font-size: 116px;
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      color: #e6edf3;
+      margin: 0;
+    }
+    #root .accent {
+      color: #38bdf8;
+    }
+    #root .sub {
+      font-family: "Manrope", sans-serif;
+      font-weight: 500;
+      font-size: 40px;
+      line-height: 1.32;
+      color: #c9d1d9;
+      margin: 34px auto 0;
+      max-width: 1100px;
+    }
+    #root .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%);
+      pointer-events: none;
+    }
+    #root .grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.05;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    }
+  </style>
+  <div id="root" data-composition-id="e1" data-width="1920" data-height="1080">
+    <div class="ground"></div>
+    <div class="particles">
+      <i class="pt" style="left:168px;top:128px;width:5px;height:5px;opacity:.16" data-dx="12" data-dy="20"></i>
+      <i class="pt" style="left:392px;top:246px;width:4px;height:4px;opacity:.12" data-dx="-9" data-dy="16"></i>
+      <i class="pt" style="left:1740px;top:142px;width:6px;height:6px;opacity:.14" data-dx="-14" data-dy="22"></i>
+      <i class="pt" style="left:1596px;top:318px;width:4px;height:4px;opacity:.1" data-dx="10" data-dy="18"></i>
+      <i class="pt" style="left:244px;top:412px;width:5px;height:5px;opacity:.13" data-dx="13" data-dy="24"></i>
+      <i class="pt" style="left:1772px;top:486px;width:5px;height:5px;opacity:.12" data-dx="-11" data-dy="20"></i>
+      <i class="pt" style="left:142px;top:598px;width:4px;height:4px;opacity:.1" data-dx="9" data-dy="18"></i>
+      <i class="pt" style="left:1818px;top:668px;width:4px;height:4px;opacity:.12" data-dx="-10" data-dy="22"></i>
+      <i class="pt" style="left:312px;top:756px;width:6px;height:6px;opacity:.11" data-dx="12" data-dy="26"></i>
+      <i class="pt" style="left:1688px;top:824px;width:5px;height:5px;opacity:.13" data-dx="-13" data-dy="20"></i>
+      <i class="pt" style="left:206px;top:904px;width:4px;height:4px;opacity:.1" data-dx="10" data-dy="16"></i>
+      <i class="pt" style="left:1760px;top:962px;width:5px;height:5px;opacity:.12" data-dx="-11" data-dy="24"></i>
+      <i class="pt" style="left:540px;top:966px;width:4px;height:4px;opacity:.1" data-dx="9" data-dy="18"></i>
+      <i class="pt" style="left:1460px;top:986px;width:5px;height:5px;opacity:.11" data-dx="-10" data-dy="22"></i>
+      <i class="pt" style="left:878px;top:86px;width:4px;height:4px;opacity:.14" data-dx="11" data-dy="20"></i>
+      <i class="pt" style="left:1148px;top:118px;width:5px;height:5px;opacity:.1" data-dx="-9" data-dy="18"></i>
+      <i class="pt" style="left:696px;top:192px;width:4px;height:4px;opacity:.1" data-dx="10" data-dy="20"></i>
+      <i class="pt" style="left:1318px;top:224px;width:4px;height:4px;opacity:.12" data-dx="-11" data-dy="24"></i>
+      <i class="pt" style="left:596px;top:854px;width:5px;height:5px;opacity:.09" data-dx="12" data-dy="22"></i>
+      <i class="pt" style="left:1244px;top:892px;width:4px;height:4px;opacity:.1" data-dx="-10" data-dy="18"></i>
+      <i class="pt" style="left:806px;top:1008px;width:4px;height:4px;opacity:.1" data-dx="9" data-dy="20"></i>
+      <i class="pt" style="left:1182px;top:1028px;width:5px;height:5px;opacity:.11" data-dx="-12" data-dy="24"></i>
+    </div>
+    <div class="copy" id="e1-copy" data-hold>
+      <h1 class="title" id="e1-title">
+        <span class="w">Habla</span> <span class="w">con</span> <span class="w accent">los</span>
+        <span class="w accent">tuyos.</span>
+      </h1>
+      <p class="sub" id="e1-sub">Mensajes, llamadas y novedades en una sola app.</p>
+    </div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#e1-title .w",
+      { opacity: 0.35, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out", stagger: 0.09 },
+      0,
+    );
+    tl.fromTo(
+      "#e1-sub",
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" },
+      0.95,
+    );
+    tl.fromTo(
+      ".pt",
+      { x: 0, y: 0 },
+      {
+        x: (i, el) => Number(el.dataset.dx),
+        y: (i, el) => -Number(el.dataset.dy),
+        duration: 6,
+        ease: "none",
+      },
+      0,
+    );
+    tl.to("#e1-copy", { opacity: 0, filter: "blur(6px)", duration: 0.26, ease: "power2.in" }, 5.72);
+    window.__timelines["e1"] = tl;
+    tl.seek(0);
+  </script>
+</template>

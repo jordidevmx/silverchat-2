@@ -1,0 +1,189 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Sora";
+      src: url("assets/fonts/sora-latin.woff2") format("woff2");
+      font-weight: 600 800;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: block;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0a0e14;
+    }
+    #root .ground {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 48% 60% at 62% 52%, rgba(30, 144, 255, 0.16), rgba(10, 14, 20, 0) 70%),
+        #0a0e14;
+    }
+    #root .copy {
+      position: absolute;
+      left: 196px;
+      top: 0;
+      width: 440px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      text-align: left;
+    }
+    #root .title {
+      font-family: "Sora", sans-serif;
+      font-weight: 700;
+      font-size: 76px;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      color: #e6edf3;
+      margin: 0;
+    }
+    #root .accent {
+      color: #38bdf8;
+    }
+    #root .badge {
+      display: inline-block;
+      margin-top: 30px;
+      padding: 12px 30px;
+      border: 1px solid #38bdf8;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.08);
+      font-family: "Manrope", sans-serif;
+      font-weight: 700;
+      font-size: 30px;
+      line-height: 1.2;
+      color: #e6edf3;
+      letter-spacing: 0.01em;
+    }
+    #root .cards {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #root .card {
+      position: absolute;
+      width: 336px;
+      height: 720px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(201, 209, 217, 0.16);
+      box-shadow: 0 0 60px rgba(30, 144, 255, 0.24);
+      background: #0d1117;
+    }
+    #root .card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #root .card1 {
+      left: 720px;
+      top: 205px;
+      z-index: 1;
+    }
+    #root .card2 {
+      left: 1000px;
+      top: 140px;
+      z-index: 3;
+    }
+    #root .card3 {
+      left: 1280px;
+      top: 205px;
+      z-index: 2;
+    }
+    #root .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%);
+      pointer-events: none;
+    }
+    #root .grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.05;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    }
+  </style>
+  <div id="root" data-composition-id="e9" data-width="1920" data-height="1080">
+    <div class="ground"></div>
+    <div class="copy" id="e9-copy">
+      <h1 class="title" id="e9-title">
+        <span class="w">Y</span> <span class="w">esto</span> <span class="w">es</span> <span class="w">solo</span>
+        <span class="w">el</span> <span class="w accent">principio.</span>
+      </h1>
+      <div class="badge" id="e9-badge">Demo en desarrollo</div>
+    </div>
+    <div class="cards" id="e9-cards" data-layout-allow-overflow>
+      <div class="card card1" id="e9-card1">
+        <img src="assets/vertical/02-lista-chats.png" alt="Lista de chats de SilverChat" />
+      </div>
+      <div class="card card2" id="e9-card2">
+        <img src="assets/vertical/05-canal.png" alt="Canal de SilverChat" />
+      </div>
+      <div class="card card3" id="e9-card3">
+        <img src="assets/vertical/04-historias.png" alt="Historia de SilverChat" />
+      </div>
+    </div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#e9-title .w",
+      { opacity: 0.3, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power3.out", stagger: 0.06 },
+      0.15,
+    );
+    tl.fromTo(
+      "#e9-badge",
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out" },
+      0.7,
+    );
+    tl.fromTo(
+      "#e9-card1",
+      { opacity: 0, y: 60, rotation: 0 },
+      { opacity: 1, y: 0, rotation: -6, duration: 0.6, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo(
+      "#e9-card2",
+      { opacity: 0, y: 60, rotation: 0 },
+      { opacity: 1, y: 0, rotation: 0, duration: 0.6, ease: "power3.out" },
+      1.6,
+    );
+    tl.fromTo(
+      "#e9-card3",
+      { opacity: 0, y: 60, rotation: 0 },
+      { opacity: 1, y: 0, rotation: 6, duration: 0.6, ease: "power3.out" },
+      3.2,
+    );
+    tl.fromTo("#e9-cards", { y: 0 }, { y: -14, duration: 8.6, ease: "none" }, 0.3);
+    tl.fromTo(
+      "#e9-copy",
+      { opacity: 1, filter: "blur(0px)" },
+      { opacity: 0, filter: "blur(6px)", duration: 0.24, ease: "power2.in" },
+      8.68,
+    );
+    tl.fromTo(
+      "#e9-cards",
+      { opacity: 1 },
+      { opacity: 0, duration: 0.24, ease: "power2.in", immediateRender: false },
+      8.72,
+    );
+    window.__timelines["e9"] = tl;
+    tl.seek(0);
+  </script>
+</template>

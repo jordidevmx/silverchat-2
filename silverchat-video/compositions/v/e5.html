@@ -1,0 +1,182 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Sora";
+      src: url("assets/fonts/sora-latin.woff2") format("woff2");
+      font-weight: 600 800;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: block;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0a0e14;
+    }
+    #root .ground {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 72% 46% at 50% 62%, rgba(30, 144, 255, 0.18), rgba(10, 14, 20, 0) 70%),
+        #0a0e14;
+    }
+    #root .copy {
+      position: absolute;
+      left: 192px;
+      top: 300px;
+      width: 696px;
+      text-align: center;
+    }
+    #root .title {
+      font-family: "Sora", sans-serif;
+      font-weight: 700;
+      font-size: 86px;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      color: #e6edf3;
+      margin: 0;
+    }
+    #root .accent {
+      color: #38bdf8;
+    }
+    #root .sub {
+      font-family: "Manrope", sans-serif;
+      font-weight: 500;
+      font-size: 42px;
+      line-height: 1.32;
+      color: #c9d1d9;
+      margin: 20px auto 0;
+      max-width: 720px;
+    }
+    #root .shot-wrap {
+      position: absolute;
+      left: 249px;
+      top: 580px;
+      width: 582px;
+      height: 1260px;
+      border-radius: 30px;
+      overflow: hidden;
+      border: 1px solid rgba(201, 209, 217, 0.14);
+      box-shadow: 0 0 80px rgba(30, 144, 255, 0.22);
+      background: #0d1117;
+    }
+    #root .shot-wrap img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #root .ring {
+      position: absolute;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.85), 0 0 60px rgba(30, 144, 255, 0.55);
+      opacity: 0;
+    }
+    #root .ring-heart {
+      left: 67px;
+      top: 714px;
+      width: 100px;
+      height: 84px;
+      border-radius: 42px;
+    }
+    #root .ring-voice {
+      left: 75px;
+      top: 784px;
+      width: 447px;
+      height: 174px;
+      border-radius: 34px;
+    }
+    #root .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.5) 100%);
+      pointer-events: none;
+    }
+    #root .grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.05;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    }
+  </style>
+  <div id="root" data-composition-id="e5" data-width="1080" data-height="1920">
+    <div class="ground"></div>
+    <div class="copy" id="e5-copy">
+      <h1 class="title" id="e5-title">
+        <span class="w">Grupos,</span> <span class="w">voz</span> <span class="w">y</span>
+        <span class="w accent">reacciones.</span>
+      </h1>
+      <p class="sub" id="e5-sub">Lo que importa, dicho a tu manera.</p>
+    </div>
+    <div class="shot-wrap" id="e5-shot">
+      <img src="assets/vertical/01-conversacion-familia.png" alt="Conversación de grupo Familia en SilverChat" />
+      <div class="ring ring-heart" id="e5-ring-heart"></div>
+      <div class="ring ring-voice" id="e5-ring-voice"></div>
+    </div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#e5-shot",
+      { opacity: 0, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" },
+      0.05,
+    );
+    tl.fromTo("#e5-shot", { scale: 1 }, { scale: 1.06, duration: 11.5, ease: "power2.inOut", immediateRender: false }, 0.2);
+    tl.fromTo(
+      "#e5-title .w",
+      { opacity: 0.3, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power3.out", stagger: 0.07 },
+      0.2,
+    );
+    tl.fromTo(
+      "#e5-sub",
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out" },
+      0.55,
+    );
+    // Heart reaction pulse at 30.8 s (local 3.8 s) and voice note pulse at 34.0 s (local 7.0 s)
+    tl.fromTo(
+      "#e5-ring-heart",
+      { scale: 0.88, opacity: 0.95 },
+      { scale: 1.12, opacity: 0.95, duration: 0.4, ease: "power2.out", immediateRender: false },
+      3.8,
+    );
+    tl.fromTo(
+      "#e5-ring-heart",
+      { opacity: 0.95 },
+      { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false },
+      4.2,
+    );
+    tl.fromTo(
+      "#e5-ring-voice",
+      { scale: 0.95, opacity: 0.95 },
+      { scale: 1.06, opacity: 0.95, duration: 0.45, ease: "power2.out", immediateRender: false },
+      7.0,
+    );
+    tl.fromTo(
+      "#e5-ring-voice",
+      { opacity: 0.95 },
+      { opacity: 0, duration: 0.35, ease: "power2.in", immediateRender: false },
+      7.45,
+    );
+    tl.fromTo(
+      "#e5-copy",
+      { opacity: 1, filter: "blur(0px)" },
+      { opacity: 0, filter: "blur(6px)", duration: 0.26, ease: "power2.in" },
+      11.6,
+    );
+    window.__timelines["e5"] = tl;
+    tl.seek(0);
+  </script>
+</template>

@@ -1,0 +1,168 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Sora";
+      src: url("assets/fonts/sora-latin.woff2") format("woff2");
+      font-weight: 600 800;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: block;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0a0e14;
+    }
+    #root .ground {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 52% 62% at 50% 50%, rgba(30, 144, 255, 0.14), rgba(10, 14, 20, 0) 70%),
+        #0a0e14;
+    }
+    #root .bubbles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #root .bubble {
+      position: absolute;
+      border-radius: 34px;
+      background: rgba(201, 209, 217, 0.075);
+      border: 2px solid rgba(201, 209, 217, 0.12);
+      padding: 26px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    #root .bubble.right {
+      background: rgba(30, 144, 255, 0.1);
+      border-color: rgba(56, 189, 248, 0.18);
+    }
+    #root .bar {
+      height: 16px;
+      border-radius: 8px;
+      background: rgba(201, 209, 217, 0.22);
+    }
+    #root .bubble.right .bar {
+      background: rgba(56, 189, 248, 0.3);
+    }
+    #root .copy {
+      position: absolute;
+      left: 260px;
+      top: 0;
+      width: 1400px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    #root .title {
+      font-family: "Sora", sans-serif;
+      font-weight: 700;
+      font-size: 100px;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      color: #e6edf3;
+      margin: 0;
+      max-width: 1300px;
+    }
+    #root .accent {
+      color: #38bdf8;
+    }
+    #root .sub {
+      font-family: "Manrope", sans-serif;
+      font-weight: 500;
+      font-size: 40px;
+      line-height: 1.32;
+      color: #c9d1d9;
+      margin: 32px auto 0;
+      max-width: 1000px;
+    }
+    #root .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.55) 100%);
+      pointer-events: none;
+    }
+    #root .grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.05;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    }
+  </style>
+  <div id="root" data-composition-id="e3" data-width="1920" data-height="1080">
+    <div class="ground"></div>
+    <div class="bubbles">
+      <div class="bubble" style="left:84px;top:96px;width:430px;height:140px" data-dy="46">
+        <div class="bar" style="width:78%"></div>
+        <div class="bar" style="width:52%"></div>
+      </div>
+      <div class="bubble right" style="left:1424px;top:118px;width:420px;height:136px" data-dy="40">
+        <div class="bar" style="width:66%"></div>
+        <div class="bar" style="width:84%"></div>
+      </div>
+      <div class="bubble" style="left:92px;top:822px;width:430px;height:146px" data-dy="52">
+        <div class="bar" style="width:70%"></div>
+        <div class="bar" style="width:44%"></div>
+      </div>
+      <div class="bubble right" style="left:1402px;top:838px;width:440px;height:150px" data-dy="46">
+        <div class="bar" style="width:80%"></div>
+        <div class="bar" style="width:58%"></div>
+      </div>
+      <div class="bubble" style="left:744px;top:934px;width:390px;height:118px" data-dy="34">
+        <div class="bar" style="width:72%"></div>
+        <div class="bar" style="width:46%"></div>
+      </div>
+    </div>
+    <div class="copy" id="e3-copy">
+      <h1 class="title" id="e3-title">
+        <span class="w">Conversaciones</span> <span class="w">que</span> <span class="w">se</span>
+        <span class="w">sienten</span> <span class="w accent">cerca.</span>
+      </h1>
+      <p class="sub" id="e3-sub">Grupos, notas de voz y reacciones.</p>
+    </div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#e3-title .w",
+      { opacity: 0.35, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out", stagger: 0.08 },
+      0.15,
+    );
+    tl.fromTo(
+      "#e3-sub",
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" },
+      0.9,
+    );
+    tl.fromTo(
+      ".bubble",
+      { y: (i, el) => Number(el.dataset.dy), opacity: 0.6 },
+      { y: (i, el) => -Number(el.dataset.dy), opacity: 1, duration: 8, ease: "none" },
+      0,
+    );
+    tl.fromTo(
+      "#e3-copy",
+      { opacity: 1, filter: "blur(0px)" },
+      { opacity: 0, filter: "blur(6px)", duration: 0.26, ease: "power2.in" },
+      7.7,
+    );
+    window.__timelines["e3"] = tl;
+    tl.seek(0);
+  </script>
+</template>
