@@ -3,28 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1920, height=1080" />
-    <title>SilverChat — 90 s (horizontal)</title>
+    <title>SilverChat · 90 s · 16-Bit Celebration (horizontal)</title>
     <script src="assets/vendor/gsap.min.js"></script>
     <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        width: 1920px;
-        height: 1080px;
-        overflow: hidden;
-        background: #0a0e14;
-      }
-      #root {
-        position: relative;
-        width: 1920px;
-        height: 1080px;
-        overflow: hidden;
-        background: #0a0e14;
-      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0a0e14; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #0a0e14; }
     </style>
   </head>
   <body>
@@ -37,178 +21,62 @@
       data-height="1080"
       data-fps="30"
     >
-      <div
-        id="e1"
-        class="clip"
-        data-composition-id="e1"
-        data-composition-src="compositions/h/e1.html"
-        data-start="0"
-        data-duration="6"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e2"
-        class="clip"
-        data-composition-id="e2"
-        data-composition-src="compositions/h/e2.html"
-        data-start="6"
-        data-duration="7"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e3"
-        class="clip"
-        data-composition-id="e3"
-        data-composition-src="compositions/h/e3.html"
-        data-start="13"
-        data-duration="8"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e4"
-        class="clip"
-        data-composition-id="e4"
-        data-composition-src="compositions/h/e4.html"
-        data-start="21"
-        data-duration="6"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e5"
-        class="clip"
-        data-composition-id="e5"
-        data-composition-src="compositions/h/e5.html"
-        data-start="27"
-        data-duration="12"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e6a"
-        class="clip"
-        data-composition-id="e6a"
-        data-composition-src="compositions/h/e6a.html"
-        data-start="39"
-        data-duration="3"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e6b"
-        class="clip"
-        data-composition-id="e6b"
-        data-composition-src="compositions/h/e6b.html"
-        data-start="42"
-        data-duration="3"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e6c"
-        class="clip"
-        data-composition-id="e6c"
-        data-composition-src="compositions/h/e6c.html"
-        data-start="45"
-        data-duration="3"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e6d"
-        class="clip"
-        data-composition-id="e6d"
-        data-composition-src="compositions/h/e6d.html"
-        data-start="48"
-        data-duration="3"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e7"
-        class="clip"
-        data-composition-id="e7"
-        data-composition-src="compositions/h/e7.html"
-        data-start="51"
-        data-duration="10"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e8"
-        class="clip"
-        data-composition-id="e8"
-        data-composition-src="compositions/h/e8.html"
-        data-start="61"
-        data-duration="10"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e9"
-        class="clip"
-        data-composition-id="e9"
-        data-composition-src="compositions/h/e9.html"
-        data-start="71"
-        data-duration="9"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <div
-        id="e10"
-        class="clip"
-        data-composition-id="e10"
-        data-composition-src="compositions/h/e10.html"
-        data-start="80"
-        data-duration="10"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="1920"
-        data-height="1080"
-      ></div>
-      <audio
-        id="bgm"
-        class="clip"
-        src="assets/music/silverchat-theme.mp3"
-        data-start="0"
-        data-duration="90"
-        data-volume="1"
-        data-track-index="0"
-        data-timeline-role="music"
-      ></audio>
+      <div id="h-s01" class="clip" data-composition-id="h-s01" data-composition-src="compositions/h/s01.html" data-start="0" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s02" class="clip" data-composition-id="h-s02" data-composition-src="compositions/h/s02.html" data-start="1.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s03" class="clip" data-composition-id="h-s03" data-composition-src="compositions/h/s03.html" data-start="3" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s04" class="clip" data-composition-id="h-s04" data-composition-src="compositions/h/s04.html" data-start="4.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s05" class="clip" data-composition-id="h-s05" data-composition-src="compositions/h/s05.html" data-start="6" data-duration="1.75" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s06" class="clip" data-composition-id="h-s06" data-composition-src="compositions/h/s06.html" data-start="7.75" data-duration="1.75" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s07" class="clip" data-composition-id="h-s07" data-composition-src="compositions/h/s07.html" data-start="9.5" data-duration="1.75" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s08" class="clip" data-composition-id="h-s08" data-composition-src="compositions/h/s08.html" data-start="11.25" data-duration="1.75" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s09" class="clip" data-composition-id="h-s09" data-composition-src="compositions/h/s09.html" data-start="13" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s10" class="clip" data-composition-id="h-s10" data-composition-src="compositions/h/s10.html" data-start="15" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s11" class="clip" data-composition-id="h-s11" data-composition-src="compositions/h/s11.html" data-start="17" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s12" class="clip" data-composition-id="h-s12" data-composition-src="compositions/h/s12.html" data-start="19" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s13" class="clip" data-composition-id="h-s13" data-composition-src="compositions/h/s13.html" data-start="21" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s14" class="clip" data-composition-id="h-s14" data-composition-src="compositions/h/s14.html" data-start="22.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s15" class="clip" data-composition-id="h-s15" data-composition-src="compositions/h/s15.html" data-start="24" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s16" class="clip" data-composition-id="h-s16" data-composition-src="compositions/h/s16.html" data-start="25.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s17" class="clip" data-composition-id="h-s17" data-composition-src="compositions/h/s17.html" data-start="27" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s18" class="clip" data-composition-id="h-s18" data-composition-src="compositions/h/s18.html" data-start="29" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s19" class="clip" data-composition-id="h-s19" data-composition-src="compositions/h/s19.html" data-start="31" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s20" class="clip" data-composition-id="h-s20" data-composition-src="compositions/h/s20.html" data-start="33" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s21" class="clip" data-composition-id="h-s21" data-composition-src="compositions/h/s21.html" data-start="35" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s22" class="clip" data-composition-id="h-s22" data-composition-src="compositions/h/s22.html" data-start="37" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s23" class="clip" data-composition-id="h-s23" data-composition-src="compositions/h/s23.html" data-start="39" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s24" class="clip" data-composition-id="h-s24" data-composition-src="compositions/h/s24.html" data-start="40.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s25" class="clip" data-composition-id="h-s25" data-composition-src="compositions/h/s25.html" data-start="42" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s26" class="clip" data-composition-id="h-s26" data-composition-src="compositions/h/s26.html" data-start="43.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s27" class="clip" data-composition-id="h-s27" data-composition-src="compositions/h/s27.html" data-start="45" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s28" class="clip" data-composition-id="h-s28" data-composition-src="compositions/h/s28.html" data-start="46.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s29" class="clip" data-composition-id="h-s29" data-composition-src="compositions/h/s29.html" data-start="48" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s30" class="clip" data-composition-id="h-s30" data-composition-src="compositions/h/s30.html" data-start="49.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s31" class="clip" data-composition-id="h-s31" data-composition-src="compositions/h/s31.html" data-start="51" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s32" class="clip" data-composition-id="h-s32" data-composition-src="compositions/h/s32.html" data-start="53" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s33" class="clip" data-composition-id="h-s33" data-composition-src="compositions/h/s33.html" data-start="55" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s34" class="clip" data-composition-id="h-s34" data-composition-src="compositions/h/s34.html" data-start="57" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s35" class="clip" data-composition-id="h-s35" data-composition-src="compositions/h/s35.html" data-start="59" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s36" class="clip" data-composition-id="h-s36" data-composition-src="compositions/h/s36.html" data-start="61" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s37" class="clip" data-composition-id="h-s37" data-composition-src="compositions/h/s37.html" data-start="63.5" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s38" class="clip" data-composition-id="h-s38" data-composition-src="compositions/h/s38.html" data-start="66" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s39" class="clip" data-composition-id="h-s39" data-composition-src="compositions/h/s39.html" data-start="68.5" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s40" class="clip" data-composition-id="h-s40" data-composition-src="compositions/h/s40.html" data-start="71" data-duration="2.25" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s41" class="clip" data-composition-id="h-s41" data-composition-src="compositions/h/s41.html" data-start="73.25" data-duration="2.25" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s42" class="clip" data-composition-id="h-s42" data-composition-src="compositions/h/s42.html" data-start="75.5" data-duration="2.25" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s43" class="clip" data-composition-id="h-s43" data-composition-src="compositions/h/s43.html" data-start="77.75" data-duration="2.25" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s44" class="clip" data-composition-id="h-s44" data-composition-src="compositions/h/s44.html" data-start="80" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s45" class="clip" data-composition-id="h-s45" data-composition-src="compositions/h/s45.html" data-start="82" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s46" class="clip" data-composition-id="h-s46" data-composition-src="compositions/h/s46.html" data-start="84" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s47" class="clip" data-composition-id="h-s47" data-composition-src="compositions/h/s47.html" data-start="86" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-s48" class="clip" data-composition-id="h-s48" data-composition-src="compositions/h/s48.html" data-start="88" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-overlay" class="clip" data-composition-id="h-overlay" data-composition-src="compositions/h/overlay.html" data-start="0" data-duration="90" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <audio id="bgm" class="clip" src="assets/music/silverchat-16bit-celebration.mp3" data-start="0" data-duration="90" data-volume="1" data-track-index="0" data-timeline-role="music"></audio>
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const tl = gsap.timeline({ paused: true });
-      tl.to({}, { duration: 90 }, 0);
-      window.__timelines["main"] = tl;
+      var mainTl = gsap.timeline({ paused: true });
+      mainTl.to({}, { duration: 90 }, 0);
+      window.__timelines["main"] = mainTl;
     </script>
   </body>
 </html>

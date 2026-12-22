@@ -1,63 +1,73 @@
-# SilverChat — 90 s film spec
+# SilverChat — "16-Bit Celebration" 90 s film spec
 
-GOAL: Make a Spanish-speaking viewer feel that SilverChat is the warm, simple place where the people they love already are, and remember the name `silverchat.online`.
+GOAL: Make a Spanish-speaking viewer feel the joy of playing (and winning) a 16-bit game with SilverChat: an energetic, celebratory arcade film starring the blue whale mascot ("la ballenita azul"), ending on the brand promise "Habla con los tuyos." and the URL `silverchat.online`.
 
-OUTPUT: HyperFrames, two masters: vertical 1080 × 1920 (root `index.html`, scenes in `compositions/v/`) and horizontal 1920 × 1080 (`compositions/horizontal.html`, scenes in `compositions/h/`), 30 fps, 90.000 s = 2700 frames. The horizontal files are excluded from the vertical project scan via `.hyperframesignore` and rendered explicitly with `-c compositions/horizontal.html`.
+OUTPUT: HyperFrames, two independently composed masters, 30 fps, 90.000 s = 2700 frames:
 
-RENDERING: `npx hyperframes preview` / `check` / `snapshot` operate on the vertical project (`index.html`). The horizontal master is rendered with `npx hyperframes render -c compositions/horizontal.html -o renders/silverchat-90s-horizontal.mp4`; its single-file snapshot mode does not activate the root timeline, so visual audits of the horizontal master are done in project mode.
+- Vertical 1080 × 1920: root `index.html`, compositions in `compositions/v/` (48 shots `s01.html`–`s48.html` + `overlay.html`).
+- Horizontal 1920 × 1080: root `compositions/horizontal.html`, compositions in `compositions/h/` (48 shots `s01.html`–`s48.html` + `overlay.html`), recomposed for landscape (not cropped from vertical). `.hyperframesignore` hides the horizontal root and `compositions/h/` from the default vertical scan; render explicitly with `-c compositions/horizontal.html`.
 
-TIME: 90 s × 30 fps = 2700 frames. Music 100 BPM: 1 beat = 0.6 s = 18 frames; 5 beats = 3.0 s = 90 frames (E6 cuts and E6 accent hits land on every 5th beat: 39, 42, 45, 48, 51 s).
+STRUCTURE (both formats): the root composition has 48 shot clips on track 1 (DOM order = cut order), one persistent overlay clip `overlay` / `h-overlay` on track 2 (HUD, copy phases, whale, speech bubbles, final card, blackout), and `<audio id="bgm">` on track 0. Each shot is a `class="clip"` sub-composition with its own paused timeline; the overlay registers its own paused timeline; the root `"main"` timeline is a 90 s paused placeholder. All timelines live in `window.__timelines`.
+
+- 120 BPM: 1 beat = 0.5 s = 15 frames. Cuts and SFX sit on the beat/half-beat grid, with faster cuts than v1.
+- The image cuts on the beat while the copy persists in the overlay for 2–4 s, so titles change less often than shots.
+- Shot plan (48 shots):
+  - E1 0–6 s: 4 × 1.5 s
+  - E2 6–13 s: 4 × 1.75 s
+  - E3 13–21 s: 4 × 2 s
+  - E4 21–27 s: 4 × 1.5 s
+  - E5 27–39 s: 6 × 2 s
+  - E6 39–51 s: 8 × 1.5 s (two sub-cuts per feature; SFX hits at 39 / 40.5 / 42 / 43.5 / 45 / 46.5 / 48 / 49.5 / 51 s)
+  - E7 51–61 s: 5 × 2 s
+  - E8 61–71 s: 4 × 2.5 s
+  - E9 71–80 s: 4 × 2.25 s
+  - E10 80–90 s: 5 × 2 s
+
+LEVELS (HUD level names, themes and copy):
+
+1. 0–6 s — `NIVEL 01/10` PRESS START. Copy: "Habla con los tuyos." / "Todo en una sola app." Music: PRESS START fanfare + driving intro.
+2. 6–13 s — `NIVEL 02/10` SILVERCHAT. Copy: "SilverChat" (logo phase) / "La app para hablar con los tuyos." Music: hero theme.
+3. 13–21 s — `NIVEL 03/10` CONVERSACIÓN. Copy: "Conversaciones que se sienten cerca." / "Cada mensaje cuenta." Music: bubble-world groove.
+4. 21–27 s — `NIVEL 04/10` TUS CHATS. Copy: "Todos tus chats, en orden." / "¡Nivel superado!" Music: power-up riser.
+5. 27–39 s — `NIVEL 05/10` GRUPOS Y VOZ. Copy: "Grupos, voz y reacciones." / "Reacciona en un toque." / "Tu voz, más cerca que nunca." / "Un grupo, mil momentos." Music: adventure theme.
+6. 39–51 s — `NIVEL 06/10` MINI-JUEGOS. Four features, each with a stamp `MINI-JUEGO 1/4`…`4/4` and two 1.5 s shots: llamadas (39–42), historias (42–45), canal (45–48), comunidades (48–51). Copy: "Llamadas con los tuyos." / "Novedades que compartir." / "Canales que te mantienen al día." / "Comunidades que suman." Music: bonus round, SFX on every sub-cut.
+7. 51–61 s — `NIVEL 07/10` NIVEL SECRETO. Copy: "Cifrado de extremo a extremo." + verbatim privacy paragraph, then "¡Nivel secreto superado!" with the lock → unlock beat at 51/56 s. Music: secret level (stealth then unlock).
+8. 61–71 s — `NIVEL 08/10` TU GRUPO. Copy: "Tu grupo, a tu manera." / "Reúne a los tuyos." Music: party theme.
+9. 71–80 s — `NIVEL 09/10` COLECCIÓN. Stamp `DEMO EN DESARROLLO` 74.95–79.70 s. Copy: "Y esto es solo el principio." / "¡Sí, lo hemos conseguido!" Music: collect/ascend + coin run.
+10. 80–90 s — `NIVEL 10/10` CELEBRACIÓN. "¡Sí, lo hemos conseguido!" with `GAME CLEAR` stamp (80.10–83.70 s), then the final card from 84.05 s: trophy whale + "SilverChat" wordmark, "Habla con los tuyos.", `PRESS START` + `silverchat.online`, "© 2026 SilverChat", "Hecho con 💙 por tu ballenita azul"; at 87.95 s the main block swaps to "Continuará…"; fade to black 89.05–89.90 s. Music: 1-UP fanfare, final-card chime at 84.1 s, fanfare/confetti at 88.0 s.
+
+MASCOT: only the blue pixel whale ("la ballenita azul"), original pixel-art sprites in `assets/sprites/` (21 whale frames plus 22 `icon-*` props; generated by `scripts/build-sprites.mjs`). Body `#4D6BFE`, light belly and eye highlights, dark outline; sprites face right and flip with `scaleX`. 11 poses: idle (2 frames), dash (2), jump (2), point (2), cheer (2), dance (2), headphones (2), detective (2), trophy (1), tears (2), wave (2). The whale appears in every shot, moves between left/right floor slots, does a fast dash at cuts that change its side, idles/bobs, and comments in Spanish speech bubbles signed `BALLENITA AZUL`. No "DeepSeek" wordmark or text appears; the whale is presented only as "la ballenita azul". SilverChat is the only named brand.
 
 LOOK:
-- Ground: `#0A0E14` flat, with a 5% opacity radial blue light behind the subject (no gradient mesh), 3% seeded grain overlay, 8% vignette.
-- Ink: silver `#C9D1D9`; muted ink `#8B949E`; pure white `#FFFFFF` only inside the logo mark and captures.
-- Accent: brand blue sampled from `public/logo.svg`: `#38BDF8 → #1E90FF → #0084FF`. Allowed on: the logo mark, one highlighted word per title, glow under the logo and phone captures, and the encryption highlight ring. Nowhere else.
-- Display face: Sora 700/800, tracking −0.02em. Vertical titles 88–120 px (4.6–6.3% of height), line-height 1.05. Horizontal titles 76–104 px (7–9.6% of height). Highlighted word uses the blue gradient (text-clip) or `#38BDF8`.
-- Body face: Manrope 500/600, vertical 42–46 px, horizontal 32–36 px, line-height 1.35, colour `#C9D1D9` at 85% or `#8B949E`. Floor: 28 px at 1080 short side; nothing meant to be read is smaller.
-- Safe margins: 8% (86 px vertical / 154 px horizontal top-bottom on 1920; 86 px sides on 1080; 154 px sides / 86 px top-bottom on 1920 × 1080). Vertical copy containers are narrowed to x 192–888 (left 192, width 696) to clear the TikTok/Reels/Shorts UI checks; copy stays within y 288–1248.
-- Medium: the real SilverChat product UI (captured from the running app against a mocked backend) as a floating phone/screen card with a 1 px `rgba(201,209,217,0.14)` hairline, 28–40 px corner radius, and a soft blue glow `0 0 80px rgba(30,144,255,0.22)`. No browser chrome, no device bezel.
-- Type in the captures is Inter (the app's real face) — untouched.
-- Logo: CSS recreation of `public/logo.svg`: 170 px circle (vertical) / 132 px (horizontal E10) filled with the blue gradient, white "S" in Manrope 800, halo `box-shadow: 0 0 60px rgba(56,189,248,0.45), 0 0 140px rgba(0,132,255,0.3)`; wordmark "Silver" white + "Chat" `#0084FF`, Sora 800 (vertical 104 px / horizontal 92 px); tagline 46 px vertical / 38 px horizontal, URL 52 px / 44 px, signature 32 px / 28 px.
-- Captures (vertical): `assets/vertical/*.png` (1170 × 2532) shown at 70% of frame height (1344 px tall, 621 px wide) centred.
-- Captures (horizontal): `assets/horizontal/*.png` (2880 × 1800, 16:10) shown whole at 1056 × 660 inside a rounded 34 px `shot-wrap` at right (left 768, top 210), paired with a left copy column (left 196, width 540; Sora 76 px titles, Manrope 34 px subs), never re-cropped from the vertical composition. Exceptions: E4 zooms the chats-list capture to 1288 × 805 inside the same wrap to enlarge the list, and E7 zooms toward the real encryption pill (`transform-origin: 55.3% 16.7%`, scale 1.0 → 2.6 → 2.65) with the verbatim caption in the left column. E1–E3 and E10 centre their copy on the 1920 × 1080 canvas (copy width 1400 / 1536).
-- Background particles: 22 seeded 2–5 px dots, `#38BDF8` at 8–18% opacity, drifting 10–24 px over 6 s, only in E1, E2, E10.
+
+- Ground: dark `#0A0E14` with bold arcade level palettes (each level has its own sky, cabinet, floor, marquee and accent colours). Hard pixel borders, offset shadows with no blur, dithering, scanline/screen overlays, striped floors, seeded stars/confetti/fireworks.
+- Type: local OFL pixel fonts only — `Pixelify Sans` variable (display/body) and `Press Start 2P` (HUD/titles/retro labels); latin + latin-ext subsets verify Spanish glyphs (á é í ó ú ü ñ ¿ ¡ …). No font CDN.
+- HUD overlay (persistent 0–90 s): mini whale logo, `NIVEL 01/10`…`NIVEL 10/10` + level name, `PUNTOS` score (to 124800) and coin counter (to ×48) climbing, 3 hearts, and a progress bar with a whale marker travelling across the bar.
+- Captures: the 7 real SilverChat captures (`assets/vertical/*.png`, `assets/horizontal/*.png`) are reused inside pixel arcade monitor/cabinet frames (marquee `SILVERCHAT`, bezel, screen, control deck `1UP`) with camera pan/zoom focus moves. Key UI is never covered by the copy zone, HUD, whale or bubbles. Vertical and horizontal use different cabinet geometry and camera framing.
+- Vertical layout: HUD left 192 top 44 (w 696 h 136); copy zone left 192 top 216 (w 696); cabinet x 150 y 560 (780 × 1020, screen 520 × 860); floor top 1560; whale 270 × 184 in slots L [200, 1604] / R [610, 1596]; speech bubbles top 1590 (w 384, docked right at left 496 / left at left 192); final card left 192 top 400 (w 696).
+- Horizontal layout: HUD left 154 top 26 (w 1612 h 104); copy zone left 154 top 168 (w 552); cabinet x 760 y 150 (1000 × 820, screen 854 × 572); floor top 970; whale 260 × 177 in slots L [150, 838] / R [1480, 838]; speech bubbles top 872 (w 320, docked right at left 430 / left at left 1120); final card left 520 top 150 (w 880).
+- Title accents use the level palette: `*word*` gold accent, `_word_` cyan accent.
 
 MOTION:
-- Entrances: `power3.out` 0.5–0.8 s; title blur 8 px → 0 in 0.22 s, opacity 0 → 1; per-word stagger 0.08 s for highlighted lines; no translate on landed titles.
-- Camera (push-in): `power2.inOut`, 1.0 → 1.06 over a full scene; never on text.
-- Exits: `power2.in`, 0.22–0.3 s, opacity → 0 (blur 0 → 6 px on text); 40–50% shorter than entrances.
-- Cuts: hard cuts on the beat; E4 enters through a white flash (`flash-through-white` mechanic: white overlay opacity 1 → 0 in 0.45 s `power2.out` while the capture scales 1.06 → 1.0 and blur 10 px → 0).
-- No bounce, no elastic, no `back.out`; no CSS `infinite`; no `transform` in CSS on GSAP-transformed elements; only `fromTo` in scene timelines.
 
-SHOTS (vertical master; horizontal recomposes the same beats into 1920 × 1080 with copy in the free left/right zone):
-- E1 0–6 s (frames 0–180): dark ground, 22 seeded particles drift; title "Habla con los tuyos." blurs in word by word (0.2 s + 0.08 s stagger), "los tuyos" in blue gradient; sub "Mensajes, llamadas y novedades en una sola app." fades in at 0.9 s. Hold to 5.8 s, text exits 5.8–6.0 s. Music: piano + pads enter under a 0.5 s fade-in.
-- E2 6–13 s (180–390): CSS logo circle assembles 0.85 → 1.0 in 0.7 s `power3.out` with halo fading in; "S" lands; wordmark "SilverChat" tracks in from 0.08em to −0.02em over 0.8 s; tagline "Cerca de ti, siempre." at 8.6 s. Hold to 12.8 s. Music: piano + pads.
-- E3 13–21 s (390–630): five grey HTML/CSS chat bubbles drift slowly upward behind a centred title "Conversaciones que se sienten cerca." (2 lines) + sub "Grupos, notas de voz y reacciones."; bubbles are abstract, no third-party logos or names. Music: soft pulse enters at 13.2 s.
-- E4 21–27 s (630–810): white flash resolves; chats-list capture (`02-lista-chats.png`) centred at 70% height, push-in 1.0 → 1.06 over 5.6 s; title "Todos tus chats, en orden." + sub "Lo importante, a un vistazo." in the top safe zone. Music: pulse builds, riser into 27 s.
-- E5 27–39 s (810–1170): conversation capture (`01-conversacion-familia.png`) push-in 1.0 → 1.06 over 11.5 s; at 30.8 s a blue glow ring pulses on the ❤️ reaction (one soft 0.7 s pulse); at 34.0 s a glow ring pulses on the voice note (0.8 s); title "Grupos, voz y reacciones." top, sub "Lo que importa, dicho a tu manera."; copy holds 27.4–38.6 s. Music: full build with beat.
-- E6 39–51 s (1170–1530): four 3 s cuts on the beat, each a capture at 70% height with its own title + sub, 0.35 s entry:
-  - 39–42 s: `03-llamada.png` — "Llamadas con los tuyos." / "Voz y vídeo, cuando lo necesitas."
-  - 42–45 s: `04-historias.png` — "Novedades que compartir." / "Historias y canales, en un lugar."
-  - 45–48 s: `05-canal.png` — "Canales que te mantienen al día." / "Sigue lo que te interesa."
-  - 48–51 s: `06-comunidad.png` — "Comunidades que suman." / "Un espacio para cada grupo."
-  Each cut lands on beat 65, 70, 75, 80 with a soft musical accent. Music: full build with beat.
-- E7 51–61 s (1530–1830): conversation capture zooms 1.0 → 1.75 with transform-origin on the real encryption pill (`50% -7.9%` in the capture frame) over 0.9 s `power2.inOut`, landing the pill in the upper half of the phone; title "Cifrado de extremo a extremo." at the top of the safe zone + sub "Los mensajes están cifrados de extremo a extremo. Nadie fuera de este chat puede leerlos ni escucharlos." (verbatim from the app's real pill) below the zoomed shot, left-aligned at left 120 / width 660. Scrims keep the title and caption legible over the zoomed capture. Hold, slow 1.75 → 1.8 drift. Music: beat holds through 61 s, then drops.
-- E8 61–71 s (1830–2130): group-info capture (`07-tarjeta-familia.png`) centred at 70% height, push-in 1.0 → 1.05. Copy 1 (61–65 s): "Tu grupo, a tu manera." / "Nombre, foto y descripción." Copy 2 (65–71 s): larger "Reúne a los tuyos." (116 px vertical / 104 px horizontal) in the top safe zone; capture slides down slightly (`y` 0 → 26 px in horizontal) as copy swaps. Music: warm drop — piano + pads, no drums.
-- E9 71–80 s (2130–2400): montage of three captures — `02-lista-chats.png`, `05-canal.png`, `04-historias.png` — as three overlapping cards that step in at 71.0, 72.6 and 74.2 s, then a slow drift; title "Y esto es solo el principio." + badge "Demo en desarrollo" (pill, 1 px `#38BDF8` border, Manrope 700 34 px vertical / 30 px horizontal). Music: soft kick returns 71.0 s, snare/hats 75.8 s, riser 77–80 s.
-- E10 80–90 s (2400–2700): logo + "SilverChat" wordmark with halo; tagline "Habla con los tuyos."; URL "silverchat.online" in blue; signature "© 2026 SilverChat"; particles drift. Impact lands at 80.0 s with the musical resolve; everything fades to black 89.0–90.0 s. Music: full warm resolve, fade-out 88.5–90.0 s.
+- Deterministic and seek-safe: paused GSAP timelines, `fromTo` only, no wall-clock/`Date.now`, no unseeded `Math.random`, no CSS `infinite` animations, no CSS `transform` on GSAP-animated elements, no animating `display`/`visibility`/`autoAlpha` on `.clip`.
+- Pixel-game motion language: `steps()` eases for pops, stamps, flashes and wipes; hard beat cuts; slide/dash transitions; heart bobbing; HUD flash + score pop at each level change; whale slot dashes, flips and idle bobs; two-frame pose animation for the mascot.
+- Copy phases fade/slide in for 2–4 s and exit before the next phase; the E7 privacy text stays on screen long enough to read (51.15–55.60 s).
+- Final card: `dialog`-style enter, `PRESS START` blink, main block → "Continuará…" at 87.95 s, card out at 89.4 s, blackout 89.05–89.90 s.
 
-BANNED: third-party brands or logos (Meta, WhatsApp, Messenger, Instagram); new privacy/security claims beyond the app's verbatim pill; voiceover; caption/subtitle tracks; CSS `infinite`; `setTimeout`/`requestAnimationFrame` clocks; unseeded `Math.random`; `Date.now()`; CSS `transform` on GSAP-animated elements; animating `display`/`visibility`/`autoAlpha` on a `.clip`; CDN fonts; placeholder or missing captures; bounce/elastic easing; text moving while read; everything fading in at once.
+AUDIO: "SilverChat 16-Bit Celebration" — original chiptune at 120 BPM (pulse lead, triangle bass, noise drums, arpeggios) plus retro SFX (jump, coin, power-up, 1-UP, block hit, unlock, fanfare, heart, voice blips, confetti, lock, chime), synthesized deterministically in pure Node + FFmpeg by `scripts/make-music.mjs` (seeded PRNG, no samples, no voice). 48 kHz stereo, 90.000 s, 320 kbps MP3, 0.5 s fade-in, 1.5 s fade-out (88.5–90 s), target ≈ −15/−16 LUFS and true peak ≤ −2 dBFS. Cues are synced to the whale and cuts (fanfare 0, hero 6, power-ups 13/21, heart 30.8, voice 34, E6 sub-cuts 39–51, lock 51, unlock 56, party 61, coin run 71–79, 1-UP 80, final chime 84.1, fanfare/confetti 88.0). File: `assets/music/silverchat-16bit-celebration.mp3`; mounted on `<audio id="bgm">`.
 
-QA (frames to inspect):
-- 0.5 s, 3 s: E1 title fully readable inside the safe zone, frame 0 not empty.
-- 7.2 s, 11 s: logo circle clean, wordmark tracking settled, halo not blown out.
-- 15 s, 19 s: E3 bubbles subtle, title readable over them.
-- 21.1 s, 21.3 s, 24 s: white flash resolves into chats list; title clear.
-- 29 s, 31.4 s, 34.5 s, 37 s: conversation capture legible; ❤️ ring at 31 s, voice-note ring at 34 s.
-- 40 s, 43 s, 46 s, 49 s: four E6 cuts on beat with distinct captures and titles.
-- 52.2 s, 55 s, 59 s: encryption pill readable at zoom; title and verbatim pill text readable.
-- 62.5 s, 66 s, 69 s: group card capture; copy 1 → copy 2 swap clean.
-- 72.5 s, 76 s, 79 s: three-card montage + "Demo en desarrollo" badge.
-- 81 s, 86 s, 89.5 s: logo/wordmark/URL/signature; fade to black at 90 s.
-- Phone-width sheet: every title readable at 360 px wide.
-- Horizontal: 1920 × 1080 checks for each scene with copy in the free zone, no overlap with the capture's key UI.
+BANNED: Meta / WhatsApp / Messenger / Instagram names or logos; third-party game IP, brands or characters; "DeepSeek" wordmark or text; new privacy/security claims beyond the app's verbatim pill; voiceover; caption/subtitle tracks; CSS `infinite`; `setTimeout`/`requestAnimationFrame` clocks; unseeded `Math.random`; `Date.now()`; CSS `transform` on GSAP-animated elements; animating `display`/`visibility`/`autoAlpha` on a `.clip`; CDN fonts; placeholder or missing captures.
+
+DEVELOPMENT: the generated HTML (`index.html`, `compositions/horizontal.html`, `compositions/v/*.html`, `compositions/h/*.html`, `assets/sprites/*.svg`) is committed; there is no runtime build. Generator scripts are dev-only:
+
+- `scripts/film-data.mjs` — single source of truth: levels/themes, 48 shots (capture, pose, whale slots, camera keyframes), phases, stamps, bubbles, final timings, HUD/level data.
+- `scripts/film-html.mjs` — layout constants, camera placement math, shared HTML helpers.
+- `scripts/build-shots.mjs` — one shot composition (background, cabinet/capture camera, copy-free scene, stamps, confetti, shot timeline).
+- `scripts/build-overlay.mjs` — persistent overlay (HUD, copy phases, whale, bubbles, final card, blackout, overlay timeline).
+- `scripts/build-film.mjs` — emits both formats (`node scripts/build-film.mjs`) and removes stale v1 scenes.
+- `scripts/build-sprites.mjs` — emits the 43 pixel-art SVGs from inline pixel maps.
+- `scripts/make-music.mjs` — synthesizes the MP3 (`node scripts/make-music.mjs`).
+- `scripts/capture.mjs` — v1 capture script that produced the real UI screenshots kept in `assets/`.
+
+QA (frames inspected during build): vertical across all levels and transitions at 1.3, 10.6, 31.8, 45.5, 53.5, 54, 56.5, 62, 64.5, 68.5, 70.5, 72.2, 76, 81, 86.5, 88.4 s; horizontal at 1.3, 6.8, 12.2, 15.6, 25.0, 31.8, 36.0, 39.8, 43.0, 48.8, 53.5, 56.8, 62.4, 67.0, 72.2, 78.8, 81.0, 85.5, 88.4, 89.6 s; plus final rendered MP4 frame extraction and black-level checks.

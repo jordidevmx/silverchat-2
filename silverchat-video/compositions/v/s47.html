@@ -1,0 +1,85 @@
+<template>
+  <style>
+    
+    @font-face {
+      font-family: "Pixelify Sans";
+      src: url("assets/fonts/pixelify-sans-latin.woff2") format("woff2");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: "Pixelify Sans";
+      src: url("assets/fonts/pixelify-sans-latin-ext.woff2") format("woff2");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: "Press Start 2P";
+      src: url("assets/fonts/press-start-2p-latin.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: "Press Start 2P";
+      src: url("assets/fonts/press-start-2p-latin-ext.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    
+    
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--sky1); font-family: "Pixelify Sans", sans-serif; }
+    .bg { position: absolute; inset: 0; background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 60%, var(--sky1) 100%); }
+    .dither { position: absolute; inset: 0; background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.035) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.035) 75%), linear-gradient(45deg, rgba(0, 0, 0, 0.07) 25%, transparent 25%, transparent 75%, rgba(0, 0, 0, 0.07) 75%); background-size: 8px 8px; background-position: 0 0, 4px 4px; z-index: 0; }
+    .st { position: absolute; z-index: 1; opacity: var(--o, 0.5); }
+    .floor { position: absolute; left: 0; right: 0; top: 1560px; bottom: 0; background: repeating-linear-gradient(0deg, var(--fl1) 0 36px, var(--fl2) 36px 72px); z-index: 0; }
+    .floor-edge { position: absolute; left: 0; right: 0; top: 1560px; height: 12px; background: repeating-linear-gradient(90deg, var(--acc) 0 24px, var(--fl2) 24px 48px); z-index: 1; }
+    .deco { position: absolute; z-index: 4; image-rendering: pixelated; display: block; }
+    .wipe { position: absolute; top: 0; height: 100%; z-index: 40; background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 16px, transparent 16px 32px); }
+    .rays { position: absolute; left: 50%; top: 44%; width: 2300px; height: 2300px; margin-left: -1150px; margin-top: -1150px; background: repeating-conic-gradient(from 0deg at 50% 50%, var(--acc) 0deg 6deg, transparent 6deg 12deg); opacity: 0.1; z-index: 0; }
+    .big { position: absolute; z-index: 3; image-rendering: pixelated; display: block; opacity: 0; }
+    .cf { position: absolute; z-index: 6; opacity: 0.95; }
+    .dither { z-index: 1; }
+  </style>
+  <div id="root" data-composition-id="s47" style="--sky1:#0A0F2E;--sky2:#1C1452;--acc:#FFD23F;--acc2:#FF4D8D;--cab:#C4951A;--cabD:#3D2B08;--fl1:#3A2B7A;--fl2:#140F3A;--mk1:#1A1247;--mk2:#271B63;">
+    
+    <div class="bg"></div>
+    <div class="rays" id="rays"></div>
+    <div class="dither"></div>
+    <div class="stars"><i class="st tw" style="left:691px;top:539px;width:8px;height:8px;background:#FFFFFF;--o:0.46"></i><i class="st tw" style="left:149px;top:1255px;width:6px;height:6px;background:var(--acc);--o:0.56"></i><i class="st tw" style="left:315px;top:353px;width:10px;height:10px;background:var(--acc2);--o:0.68"></i><i class="st tw" style="left:745px;top:1188px;width:8px;height:8px;background:var(--acc2);--o:0.58"></i><i class="st tw" style="left:597px;top:1390px;width:8px;height:8px;background:var(--acc);--o:0.67"></i><i class="st" style="left:839px;top:1035px;width:6px;height:6px;background:var(--acc2);--o:0.78"></i><i class="st" style="left:185px;top:1335px;width:10px;height:10px;background:var(--acc);--o:0.57"></i><i class="st" style="left:564px;top:856px;width:6px;height:6px;background:#C9D8FF;--o:0.78"></i><i class="st" style="left:20px;top:662px;width:8px;height:8px;background:#FFFFFF;--o:0.53"></i><i class="st" style="left:1058px;top:1475px;width:6px;height:6px;background:var(--acc2);--o:0.45"></i><i class="st" style="left:174px;top:1194px;width:8px;height:8px;background:var(--acc);--o:0.64"></i><i class="st" style="left:788px;top:253px;width:10px;height:10px;background:var(--acc2);--o:0.61"></i><i class="st" style="left:740px;top:1048px;width:4px;height:4px;background:#FFFFFF;--o:0.37"></i><i class="st" style="left:1065px;top:1142px;width:8px;height:8px;background:#C9D8FF;--o:0.51"></i><i class="st" style="left:5px;top:1518px;width:6px;height:6px;background:var(--acc);--o:0.53"></i><i class="st" style="left:387px;top:777px;width:4px;height:4px;background:#C9D8FF;--o:0.66"></i><i class="st" style="left:688px;top:584px;width:8px;height:8px;background:var(--acc2);--o:0.40"></i><i class="st" style="left:92px;top:994px;width:10px;height:10px;background:var(--acc);--o:0.50"></i><i class="st" style="left:339px;top:552px;width:10px;height:10px;background:var(--acc2);--o:0.38"></i><i class="st" style="left:855px;top:642px;width:8px;height:8px;background:var(--acc);--o:0.36"></i><i class="st" style="left:269px;top:432px;width:8px;height:8px;background:var(--acc2);--o:0.51"></i><i class="st" style="left:686px;top:598px;width:8px;height:8px;background:#C9D8FF;--o:0.56"></i></div>
+    <div class="floor"></div>
+    <div class="floor-edge"></div>
+    <img class="big" id="big0" data-r="-8" src="assets/sprites/icon-star.svg" alt="" style="left:70px;top:780px;width:88px">
+    <img class="big" id="big1" data-r="8" src="assets/sprites/icon-cartridge.svg" alt="" style="left:944px;top:700px;width:88px">
+    <img class="big" id="big2" data-r="-6" src="assets/sprites/icon-trophy.svg" alt="" style="left:940px;top:940px;width:110px">
+    <img class="big" id="big3" data-r="10" src="assets/sprites/icon-firework.svg" alt="" style="left:40px;top:1240px;width:130px">
+    <img class="big" id="big4" data-r="-10" src="assets/sprites/icon-firework.svg" alt="" style="left:910px;top:1240px;width:130px">
+    <i class="cf" data-layout-ignore data-y1="1205" data-x1="88" data-r0="-102" data-r1="86" style="left:692px;top:290px;width:13px;height:21px;background:#38BDF8"></i><i class="cf" data-layout-ignore data-y1="1165" data-x1="-1" data-r0="-50" data-r1="543" style="left:883px;top:34px;width:15px;height:20px;background:#FF8A3D"></i><i class="cf" data-layout-ignore data-y1="1039" data-x1="-63" data-r0="89" data-r1="280" style="left:623px;top:-438px;width:18px;height:21px;background:#3DFF8B"></i><i class="cf" data-layout-ignore data-y1="944" data-x1="76" data-r0="105" data-r1="318" style="left:167px;top:583px;width:13px;height:17px;background:#38BDF8"></i><i class="cf" data-layout-ignore data-y1="1104" data-x1="-84" data-r0="-87" data-r1="542" style="left:266px;top:4px;width:12px;height:26px;background:#3DFF8B"></i><i class="cf" data-layout-ignore data-y1="1265" data-x1="-64" data-r0="50" data-r1="552" style="left:236px;top:503px;width:13px;height:21px;background:#38BDF8"></i><i class="cf" data-layout-ignore data-y1="939" data-x1="-89" data-r0="-35" data-r1="538" style="left:271px;top:324px;width:13px;height:17px;background:#3DFF8B"></i><i class="cf" data-layout-ignore data-y1="1197" data-x1="54" data-r0="-114" data-r1="84" style="left:680px;top:131px;width:18px;height:22px;background:#FF4D8D"></i><i class="cf" data-layout-ignore data-y1="935" data-x1="-36" data-r0="93" data-r1="538" style="left:126px;top:548px;width:12px;height:17px;background:#FFFFFF"></i><i class="cf" data-layout-ignore data-y1="1319" data-x1="-53" data-r0="-4" data-r1="288" style="left:355px;top:240px;width:16px;height:19px;background:#FFFFFF"></i><i class="cf" data-layout-ignore data-y1="1112" data-x1="-5" data-r0="-65" data-r1="372" style="left:687px;top:126px;width:12px;height:17px;background:#3DFF8B"></i><i class="cf" data-layout-ignore data-y1="1087" data-x1="43" data-r0="49" data-r1="391" style="left:137px;top:-556px;width:18px;height:22px;background:#FF8A3D"></i><i class="cf" data-layout-ignore data-y1="955" data-x1="90" data-r0="37" data-r1="532" style="left:573px;top:-244px;width:18px;height:21px;background:#8B5CF6"></i><i class="cf" data-layout-ignore data-y1="877" data-x1="73" data-r0="-16" data-r1="421" style="left:315px;top:717px;width:14px;height:22px;background:#FFFFFF"></i><i class="cf" data-layout-ignore data-y1="1050" data-x1="89" data-r0="-75" data-r1="267" style="left:583px;top:-791px;width:14px;height:19px;background:#FF8A3D"></i><i class="cf" data-layout-ignore data-y1="816" data-x1="40" data-r0="-49" data-r1="559" style="left:110px;top:677px;width:17px;height:24px;background:#FFFFFF"></i><i class="cf" data-layout-ignore data-y1="815" data-x1="-51" data-r0="49" data-r1="459" style="left:170px;top:819px;width:14px;height:17px;background:#3DFF8B"></i><i class="cf" data-layout-ignore data-y1="1067" data-x1="-41" data-r0="-13" data-r1="315" style="left:533px;top:-5px;width:11px;height:25px;background:#FFD23F"></i><i class="cf" data-layout-ignore data-y1="1187" data-x1="25" data-r0="-50" data-r1="305" style="left:652px;top:260px;width:15px;height:24px;background:#FF8A3D"></i><i class="cf" data-layout-ignore data-y1="1133" data-x1="-29" data-r0="20" data-r1="166" style="left:660px;top:-229px;width:16px;height:21px;background:#38BDF8"></i><i class="cf" data-layout-ignore data-y1="987" data-x1="30" data-r0="-101" data-r1="243" style="left:29px;top:163px;width:13px;height:22px;background:#8B5CF6"></i><i class="cf" data-layout-ignore data-y1="1307" data-x1="-77" data-r0="80" data-r1="509" style="left:980px;top:-164px;width:17px;height:21px;background:#FF4D8D"></i>
+    <i class="wipe" style="left:0px;width:181px;background-color:var(--acc)"></i><i class="wipe" style="left:180px;width:181px;background-color:var(--acc2)"></i><i class="wipe" style="left:360px;width:181px;background-color:var(--acc)"></i><i class="wipe" style="left:540px;width:181px;background-color:var(--acc2)"></i><i class="wipe" style="left:720px;width:181px;background-color:var(--acc)"></i><i class="wipe" style="left:900px;width:181px;background-color:var(--acc2)"></i>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".wipe", { yPercent: 0, opacity: 1 }, { yPercent: -104, duration: 0.2, ease: "steps(3)", stagger: 0.018 }, 0);tl.fromTo(".wipe", { opacity: 1 }, { opacity: 0, duration: 0.02, ease: "steps(1)", stagger: 0.018, immediateRender: false }, 0.2);
+      tl.fromTo("#rays", { rotation: 0 }, { rotation: 12, duration: 2, ease: "steps(6)" }, 0);
+      gsap.utils.toArray(".big").forEach((el, i) => {
+        const r = Number(el.dataset.r);
+        tl.fromTo(el, { opacity: 0, scale: 0.4, rotation: r * 2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.26, ease: "steps(4)", immediateRender: false }, 0.19 + i * 0.07);
+      });
+      gsap.utils.toArray(".cf").forEach((el) => {
+        tl.fromTo(el, { y: 0, x: 0, rotation: Number(el.dataset.r0) }, { y: Number(el.dataset.y1), x: Number(el.dataset.x1), rotation: Number(el.dataset.r1), duration: 2, ease: "steps(10)" }, 0);
+      });
+      gsap.utils.toArray(".tw").forEach((el, i) => {
+        tl.fromTo(el, { opacity: 0.2 }, { opacity: 0.95, duration: 0.3, ease: "steps(2)", repeat: 4, yoyo: true, immediateRender: false }, 0.05 * i);
+      });
+      window.__timelines["s47"] = tl;
+      tl.seek(0);
+    })();</script>
+</template>
