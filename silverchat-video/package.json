@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node scripts/build-film.mjs",
+    "art": "node scripts/make-art.mjs",
+    "audio": "node scripts/make-audio.mjs",
+    "capture": "node scripts/capture.mjs",
+    "test": "node --test tests/film-logic.test.mjs",
     "dev": "npx --yes hyperframes@0.10.59 preview",
     "check": "npx --yes hyperframes@0.10.59 check",
     "render": "npx --yes hyperframes@0.10.59 render",

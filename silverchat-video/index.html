@@ -1,82 +1,842 @@
 <!doctype html>
-<html lang="es" data-resolution="portrait">
+<html lang="es">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=1080, height=1920" />
-    <title>SilverChat · 90 s · 16-Bit Celebration</title>
-    <script src="assets/vendor/gsap.min.js"></script>
-    <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0e14; }
-      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0a0e14; }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, height=1080">
+    <title>SilverChat 16-bit: Modo Cooperativo (horizontal)</title>
+    <link rel="stylesheet" href="assets/css/film.css">
   </head>
-  <body>
+  <body data-orient="horizontal">
     <div
       id="root"
-      data-composition-id="main"
+      data-composition-id="silverchat-16bit-horizontal"
+      data-layout="horizontal"
       data-start="0"
       data-duration="90"
-      data-width="1080"
-      data-height="1920"
+      data-width="1920"
+      data-height="1080"
       data-fps="30"
     >
-      <div id="s01" class="clip" data-composition-id="s01" data-composition-src="compositions/v/s01.html" data-start="0" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s02" class="clip" data-composition-id="s02" data-composition-src="compositions/v/s02.html" data-start="1.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s03" class="clip" data-composition-id="s03" data-composition-src="compositions/v/s03.html" data-start="3" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s04" class="clip" data-composition-id="s04" data-composition-src="compositions/v/s04.html" data-start="4.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s05" class="clip" data-composition-id="s05" data-composition-src="compositions/v/s05.html" data-start="6" data-duration="1.75" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s06" class="clip" data-composition-id="s06" data-composition-src="compositions/v/s06.html" data-start="7.75" data-duration="1.75" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s07" class="clip" data-composition-id="s07" data-composition-src="compositions/v/s07.html" data-start="9.5" data-duration="1.75" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s08" class="clip" data-composition-id="s08" data-composition-src="compositions/v/s08.html" data-start="11.25" data-duration="1.75" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s09" class="clip" data-composition-id="s09" data-composition-src="compositions/v/s09.html" data-start="13" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s10" class="clip" data-composition-id="s10" data-composition-src="compositions/v/s10.html" data-start="15" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s11" class="clip" data-composition-id="s11" data-composition-src="compositions/v/s11.html" data-start="17" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s12" class="clip" data-composition-id="s12" data-composition-src="compositions/v/s12.html" data-start="19" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s13" class="clip" data-composition-id="s13" data-composition-src="compositions/v/s13.html" data-start="21" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s14" class="clip" data-composition-id="s14" data-composition-src="compositions/v/s14.html" data-start="22.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s15" class="clip" data-composition-id="s15" data-composition-src="compositions/v/s15.html" data-start="24" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s16" class="clip" data-composition-id="s16" data-composition-src="compositions/v/s16.html" data-start="25.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s17" class="clip" data-composition-id="s17" data-composition-src="compositions/v/s17.html" data-start="27" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s18" class="clip" data-composition-id="s18" data-composition-src="compositions/v/s18.html" data-start="29" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s19" class="clip" data-composition-id="s19" data-composition-src="compositions/v/s19.html" data-start="31" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s20" class="clip" data-composition-id="s20" data-composition-src="compositions/v/s20.html" data-start="33" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s21" class="clip" data-composition-id="s21" data-composition-src="compositions/v/s21.html" data-start="35" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s22" class="clip" data-composition-id="s22" data-composition-src="compositions/v/s22.html" data-start="37" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s23" class="clip" data-composition-id="s23" data-composition-src="compositions/v/s23.html" data-start="39" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s24" class="clip" data-composition-id="s24" data-composition-src="compositions/v/s24.html" data-start="40.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s25" class="clip" data-composition-id="s25" data-composition-src="compositions/v/s25.html" data-start="42" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s26" class="clip" data-composition-id="s26" data-composition-src="compositions/v/s26.html" data-start="43.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s27" class="clip" data-composition-id="s27" data-composition-src="compositions/v/s27.html" data-start="45" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s28" class="clip" data-composition-id="s28" data-composition-src="compositions/v/s28.html" data-start="46.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s29" class="clip" data-composition-id="s29" data-composition-src="compositions/v/s29.html" data-start="48" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s30" class="clip" data-composition-id="s30" data-composition-src="compositions/v/s30.html" data-start="49.5" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s31" class="clip" data-composition-id="s31" data-composition-src="compositions/v/s31.html" data-start="51" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s32" class="clip" data-composition-id="s32" data-composition-src="compositions/v/s32.html" data-start="53" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s33" class="clip" data-composition-id="s33" data-composition-src="compositions/v/s33.html" data-start="55" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s34" class="clip" data-composition-id="s34" data-composition-src="compositions/v/s34.html" data-start="57" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s35" class="clip" data-composition-id="s35" data-composition-src="compositions/v/s35.html" data-start="59" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s36" class="clip" data-composition-id="s36" data-composition-src="compositions/v/s36.html" data-start="61" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s37" class="clip" data-composition-id="s37" data-composition-src="compositions/v/s37.html" data-start="63.5" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s38" class="clip" data-composition-id="s38" data-composition-src="compositions/v/s38.html" data-start="66" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s39" class="clip" data-composition-id="s39" data-composition-src="compositions/v/s39.html" data-start="68.5" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s40" class="clip" data-composition-id="s40" data-composition-src="compositions/v/s40.html" data-start="71" data-duration="2.25" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s41" class="clip" data-composition-id="s41" data-composition-src="compositions/v/s41.html" data-start="73.25" data-duration="2.25" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s42" class="clip" data-composition-id="s42" data-composition-src="compositions/v/s42.html" data-start="75.5" data-duration="2.25" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s43" class="clip" data-composition-id="s43" data-composition-src="compositions/v/s43.html" data-start="77.75" data-duration="2.25" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s44" class="clip" data-composition-id="s44" data-composition-src="compositions/v/s44.html" data-start="80" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s45" class="clip" data-composition-id="s45" data-composition-src="compositions/v/s45.html" data-start="82" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s46" class="clip" data-composition-id="s46" data-composition-src="compositions/v/s46.html" data-start="84" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s47" class="clip" data-composition-id="s47" data-composition-src="compositions/v/s47.html" data-start="86" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="s48" class="clip" data-composition-id="s48" data-composition-src="compositions/v/s48.html" data-start="88" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div id="overlay" class="clip" data-composition-id="overlay" data-composition-src="compositions/v/overlay.html" data-start="0" data-duration="90" data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <audio id="bgm" class="clip" src="assets/music/silverchat-16bit-celebration.mp3" data-start="0" data-duration="90" data-volume="1" data-track-index="0" data-timeline-role="music"></audio>
+      
+  <div id="bg" class="layer-bg" aria-hidden="true" data-layout-allow-overflow>
+    <img id="sky-day" class="sky" src="assets/art/sky-day.svg" alt="">
+    <img id="sky-night" class="sky" src="assets/art/sky-night.svg" alt="">
+    <div class="amb" id="amb-blue" style="background:
+        radial-gradient(ellipse 72% 56% at 88% 6%, rgba(47,140,255,0.42) 0%, rgba(47,140,255,0) 68%),
+        radial-gradient(ellipse 68% 58% at 6% 96%, rgba(47,140,255,0.31999999999999995) 0%, rgba(47,140,255,0) 68%);"></div><div class="amb" id="amb-purple" style="background:
+        radial-gradient(ellipse 72% 56% at 88% 6%, rgba(160,92,255,0.44) 0%, rgba(160,92,255,0) 68%),
+        radial-gradient(ellipse 68% 58% at 6% 96%, rgba(160,92,255,0.33999999999999997) 0%, rgba(160,92,255,0) 68%);"></div><div class="amb" id="amb-green" style="background:
+        radial-gradient(ellipse 72% 56% at 88% 6%, rgba(46,214,122,0.4) 0%, rgba(46,214,122,0) 68%),
+        radial-gradient(ellipse 68% 58% at 6% 96%, rgba(46,214,122,0.30000000000000004) 0%, rgba(46,214,122,0) 68%);"></div><div class="amb" id="amb-yellow" style="background:
+        radial-gradient(ellipse 72% 56% at 88% 6%, rgba(255,214,64,0.38) 0%, rgba(255,214,64,0) 68%),
+        radial-gradient(ellipse 68% 58% at 6% 96%, rgba(255,214,64,0.28) 0%, rgba(255,214,64,0) 68%);"></div><div class="amb" id="amb-orange" style="background:
+        radial-gradient(ellipse 72% 56% at 88% 6%, rgba(255,138,52,0.42) 0%, rgba(255,138,52,0) 68%),
+        radial-gradient(ellipse 68% 58% at 6% 96%, rgba(255,138,52,0.31999999999999995) 0%, rgba(255,138,52,0) 68%);"></div><div class="amb" id="amb-red" style="background:
+        radial-gradient(ellipse 72% 56% at 88% 6%, rgba(255,78,102,0.42) 0%, rgba(255,78,102,0) 68%),
+        radial-gradient(ellipse 68% 58% at 6% 96%, rgba(255,78,102,0.31999999999999995) 0%, rgba(255,78,102,0) 68%);"></div><div class="amb" id="amb-warm" style="background:
+        radial-gradient(ellipse 72% 56% at 88% 6%, rgba(96,165,250,0.46) 0%, rgba(96,165,250,0) 68%),
+        radial-gradient(ellipse 68% 58% at 6% 96%, rgba(96,165,250,0.36) 0%, rgba(96,165,250,0) 68%);"></div>
+    <img class="bg-star" data-index="0" src="assets/art/star.svg" alt="" data-layout-ignore style="left:3%;top:19%;width:26px"><img class="bg-star" data-index="1" src="assets/art/star.svg" alt="" data-layout-ignore style="left:6%;top:34%;width:18px"><img class="bg-star" data-index="2" src="assets/art/star.svg" alt="" data-layout-ignore style="left:94%;top:23%;width:24px"><img class="bg-star" data-index="3" src="assets/art/star.svg" alt="" data-layout-ignore style="left:91%;top:48%;width:18px"><img class="bg-star" data-index="4" src="assets/art/star.svg" alt="" data-layout-ignore style="left:2%;top:72%;width:22px"><img class="bg-star" data-index="5" src="assets/art/star.svg" alt="" data-layout-ignore style="left:95%;top:70%;width:20px"><img class="bg-star" data-index="6" src="assets/art/star.svg" alt="" data-layout-ignore style="left:8%;top:90%;width:18px"><img class="bg-star" data-index="7" src="assets/art/star.svg" alt="" data-layout-ignore style="left:88%;top:88%;width:26px"><img class="bg-star" data-index="8" src="assets/art/star.svg" alt="" data-layout-ignore style="left:14%;top:8%;width:16px"><img class="bg-star" data-index="9" src="assets/art/star.svg" alt="" data-layout-ignore style="left:82%;top:7%;width:18px"><img class="bg-star" data-index="10" src="assets/art/star.svg" alt="" data-layout-ignore style="left:24%;top:93%;width:16px"><img class="bg-star" data-index="11" src="assets/art/star.svg" alt="" data-layout-ignore style="left:70%;top:94%;width:20px"><img class="bg-star" data-index="12" src="assets/art/star.svg" alt="" data-layout-ignore style="left:49%;top:4%;width:16px"><img class="bg-star" data-index="13" src="assets/art/star.svg" alt="" data-layout-ignore style="left:38%;top:96%;width:16px">
+    <img class="bg-cloud" data-index="0" data-drift="140" src="assets/art/cloud.svg" alt="" data-layout-ignore style="left:1%;top:24%;width:250px"><img class="bg-cloud" data-index="1" data-drift="-110" src="assets/art/cloud.svg" alt="" data-layout-ignore style="left:72%;top:21%;width:230px"><img class="bg-cloud" data-index="2" data-drift="90" src="assets/art/cloud.svg" alt="" data-layout-ignore style="left:80%;top:61%;width:210px"><img class="bg-cloud" data-index="3" data-drift="-80" src="assets/art/cloud.svg" alt="" data-layout-ignore style="left:2%;top:58%;width:220px">
+  </div>
+      
+  <section id="scene-start" class="clip scene scene-start" data-start="0" data-duration="5" data-track-index="0" style="--accent:#ff7bd5">
+    <div class="scene-inner">
+      <div class="start-card">
+        <div class="start-kicker">SILVERCHAT PRESENTA</div>
+        <div class="start-logo" id="start-logo"><span class="start-silver">SILVER</span><span class="start-chat">CHAT</span></div>
+        <div class="start-mode-row"><span class="start-mode-bar"></span><span class="start-mode">MODO COOPERATIVO</span></div>
+        <div class="start-bitrow"><span class="start-bit">16-BIT</span><span class="start-edition">EDICIÓN CELEBRACIÓN · 90 SEGUNDOS</span></div>
+        <p class="start-tag">La partida que se juega en familia.</p>
+        <div class="start-players">
+          <span class="chip pop" data-at="0.4">PLAYER 1 · FAMILIA</span>
+          <span class="chip pop" data-at="0.9">PLAYER 2 · BALLENITA AZUL</span>
+          <span class="chip pop" data-at="1.4">6 mundos · 6 corazones</span>
+        </div>
+        <div class="press-start" id="press-start">PRESS START</div>
+      </div>
+      <div class="start-whale-wrap">
+        <img class="start-whale" id="start-whale" src="assets/art/whale.svg" alt="">
+      </div>
+      <img class="start-spark spark-a" src="assets/art/star.svg" alt="">
+      <img class="start-spark spark-b" src="assets/art/star.svg" alt="">
+      <img class="start-spark spark-c" src="assets/art/coin.svg" alt="">
+      <img class="start-spark spark-d" src="assets/art/heart.svg" alt="">
     </div>
+  </section>
+
+  <section id="scene-w1" class="clip scene" data-start="5" data-duration="12" data-track-index="0" style="--accent:#38e8ff">
+    <div class="scene-inner">
+      <div class="title-zone">
+        <div class="title-card">
+          <div class="t-kicker">NIVEL 01 · MUNDO 1/6</div>
+          <div class="t-row"><span class="t-bar"></span><h1 class="t-word word-default">AJUSTES</h1></div>
+          <p class="t-sub">La sala de mandos</p>
+        </div>
+        <div class="chips-zone"><span class="chip pop" data-at="5.15">Claro · Oscuro · Sistema</span><span class="chip pop" data-at="5.65">6 acentos de color</span><span class="chip pop" data-at="6.15">Español / English</span><span class="chip pop" data-at="6.65">Fondos de chat con GIFs</span><span class="chip pop" data-at="10.15">Cuenta y perfil</span><span class="chip pop" data-at="11.15">2FA y códigos de respaldo</span><span class="chip pop" data-at="13.15">Dispositivos activos</span><span class="chip pop" data-at="14.15">Almacenamiento: uso real</span><span class="chip pop chip-alert" data-at="14.6">Gestión: próximamente</span><span class="chip pop" data-at="15.15">Privacidad y E2EE</span><span class="chip pop" data-at="16.15">Notificaciones</span></div>
+        <div class="title-deco" aria-hidden="true">
+          <img src="assets/art/coin.svg" alt=""><img src="assets/art/star.svg" alt=""><img src="assets/art/heart.svg" alt="">
+        </div>
+      </div>
+      <div class="showcase">
+      <div id="w1-shot-01" class="shot" data-in="5" data-out="8" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-appearance-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w1-shot-02" class="shot" data-in="8" data-out="10" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-appearance-backgrounds-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w1-shot-03" class="shot" data-in="10" data-out="11" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-account-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w1-shot-04" class="shot" data-in="11" data-out="12" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-security-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w1-shot-05" class="shot" data-in="12" data-out="13" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-backup-codes-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w1-shot-06" class="shot" data-in="13" data-out="14" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-devices-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w1-shot-07" class="shot" data-in="14" data-out="15" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-storage-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w1-shot-08" class="shot" data-in="15" data-out="16" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-privacy-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w1-shot-09" class="shot" data-in="16" data-out="17" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/settings-notifications-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+      
+      <div class="fx-detective pop" data-at="15.0" data-out="16.0">
+        <img class="fx-e2ee" src="assets/ui/derived/e2ee-notice.png" alt="">
+        <div class="fx-det-row">
+          <img class="fx-det-whale" src="assets/art/whale-detective.svg" alt="">
+          <img class="fx-det-loupe" src="assets/art/prop-loupe.svg" alt="">
+          <span class="fx-det-text">Cifrado de extremo a extremo 🔐</span>
+        </div>
+      </div>
+      <div class="combo-stack" aria-hidden="true"><span class="combo-pop pop" data-at="10" data-out="11">COMBO x1</span><span class="combo-pop pop" data-at="11" data-out="12">COMBO x2</span><span class="combo-pop pop" data-at="12" data-out="13">COMBO x3</span><span class="combo-pop pop" data-at="13" data-out="14">COMBO x4</span><span class="combo-pop pop" data-at="14" data-out="15">COMBO x5</span><span class="combo-pop pop" data-at="15" data-out="16">COMBO x6</span><span class="combo-pop pop" data-at="16" data-out="17">COMBO x7</span></div>
+      
+    <div class="rail" aria-hidden="true">
+      <span class="rail-tag">EN PANTALLA</span>
+      <div class="rail-items"><span class="rail-item" data-in="5" data-out="8">APARIENCIA · claro / oscuro / sistema · 6 acentos · ES / EN</span><span class="rail-item" data-in="8" data-out="10">FONDOS DE CHAT · elige fondo, incluidos GIFs</span><span class="rail-item" data-in="10" data-out="11">CUENTA · perfil y correo</span><span class="rail-item" data-in="11" data-out="12">SEGURIDAD · verificación en dos pasos (2FA)</span><span class="rail-item" data-in="12" data-out="13">CÓDIGOS DE RESPALDO · 10 códigos de un solo uso</span><span class="rail-item" data-in="13" data-out="14">DISPOSITIVOS ACTIVOS · sesiones y cierre remoto</span><span class="rail-item" data-in="14" data-out="15">ALMACENAMIENTO · uso real · Gestión: próximamente</span><span class="rail-item" data-in="15" data-out="16">PRIVACIDAD · cifrado de extremo a extremo (E2EE)</span><span class="rail-item" data-in="16">NOTIFICACIONES · avisos, sonidos y permisos</span></div>
+    </div>
+    </div>
+  </section>
+
+  <section id="scene-w2" class="clip scene" data-start="17" data-duration="12" data-track-index="0" style="--accent:#d08bff">
+    <div class="scene-inner">
+      <div class="title-zone">
+        <div class="title-card">
+          <div class="t-kicker">NIVEL 02 · MUNDO 2/6</div>
+          <div class="t-row"><span class="t-bar"></span><h1 class="t-word word-big">CHATS</h1></div>
+          <p class="t-sub">La central de mensajes</p>
+        </div>
+        <div class="chips-zone"><span class="chip pop chip-wide" data-at="17.15">Estados: fijado, favorito, borrador</span><span class="chip pop chip-wide" data-at="17.65">No leído, silenciado, archivado</span><span class="chip pop" data-at="18.15">Bloqueado: ex-jefe 🐷</span><span class="chip pop" data-at="21.1">7 filtros en combo</span><span class="chip pop" data-at="24.1">Familia · foto real</span><span class="chip pop" data-at="24.6">Todos con foto real o ilustrada</span><span class="chip pop" data-at="25.1">Visor de foto de perfil</span><span class="chip pop" data-at="26.1">ex-jefe: cerdito capitalista</span><span class="chip pop" data-at="27.1">Nuevo chat / grupo / canal</span><span class="chip pop" data-at="27.5">Mensaje a ti mismo</span></div>
+        <div class="title-deco" aria-hidden="true">
+          <img src="assets/art/coin.svg" alt=""><img src="assets/art/star.svg" alt=""><img src="assets/art/heart.svg" alt="">
+        </div>
+      </div>
+      <div class="showcase">
+      <div id="w2-shot-01" class="shot" data-in="17" data-out="21" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chats-list-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-02" class="shot" data-in="21" data-out="21.5" data-in-dur="0.14" data-out-dur="0.12">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chats-filter-favorites-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-03" class="shot" data-in="21.5" data-out="22" data-in-dur="0.14" data-out-dur="0.12">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chats-filter-unread-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-04" class="shot" data-in="22" data-out="22.5" data-in-dur="0.14" data-out-dur="0.12">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chats-filter-groups-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-05" class="shot" data-in="22.5" data-out="23" data-in-dur="0.14" data-out-dur="0.12">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chats-filter-archived-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-06" class="shot" data-in="23" data-out="23.5" data-in-dur="0.14" data-out-dur="0.12">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chats-filter-muted-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-07" class="shot" data-in="23.5" data-out="24" data-in-dur="0.14" data-out-dur="0.12">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chats-filter-blocked-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-08" class="shot" data-in="24" data-out="25" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chat-family-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-09" class="shot" data-in="25" data-out="26" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/avatar-viewer-family-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-10" class="shot" data-in="26" data-out="27" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/avatar-viewer-exjefe-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-11" class="shot" data-in="27" data-out="28" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/new-chat-dialog-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w2-shot-12" class="shot" data-in="28" data-out="29" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/group-members-family-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+      
+      <div class="combo-stack" aria-hidden="true"><span class="combo-pop pop" data-at="21" data-out="21.5">COMBO x1</span><span class="combo-pop pop" data-at="21.5" data-out="22">COMBO x2</span><span class="combo-pop pop" data-at="22" data-out="22.5">COMBO x3</span><span class="combo-pop pop" data-at="22.5" data-out="23">COMBO x4</span><span class="combo-pop pop" data-at="23" data-out="23.5">COMBO x5</span><span class="combo-pop pop" data-at="23.5" data-out="24">COMBO x6</span><span class="combo-pop pop" data-at="24" data-out="24">COMBO x7</span></div>
+      
+    <div class="rail" aria-hidden="true">
+      <span class="rail-tag">EN PANTALLA</span>
+      <div class="rail-items"><span class="rail-item" data-in="17" data-out="21">FILTRO · Todos · todos los estados</span><span class="rail-item" data-in="21" data-out="21.5">FILTRO · Favoritos</span><span class="rail-item" data-in="21.5" data-out="22">FILTRO · No leídos</span><span class="rail-item" data-in="22" data-out="22.5">FILTRO · Grupos</span><span class="rail-item" data-in="22.5" data-out="23">FILTRO · Archivados</span><span class="rail-item" data-in="23" data-out="23.5">FILTRO · Silenciados</span><span class="rail-item" data-in="23.5" data-out="24">FILTRO · Bloqueados</span><span class="rail-item" data-in="24" data-out="25">FAMILIA · 7 miembros · la foto real de familia</span><span class="rail-item" data-in="25" data-out="26">VISOR DE FOTO · Familia (foto real)</span><span class="rail-item" data-in="26" data-out="27">VISOR DE FOTO · ex-jefe (ilustración, no persona real)</span><span class="rail-item" data-in="27" data-out="28">NUEVO CHAT · chat, grupo, canal o mensaje a ti mismo</span><span class="rail-item" data-in="28">FAMILIA · miembros con foto real o ilustrada</span></div>
+    </div>
+    </div>
+  </section>
+
+  <section id="scene-w3" class="clip scene" data-start="29" data-duration="14" data-track-index="0" style="--accent:#8dff7a">
+    <div class="scene-inner">
+      <div class="title-zone">
+        <div class="title-card">
+          <div class="t-kicker">NIVEL 03 · MUNDO 3/6</div>
+          <div class="t-row"><span class="t-bar"></span><h1 class="t-word word-long">ADJUNTOS</h1></div>
+          <p class="t-sub">La mochila</p>
+        </div>
+        <div class="chips-zone"><span class="chip pop" data-at="29.15">Imagen</span><span class="chip pop" data-at="29.65">Llamada y videollamada</span><span class="chip pop" data-at="33.55">Nota de voz · 00:14</span><span class="chip pop" data-at="36.05">Vídeo</span><span class="chip pop" data-at="38.55">TXT</span><span class="chip pop" data-at="38.8">PDF</span><span class="chip pop" data-at="39.05">DOCX</span><span class="chip pop" data-at="39.3">XLSX</span><span class="chip pop chip-alert chip-wide" data-at="41.8">MODO NOCHE: claro → oscuro</span></div>
+        <div class="title-deco" aria-hidden="true">
+          <img src="assets/art/coin.svg" alt=""><img src="assets/art/star.svg" alt=""><img src="assets/art/heart.svg" alt="">
+        </div>
+      </div>
+      <div class="showcase">
+      <div id="w3-shot-01" class="shot" data-in="29" data-out="33.5" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/attachments-image-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w3-shot-02" class="shot" data-in="33.5" data-out="36" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/attachments-audio-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w3-shot-03" class="shot" data-in="36" data-out="38.5" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/attachments-video-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w3-shot-04" class="shot" data-in="38.5" data-out="40.5" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/attachments-files-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w3-shot-05" class="shot" data-in="40.5" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chat-family-light.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w3-shot-06" class="shot" data-in="41.75" data-in-dur="1.25" data-out-dur="0.16" data-fade="cross">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/chat-family-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+      
+      <div class="fx-night pop" data-at="41.75">
+        <img class="fx-night-icon" src="assets/art/prop-starburst.svg" alt="">
+        <span>MODO NOCHE</span>
+      </div>
+      <div class="combo-stack" aria-hidden="true"><span class="combo-pop pop" data-at="33.5" data-out="36">COMBO x1</span><span class="combo-pop pop" data-at="36" data-out="38.5">COMBO x2</span><span class="combo-pop pop" data-at="38.5" data-out="40.5">COMBO x3</span></div>
+      
+    <div class="rail" aria-hidden="true">
+      <span class="rail-tag">EN PANTALLA</span>
+      <div class="rail-items"><span class="rail-item" data-in="29" data-out="33.5">ADJUNTOS · imagen + nota de voz + registro de llamada grupal</span><span class="rail-item" data-in="33.5" data-out="36">NOTA DE VOZ · 00:14</span><span class="rail-item" data-in="36" data-out="38.5">VÍDEO · reproductor con póster</span><span class="rail-item" data-in="38.5" data-out="40.5">ARCHIVOS · TXT, PDF, DOCX y XLSX</span><span class="rail-item" data-in="40.5" data-out="41.75">FAMILIA · mismo chat, tema claro</span><span class="rail-item rail-alert" data-in="41.75">MODO NOCHE · crossfade claro → oscuro en la misma pantalla</span></div>
+    </div>
+    </div>
+  </section>
+
+  <section id="scene-w4" class="clip scene" data-start="43" data-duration="10" data-track-index="0" style="--accent:#ffe45c">
+    <div class="scene-inner">
+      <div class="title-zone">
+        <div class="title-card">
+          <div class="t-kicker">NIVEL 04 · MUNDO 4/6</div>
+          <div class="t-row"><span class="t-bar"></span><h1 class="t-word word-long">NOVEDADES</h1></div>
+          <p class="t-sub">El teatro de las historias</p>
+        </div>
+        <div class="chips-zone"><span class="chip pop" data-at="43.15">Ver historias</span><span class="chip pop" data-at="43.65">Canales seguidos</span><span class="chip pop" data-at="43.95">Teatro de historias</span><span class="chip pop" data-at="47.05">Añadir historia</span><span class="chip pop" data-at="48.55">Descubrir canales</span><span class="chip pop" data-at="48.8">Explorar canales</span><span class="chip pop" data-at="50.05">Crear canal</span><span class="chip pop" data-at="51.3">Publicar en canal</span></div>
+        <div class="title-deco" aria-hidden="true">
+          <img src="assets/art/coin.svg" alt=""><img src="assets/art/star.svg" alt=""><img src="assets/art/heart.svg" alt="">
+        </div>
+      </div>
+      <div class="showcase">
+      <div id="w4-shot-01" class="shot" data-in="43" data-out="45.5" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/novedades-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w4-shot-02" class="shot" data-in="45.5" data-out="47" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/story-viewer-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w4-shot-03" class="shot" data-in="47" data-out="48.5" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/story-creator-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w4-shot-04" class="shot" data-in="48.5" data-out="50" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/novedades-explore-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w4-shot-05" class="shot" data-in="50" data-out="51.25" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/create-channel-modal-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w4-shot-06" class="shot" data-in="51.25" data-out="53" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/channel-view-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+      
+      <div class="combo-stack" aria-hidden="true"><span class="combo-pop pop" data-at="45.5" data-out="47">COMBO x1</span><span class="combo-pop pop" data-at="47" data-out="48.5">COMBO x2</span><span class="combo-pop pop" data-at="48.5" data-out="50">COMBO x3</span><span class="combo-pop pop" data-at="50" data-out="51.25">COMBO x4</span><span class="combo-pop pop" data-at="51.25" data-out="53">COMBO x5</span></div>
+      
+    <div class="rail" aria-hidden="true">
+      <span class="rail-tag">EN PANTALLA</span>
+      <div class="rail-items"><span class="rail-item" data-in="43" data-out="45.5">NOVEDADES · historias, canales seguidos y descubrir</span><span class="rail-item" data-in="45.5" data-out="47">VISOR DE HISTORIAS · añadir y ver</span><span class="rail-item" data-in="47" data-out="48.5">AÑADIR HISTORIA · crear y publicar</span><span class="rail-item" data-in="48.5" data-out="50">EXPLORAR · descubrir canales</span><span class="rail-item" data-in="50" data-out="51.25">CREAR CANAL · nombre, descripción y visibilidad</span><span class="rail-item" data-in="51.25">CANAL · publicaciones y suscripción</span></div>
+    </div>
+    </div>
+  </section>
+
+  <section id="scene-w5" class="clip scene" data-start="53" data-duration="10" data-track-index="0" style="--accent:#ffa14d">
+    <div class="scene-inner">
+      <div class="title-zone">
+        <div class="title-card">
+          <div class="t-kicker">NIVEL 05 · MUNDO 5/6</div>
+          <div class="t-row"><span class="t-bar"></span><h1 class="t-word word-xlong">COMUNIDADES</h1></div>
+          <p class="t-sub">La plaza</p>
+        </div>
+        <div class="chips-zone"><span class="chip pop" data-at="53.15">Vecinos del barrio</span><span class="chip pop" data-at="53.25">Planes del finde</span><span class="chip pop chip-wide" data-at="53.5">Lista de chats a la izquierda</span><span class="chip pop chip-wide" data-at="53.9">Chat dentro a la derecha</span><span class="chip pop chip-wide" data-at="54.4">General: cotilleo del barrio</span><span class="chip pop chip-alert chip-wide" data-at="57.1">Avisos: solo admins y creadores</span><span class="chip pop" data-at="57.6">Multitud de ballenas 🐳</span><span class="chip pop" data-at="59.6">Comunidad y sus chats</span></div>
+        <div class="title-deco" aria-hidden="true">
+          <img src="assets/art/coin.svg" alt=""><img src="assets/art/star.svg" alt=""><img src="assets/art/heart.svg" alt="">
+        </div>
+      </div>
+      <div class="showcase">
+      <div id="w5-shot-01" class="shot" data-in="53" data-out="57" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/community-general-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w5-shot-02" class="shot" data-in="57" data-out="59.5" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/community-avisos-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w5-shot-03" class="shot" data-in="59.5" data-out="61.25" data-in-dur="0.2" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/communities-list-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w5-shot-04" class="shot" data-in="61.25" data-out="63" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/community-general-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+      
+      <div class="combo-stack" aria-hidden="true"><span class="combo-pop pop" data-at="57" data-out="57.5">COMBO x1</span><span class="combo-pop pop" data-at="57.5" data-out="58.5">COMBO x2</span><span class="combo-pop pop" data-at="58.5" data-out="59.5">COMBO x3</span></div>
+      
+    <div class="rail" aria-hidden="true">
+      <span class="rail-tag">EN PANTALLA</span>
+      <div class="rail-items"><span class="rail-item" data-in="53" data-out="57">COMUNIDAD · lista de chats a la izquierda · chat dentro a la derecha</span><span class="rail-item" data-in="57" data-out="59.5">AVISOS · solo admins y creadores</span><span class="rail-item" data-in="59.5" data-out="61.25">COMUNIDADES · Vecinos</span><span class="rail-item" data-in="61.25">GENERAL · cotilleo</span></div>
+    </div>
+    </div>
+  </section>
+
+  <section id="scene-w6" class="clip scene" data-start="63" data-duration="17" data-track-index="0" style="--accent:#ff6b81">
+    <div class="scene-inner">
+      <div class="title-zone">
+        <div class="title-card">
+          <div class="t-kicker">NIVEL 06 · MUNDO 6/6</div>
+          <div class="t-row"><span class="t-bar"></span><h1 class="t-word word-mid">LLAMADAS</h1></div>
+          <p class="t-sub">La fiesta</p>
+        </div>
+        <div class="chips-zone"><span class="chip pop chip-wide" data-at="63.15">Registro: saliente y entrante</span><span class="chip pop" data-at="63.65">Contestada y perdida</span><span class="chip pop chip-wide" data-at="67.55">Nueva llamada: elige contacto</span><span class="chip pop" data-at="70.05">Voz: Peña del barrio · 4</span><span class="chip pop" data-at="73.5">Videollamada familiar · 7/7</span><span class="chip pop" data-at="73.8">Jordi · Angii · Ada</span><span class="chip pop" data-at="74.3">Eduardo · Gibran</span><span class="chip pop" data-at="74.8">Yolanda · Corina</span><span class="chip pop chip-alert" data-at="76.55">7/7 en llamada</span></div>
+        <div class="title-deco" aria-hidden="true">
+          <img src="assets/art/coin.svg" alt=""><img src="assets/art/star.svg" alt=""><img src="assets/art/heart.svg" alt="">
+        </div>
+      </div>
+      <div class="showcase">
+      <div id="w6-shot-01" class="shot" data-in="63" data-out="66" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/calls-log-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w6-shot-02" class="shot" data-in="66" data-out="67.5" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/calls-missed-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w6-shot-03" class="shot" data-in="67.5" data-out="70" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/new-call-picker-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w6-shot-04" class="shot" data-in="70" data-out="73.5" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/call-community-voice-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="w6-shot-05" class="shot" data-in="73.5" data-out="80" data-in-dur="0.28" data-out-dur="0.16">
+        <div class="shot-frame screen">
+          <div class="bezel">
+            <div class="bezel-inner">
+              <div class="screen">
+                <img src="assets/ui/desktop/call-family-video-dark.png" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+      
+      <div class="fx-call-badge pop" data-at="76.55">
+        <span class="fx-call-num">7/7</span>
+        <span class="fx-call-lbl">EN LLAMADA</span>
+      </div>
+      <div class="combo-stack" aria-hidden="true"><span class="combo-pop pop" data-at="66" data-out="67.5">COMBO x1</span><span class="combo-pop pop" data-at="67.5" data-out="70">COMBO x2</span><span class="combo-pop pop" data-at="70" data-out="73.5">COMBO x3</span><span class="combo-pop pop" data-at="73.5" data-out="80">COMBO x4</span></div>
+      
+    <div class="rail" aria-hidden="true">
+      <span class="rail-tag">EN PANTALLA</span>
+      <div class="rail-items"><span class="rail-item" data-in="63" data-out="66">LLAMADAS · registro de voz y vídeo: saliente, entrante, contestada y perdida</span><span class="rail-item" data-in="66" data-out="67.5">LLAMADAS PERDIDAS · filtro</span><span class="rail-item" data-in="67.5" data-out="70">NUEVA LLAMADA · selector de contacto (voz, vídeo y grupos)</span><span class="rail-item" data-in="70" data-out="73.5">LLAMADA DE VOZ · Peña del barrio · 4 participantes</span><span class="rail-item" data-in="73.5">VIDEOLLAMADA FAMILIAR · Familia · 7/7 en llamada</span></div>
+    </div>
+    </div>
+  </section>
+
+  <section id="scene-end" class="clip scene scene-end" data-start="80" data-duration="10" data-track-index="0" style="--accent:#ffe45c">
+    <div class="scene-inner">
+      <div class="title-zone">
+        <div class="title-card">
+          <div class="t-kicker">FINAL · 6/6 MUNDOS</div>
+          <div class="t-row"><span class="t-bar"></span><h1 class="t-word word-long">LEVEL CLEAR</h1></div>
+          <p class="t-sub">¿CONTINUAR?</p>
+        </div>
+        <div class="chips-zone"><span class="chip pop" data-at="80.2">6/6 mundos</span><span class="chip pop" data-at="80.6">7/7 en llamada</span><span class="chip pop" data-at="81">Puntos 015200</span><span class="chip pop" data-at="81.4">Monedas ×42</span><span class="chip pop" data-at="83">Independiente por diseño</span></div>
+        <div class="title-deco" aria-hidden="true">
+          <img src="assets/art/coin.svg" alt=""><img src="assets/art/star.svg" alt=""><img src="assets/art/heart.svg" alt="">
+        </div>
+      </div>
+      <div class="end-panel">
+        <img class="end-burst" src="assets/art/prop-starburst.svg" alt="">
+        <div class="end-word pop" data-at="80.05">¡NIVEL COMPLETADO!</div>
+        <div class="end-stats">
+          <div class="end-stat pop" data-at="80.4"><span class="end-num">6/6</span><span class="end-lbl">MUNDOS</span></div>
+          <div class="end-stat pop" data-at="80.8"><span class="end-num">7/7</span><span class="end-lbl">EN LLAMADA</span></div>
+          <div class="end-stat pop" data-at="81.2"><span class="end-num">015200</span><span class="end-lbl">PUNTOS</span></div>
+          <div class="end-stat pop" data-at="81.6"><span class="end-num">×42</span><span class="end-lbl">MONEDAS</span></div>
+        </div>
+        <div class="end-indep pop" data-at="83.0">Independiente por diseño.</div>
+        <div class="end-continue pop" data-at="83.5">
+          <span class="end-q">¿CONTINUAR?</span>
+          <span class="end-choice"><span class="end-choice-off" data-hide-at="86.0">SÍ</span><span class="end-choice-on pop" data-at="86.0">SÍ</span></span>
+          <span class="end-choice end-choice-no"><span class="end-choice-off">NO</span></span>
+        </div>
+        <p class="end-copy end-copy-a pop" data-at="84.0">Privacidad primero. Cariño siempre.</p>
+        <p class="end-copy end-copy-b pop" data-at="85.5">Hecho en casa, para los nuestros.</p>
+      </div>
+    </div>
+  </section>
+      
+  <header id="hud" class="hud" aria-hidden="true">
+    <div class="hud-logo">
+      <img class="hud-mascot" src="assets/art/whale.svg" alt="">
+      <div class="hud-logo-text">
+        <div class="hud-brand">SILVERCHAT <span class="hud-bit">16-BIT</span></div>
+        <div class="hud-tag">MODO COOPERATIVO</div>
+      </div>
+    </div>
+    <div class="hud-center">
+      <div class="hud-world-wrap"><span class="hud-world" data-at="0">PRESS START</span><span class="hud-world" data-at="5">NIVEL 01 · AJUSTES</span><span class="hud-world" data-at="17">NIVEL 02 · CHATS</span><span class="hud-world" data-at="29">NIVEL 03 · ADJUNTOS</span><span class="hud-world" data-at="43">NIVEL 04 · NOVEDADES</span><span class="hud-world" data-at="53">NIVEL 05 · COMUNIDADES</span><span class="hud-world" data-at="63">NIVEL 06 · LLAMADAS</span><span class="hud-world" data-at="80">LEVEL CLEAR · FINAL</span></div>
+      <div class="hud-progress">
+        <div class="hud-progress-track">
+          <div id="hud-progress-fill" class="hud-progress-fill"></div>
+          <span class="hud-node" style="left:5.56%"></span><span class="hud-node" style="left:18.89%"></span><span class="hud-node" style="left:32.22%"></span><span class="hud-node" style="left:47.78%"></span><span class="hud-node" style="left:58.89%"></span><span class="hud-node" style="left:70.00%"></span><span class="hud-node" style="left:88.89%"></span>
+        </div>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <div class="stat stat-points">
+        <div class="stat-label">PUNTOS</div>
+        <div class="stat-stack"><span class="stat-val" data-at="0">000000</span><span class="stat-val" data-at="5">000500</span><span class="stat-val" data-at="17">002400</span><span class="stat-val" data-at="29">004800</span><span class="stat-val" data-at="43">007200</span><span class="stat-val" data-at="53">009000</span><span class="stat-val" data-at="63">011500</span><span class="stat-val" data-at="80">014600</span><span class="stat-val" data-at="83.5">015000</span><span class="stat-val" data-at="86">015200</span></div>
+      </div>
+      <div class="stat stat-coins">
+        <div class="stat-label">MONEDAS</div>
+        <div class="stat-stack"><span class="stat-val stat-val-coin" data-at="0">×0</span><span class="stat-val stat-val-coin" data-at="0.5">×1</span><span class="stat-val stat-val-coin" data-at="5">×3</span><span class="stat-val stat-val-coin" data-at="17">×7</span><span class="stat-val stat-val-coin" data-at="29">×11</span><span class="stat-val stat-val-coin" data-at="43">×16</span><span class="stat-val stat-val-coin" data-at="53">×21</span><span class="stat-val stat-val-coin" data-at="63">×27</span><span class="stat-val stat-val-coin" data-at="80">×38</span><span class="stat-val stat-val-coin" data-at="86">×42</span></div>
+      </div>
+      <div class="stat stat-hearts">
+        <div class="stat-label">CORAZONES</div>
+        <div class="hearts"><span class="heart-slot"><img class="heart-dim" src="assets/art/heart.svg" alt=""><img class="heart-fill" data-at="16.6" src="assets/art/heart.svg" alt=""></span><span class="heart-slot"><img class="heart-dim" src="assets/art/heart.svg" alt=""><img class="heart-fill" data-at="28.6" src="assets/art/heart.svg" alt=""></span><span class="heart-slot"><img class="heart-dim" src="assets/art/heart.svg" alt=""><img class="heart-fill" data-at="42.6" src="assets/art/heart.svg" alt=""></span><span class="heart-slot"><img class="heart-dim" src="assets/art/heart.svg" alt=""><img class="heart-fill" data-at="52.6" src="assets/art/heart.svg" alt=""></span><span class="heart-slot"><img class="heart-dim" src="assets/art/heart.svg" alt=""><img class="heart-fill" data-at="62.6" src="assets/art/heart.svg" alt=""></span><span class="heart-slot"><img class="heart-dim" src="assets/art/heart.svg" alt=""><img class="heart-fill" data-at="79.6" src="assets/art/heart.svg" alt=""></span></div>
+      </div>
+    </div>
+  </header>
+      
+  <aside id="whale-box" class="whale-box" aria-label="ballenita azul">
+    <div class="whale-panel">
+      <div class="whale-stage">
+      <div class="whale-pose" data-from="0" data-to="5">
+        <div class="whale-float">
+          <img class="pose-main pose-whale" src="assets/art/whale.svg" alt="">
+          
+        </div>
+      </div>
+      <div class="whale-pose" data-from="5" data-to="17">
+        <div class="whale-float">
+          <img class="pose-main pose-whale-detective" src="assets/art/whale-detective.svg" alt="">
+          <img class="pose-prop" src="assets/art/prop-loupe.svg" alt="">
+        </div>
+      </div>
+      <div class="whale-pose" data-from="17" data-to="29">
+        <div class="whale-float">
+          <img class="pose-main pose-whale" src="assets/art/whale.svg" alt="">
+          <img class="pose-prop" src="assets/art/prop-keyboard.svg" alt="">
+        </div>
+      </div>
+      <div class="whale-pose" data-from="29" data-to="43">
+        <div class="whale-float">
+          <img class="pose-main pose-whale" src="assets/art/whale.svg" alt="">
+          <img class="pose-prop" src="assets/art/prop-backpack.svg" alt="">
+        </div>
+      </div>
+      <div class="whale-pose" data-from="43" data-to="53">
+        <div class="whale-float">
+          <img class="pose-main pose-whale" src="assets/art/whale.svg" alt="">
+          <img class="pose-prop" src="assets/art/prop-book.svg" alt="">
+        </div>
+      </div>
+      <div class="whale-pose" data-from="53" data-to="63">
+        <div class="whale-float">
+          <img class="pose-main pose-whale-crowd" src="assets/art/whale-crowd.svg" alt="">
+          
+        </div>
+      </div>
+      <div class="whale-pose" data-from="63" data-to="80">
+        <div class="whale-float">
+          <img class="pose-main pose-whale" src="assets/art/whale.svg" alt="">
+          <img class="pose-prop" src="assets/art/prop-phone.svg" alt="">
+        </div>
+      </div>
+      <div class="whale-pose" data-from="80" data-to="90">
+        <div class="whale-float">
+          <img class="pose-main pose-whale" src="assets/art/whale.svg" alt="">
+          <img class="pose-prop" src="assets/art/prop-celebration.svg" alt="">
+        </div>
+      </div></div>
+      <div class="whale-copy">
+        <div class="whale-sender-row">
+          <span class="whale-sender">ballenita azul</span>
+          <span class="whale-player">PLAYER 2</span>
+        </div>
+        <div class="whale-lines"><p class="whale-line" data-from="0" data-to="5">¡Desempolvad el cartucho! Hoy jugamos en cooperativo 🐳🎮</p><p class="whale-line" data-from="5" data-to="17">Chsss… lo que se dice aquí se queda aquí 🕵️🔐</p><p class="whale-line" data-from="17" data-to="29">Al ex-jefe lo dejamos bloqueadito, que ahí está muy mono 🐷🔒</p><p class="whale-line" data-from="29" data-to="43">En la mochila cabe de todo… ¡hasta una nota de voz! 🎒📎</p><p class="whale-line" data-from="43" data-to="53">Hoy toca cotilleo fino en el teatro de las historias 🎭📖</p><p class="whale-line" data-from="53" data-to="63">Avisos solo los tocan admins; del cotilleo nos encargamos todos 🐳👀</p><p class="whale-line" data-from="63" data-to="80">¡Que se asomen todos! Hoy hay fiesta en pantalla 📞🎉</p><p class="whale-line" data-from="80" data-to="90">¡Nivel completado! ¿Continuamos? La partida sigue cuando queráis 💙</p></div>
+      </div>
+    </div>
+  </aside>
+      <div id="final-veil" class="layer-veil" aria-hidden="true"></div>
+      <img id="crt" class="crt" src="assets/art/crt-overlay.svg" alt="" data-layout-ignore>
+    </div>
+    <audio
+      id="soundtrack"
+      class="clip"
+      src="assets/audio/soundtrack-90s.mp3"
+      data-start="0"
+      data-duration="90"
+      data-track-index="10"
+      data-volume="1"
+      preload="auto"
+    ></audio>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/js/film.js"></script>
     <script>
-      window.__timelines = window.__timelines || {};
-      var mainTl = gsap.timeline({ paused: true });
-      mainTl.to({}, { duration: 90 }, 0);
-      window.__timelines["main"] = mainTl;
+      window.buildSilverchatFilm({ id: "silverchat-16bit-horizontal", layout: "horizontal" });
     </script>
   </body>
 </html>
