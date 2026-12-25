@@ -1,3 +1,10 @@
+# Keep the workspace limited to the app root. Without an explicit `packages`
+# list, pnpm 11's verify-deps-before-run scans nested package.json files (such
+# as silverchat-video/package.json) and treats node_modules as stale, running
+# install before every command.
+packages:
+  - "."
+
 # Netlify packages local Function dependencies with pnpm's virtual-store
 # symlinks, which Windows cannot follow (file symlinks to directories throw
 # EPERM). pnpm 11 ignores `node-linker` in .npmrc and reads this file instead.

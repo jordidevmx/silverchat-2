@@ -1,0 +1,3 @@
+﻿# HyperFrames ignores renders/ and snapshots/ by default.
+# compositions/vertical.html is a standalone 9:16 master rendered explicitly
+# with `-c compositions/vertical.html`; it is not mounted from index.html.

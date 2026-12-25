@@ -1,0 +1,7 @@
+# HyperFrames local artifacts and renders
+.hyperframes/
+.thumbnails/
+renders/
+node_modules/
+.hf-*.json
+index.*.bak
